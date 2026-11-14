@@ -141,6 +141,44 @@ PanelWindow {
         }
     }
 
+    readonly property string altWatcherPath: {
+        var p = (typeof Quickshell.shellPath === "function")
+            ? Quickshell.shellPath("Services/alt_watcher.py").toString()
+            : (Quickshell.env("HOME") + "/.config/quickshell/Services/alt_watcher.py");
+        return p.replace(/^file:\/\//, "").replace(/^file:/, "");
+    }
+
+    Process {
+        id: altWatcherProc
+        command: ["python3", root.altWatcherPath]
+        running: false
+
+        stdout: SplitParser {
+            splitMarker: ""
+            onRead: (data) => {
+                if (data.indexOf("RELEASED") !== -1 && root.isOpen) {
+                    root.focusCurrent()
+                }
+            }
+        }
+
+        onExited: {
+            altWatcherProc.running = false
+        }
+    }
+
+    function next() {
+        if (!root.isOpen) { root.openSwitcher(); return }
+        if (root.windowList.length <= 0) return
+        root.selectedIndex = (root.selectedIndex + 1) % root.windowList.length
+    }
+
+    function prev() {
+        if (!root.isOpen) { root.openSwitcher(); return }
+        if (root.windowList.length <= 0) return
+        root.selectedIndex = (root.selectedIndex - 1 + root.windowList.length) % root.windowList.length
+    }
+
     IpcHandler {
         target: "switcher"
 
@@ -150,17 +188,11 @@ PanelWindow {
         }
         function open() { root.openSwitcher() }
         function close() { root.isOpen = false }
-        function next() {
-            if (!root.isOpen) { root.openSwitcher(); return }
-            if (root.windowList.length <= 0) return
-            root.selectedIndex = (root.selectedIndex + 1) % root.windowList.length
+        function next() { root.next() }
+        function prev() { root.prev() }
+        function select() {
+            if (root.isOpen) root.focusCurrent()
         }
-        function prev() {
-            if (!root.isOpen) { root.openSwitcher(); return }
-            if (root.windowList.length <= 0) return
-            root.selectedIndex = (root.selectedIndex - 1 + root.windowList.length) % root.windowList.length
-        }
-        function select() { root.focusCurrent() }
     }
 
     function collectToplevels() {
@@ -287,12 +319,22 @@ PanelWindow {
         root.refreshWindowList(false)
         keyItem.forceActiveFocus()
         initialRefreshTimer.restart()
+        altWatcherProc.running = false
+        altWatcherProc.running = true
     }
 
     function focusWindow(toplevel) {
-        if (!toplevel || !toplevel.address) return
+        if (!toplevel || !toplevel.address) {
+            root.isOpen = false
+            return
+        }
         root.pendingToplevel = toplevel
         root.isOpen = false
+
+        var rawAddr = toplevel.address.toString().replace(/^0x/, "")
+        var addr = "0x" + rawAddr
+        if (toplevel.wayland) toplevel.wayland.activate()
+        Hyprland.dispatch('hl.dsp.focus({window = "address:' + addr + '"})')
         focusTimer.restart()
     }
 
@@ -318,6 +360,7 @@ PanelWindow {
         if (!root.isOpen) {
             refreshTimer.stop()
             initialRefreshTimer.stop()
+            altWatcherProc.running = false
         }
     }
 
@@ -329,6 +372,11 @@ PanelWindow {
 
         Keys.onPressed: function(event) {
             if (event.key === Qt.Key_Tab) {
+                if (!(event.modifiers & Qt.AltModifier)) {
+                    root.focusCurrent()
+                    event.accepted = true
+                    return
+                }
                 if (event.modifiers & Qt.ShiftModifier) root.prev()
                 else root.next()
                 event.accepted = true
@@ -358,9 +406,18 @@ PanelWindow {
         }
 
         Keys.onReleased: function(event) {
-            if (event.key === Qt.Key_Alt) {
+            // 1. Direct Alt or AltGr release
+            if (event.key === Qt.Key_Alt || event.key === Qt.Key_AltGr) {
                 root.focusCurrent()
                 event.accepted = true
+                return
+            }
+
+            // 2. Tab or any other key released when Alt modifier is already released
+            if (!(event.modifiers & Qt.AltModifier)) {
+                root.focusCurrent()
+                event.accepted = true
+                return
             }
         }
     }

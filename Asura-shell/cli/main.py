@@ -54,15 +54,15 @@ def ipc_call(target: str, action: str = "toggle", *extra_args) -> bool:
     shell_dir = get_shell_dir()
     args = [action] + list(extra_args)
 
-    # 1. Try targeting the specific shell directory
-    cmd_path = [qs_bin, "-p", str(shell_dir), "ipc", "call", target] + args
-    res = subprocess.run(cmd_path, capture_output=True, text=True)
+    # 1. Prefer targeting newest running instance (fastest path, ~20ms)
+    cmd_newest = [qs_bin, "ipc", "-n", "call", target] + args
+    res = subprocess.run(cmd_newest, capture_output=True, text=True)
     if res.returncode == 0:
         return True
 
-    # 2. Fallback to newest running instance
-    cmd_newest = [qs_bin, "ipc", "-n", "call", target] + args
-    res = subprocess.run(cmd_newest, capture_output=True, text=True)
+    # 2. Fallback to specific shell directory
+    cmd_path = [qs_bin, "-p", str(shell_dir), "ipc", "call", target] + args
+    res = subprocess.run(cmd_path, capture_output=True, text=True)
     if res.returncode == 0:
         return True
 
