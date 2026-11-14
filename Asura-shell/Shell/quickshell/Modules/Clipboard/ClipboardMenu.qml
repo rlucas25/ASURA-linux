@@ -393,6 +393,7 @@ Item {
                             Text {
                                 visible: !delegateItem.isImage
                                 Layout.fillWidth: true
+                                textFormat: Text.PlainText
                                 text:  (delegateItem.modelData.preview || "")
                                 font.pixelSize: 11
                                 font.bold: delegateItem.isImage
