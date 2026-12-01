@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Lua checker
+        run: sudo apt-get update && sudo apt-get install -y lua5.4
+
+      - name: Compile-check Python scripts
+        run: |
+          python3 -m py_compile install.py
+          find Asura-shell tests -name '*.py' -print0 | xargs -0 python3 -m py_compile
+
+      - name: Validate JSON files
+        run: |
+          python3 - <<'EOF'
+          import json
+          from pathlib import Path
+          for p in Path(".").rglob("*.json"):
+              if ".git" in p.parts:
+                  continue
+              raw = p.read_text(encoding="utf-8")
+              if not raw.strip():
+                  continue
+              json.loads(raw)
+          print("All JSON files valid.")
+          EOF
+
+      - name: Check Bash syntax
+        run: |
+          bash -n update.sh
+          find Asura-shell -name '*.sh' -print0 | xargs -0 -n1 bash -n
+
+      - name: Check Lua syntax
+        run: |
+          find Asura-shell/hypr Asura-shell/asura -name '*.lua' -print0 | xargs -0 -n1 luac5.4 -p
+
+      - name: Run updater unit tests
+        run: python3 -m unittest discover -s tests -p "test_*.py" -v
