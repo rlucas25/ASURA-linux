@@ -7,6 +7,7 @@ import Quickshell.Services.UPower
 import Quickshell.Wayland
 import qs.Asura
 import qs.Modules.Bar.Widgets
+import qs.Services
 
 Item {
     id: root
@@ -25,15 +26,12 @@ Item {
     readonly property bool expanded: isHovered && root.hoverEnabled
     property alias opened: root.isHovered
     property alias hovered: root.isHovered
-    property string currentEnergyMode: "balanced"
+    readonly property string currentEnergyMode: PowerProfileService.currentProfile
 
     signal clicked()
 
     function setEnergyMode(modeName) {
-        root.currentEnergyMode = modeName;
-        powerSetProc.command = ["powerprofilesctl", "set", modeName];
-        powerSetProc.running = false;
-        powerSetProc.running = true;
+        PowerProfileService.setProfile(modeName);
     }
 
     readonly property bool isVertical: Config.isBarVertical
@@ -41,35 +39,6 @@ Item {
     implicitHeight: isVertical ? Math.round(22 * Config.barIconScale) : battery.implicitHeight
     Layout.preferredWidth: implicitWidth
     Layout.preferredHeight: implicitHeight
-
-    Timer {
-        interval: 5000
-        running: root.pluggedIn || root.isCharging
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: powerGetProc.running = true
-    }
-
-    Process {
-        id: powerSetProc
-
-        command: []
-    }
-
-    Process {
-        id: powerGetProc
-
-        command: ["powerprofilesctl", "get"]
-
-        stdout: SplitParser {
-            onRead: (data) => {
-                if (data && data.trim())
-                    root.currentEnergyMode = data.trim();
-
-            }
-        }
-
-    }
 
     HoverHandler {
         id: hoverHandler

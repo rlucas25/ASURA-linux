@@ -167,7 +167,8 @@ def setup_power_management_rules():
     rule_file = polkit_dir / "49-asura-powerprofiles.rules"
     rule_content = """/* Allow users in active sessions to switch power profiles without authentication */
 polkit.addRule(function(action, subject) {
-    if (action.id == "net.hadess.PowerProfiles.switch-profile") {
+    if (action.id == "org.freedesktop.UPower.PowerProfiles.switch-profile" ||
+        action.id == "net.hadess.PowerProfiles.switch-profile") {
         return polkit.Result.YES;
     }
 });
@@ -310,7 +311,7 @@ def install_dependencies():
             "fontconfig", "git", "tar", "xz",
             # GTK widget theme & core utilities
             "adw-gtk3-theme", "which",
-            # Power Management (tuned & tuned-ppd provide powerprofilesctl on Fedora)
+            # Power Management (tuned & tuned-ppd provide the UPower PowerProfiles D-Bus API on Fedora)
             "tuned", "tuned-ppd"
         ]
 

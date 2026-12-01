@@ -7,6 +7,7 @@ import Quickshell.Io
 import Quickshell.Services.UPower
 import qs.Animations
 import qs.Asura
+import qs.Services
 
 Item {
     id: root
@@ -23,7 +24,7 @@ Item {
     property alias foreground: root.on_primary
     property alias textColor: root.text
 
-    property string currentEnergyMode: "balanced"
+    readonly property string currentEnergyMode: PowerProfileService.currentProfile
 
     readonly property bool isCharging: UPower.displayDevice ? (UPower.displayDevice.state === UPowerDeviceState.Charging) : false
     readonly property bool isPlugged: UPower.displayDevice ? (UPower.displayDevice.state === UPowerDeviceState.Unknown || isCharging) : false
@@ -32,10 +33,7 @@ Item {
     implicitHeight: 420
 
     function setEnergyMode(modeName) {
-        root.currentEnergyMode = modeName;
-        powerSetProc.command = ["powerprofilesctl", "set", modeName];
-        powerSetProc.running = false;
-        powerSetProc.running = true;
+        PowerProfileService.setProfile(modeName);
     }
 
     MenuEntrance {
@@ -44,35 +42,6 @@ Item {
         active: root.visible
         duration: 320
         startOffsetY: 14
-    }
-
-    Process {
-        id: powerGetProc
-
-        command: ["powerprofilesctl", "get"]
-
-        stdout: SplitParser {
-            onRead: (data) => {
-                if (data && data.trim())
-                    root.currentEnergyMode = data.trim();
-            }
-        }
-    }
-
-    Process {
-        id: powerSetProc
-
-        command: []
-    }
-
-    Timer {
-        interval: 5000
-        running: root.visible
-        repeat: true
-        onTriggered: {
-            if (!powerGetProc.running)
-                powerGetProc.running = true;
-        }
     }
 
     ColumnLayout {
@@ -367,9 +336,5 @@ Item {
         Item {
             Layout.fillHeight: true
         }
-    }
-
-    Component.onCompleted: {
-        powerGetProc.running = true;
     }
 }

@@ -53,7 +53,7 @@ RowLayout {
         : ["S", "M", "T", "W", "T", "F", "S"]
     readonly property bool clock24h: (Config.cfg && Config.cfg.clock24h !== undefined) ? Config.cfg.clock24h : false
     readonly property string clockFormat: (Config.cfg && Config.cfg.clockFormat) ? Config.cfg.clockFormat : "time_calendar"
-    property string currentEnergyMode: "balanced"
+    readonly property string currentEnergyMode: PowerProfileService.currentProfile
     property bool nightLightActive: false
     property bool caffeineActive: false
     property bool gameModeActive: false
@@ -169,13 +169,7 @@ RowLayout {
     }
 
     function cycleEnergyMode() {
-        var modes = ["performance", "balanced", "power-saver"];
-        var idx = modes.indexOf(root.currentEnergyMode);
-        var nextMode = modes[(idx + 1) % modes.length];
-        root.currentEnergyMode = nextMode;
-        powerSetProc.command = ["powerprofilesctl", "set", nextMode];
-        powerSetProc.running = false;
-        powerSetProc.running = true;
+        PowerProfileService.cycleProfile();
     }
 
     function toggleNightLight() {
@@ -233,9 +227,6 @@ RowLayout {
     }
     onVisibleChanged: {
         if (root.visible) {
-            if (!powerGetProc.running)
-                powerGetProc.running = true;
-
             root.refreshToggleStates();
             if (root.player)
                 root.player.positionChanged();
@@ -243,7 +234,6 @@ RowLayout {
         }
     }
     Component.onCompleted: {
-        powerGetProc.running = true;
         root.refreshToggleStates();
         if (root.player)
             root.player.positionChanged();
@@ -274,27 +264,6 @@ RowLayout {
                 root.currentDate = n;
 
         }
-    }
-
-    Process {
-        id: powerGetProc
-
-        command: ["powerprofilesctl", "get"]
-
-        stdout: SplitParser {
-            onRead: (data) => {
-                if (data && data.trim())
-                    root.currentEnergyMode = data.trim();
-
-            }
-        }
-
-    }
-
-    Process {
-        id: powerSetProc
-
-        command: []
     }
 
     Process {
@@ -371,9 +340,6 @@ RowLayout {
         running: root.visible
         repeat: true
         onTriggered: {
-            if (!powerGetProc.running)
-                powerGetProc.running = true;
-
             root.refreshToggleStates();
         }
     }

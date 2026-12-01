@@ -243,6 +243,7 @@ def doctor(args):
         "Kitty": shutil.which("kitty"),
         "Fish": shutil.which("fish"),
         "Starship": shutil.which("starship"),
+        "Power Profiles": shutil.which("tuned-adm") or shutil.which("powerprofilesctl"),
     }
     for name, path in checks.items():
         status = f"OK ({path})" if path else "MISSING"
