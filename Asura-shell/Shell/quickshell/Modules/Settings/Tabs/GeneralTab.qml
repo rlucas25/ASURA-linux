@@ -959,7 +959,7 @@ ColumnLayout {
             stepSize: 1
             unit: "px"
             showReset: true
-            resetValue: 20
+            resetValue: 36
             onValueModified: (val) => {
                 Config.cfg.generalRadius = Math.round(val);
                 Config.saveDebounced(80);

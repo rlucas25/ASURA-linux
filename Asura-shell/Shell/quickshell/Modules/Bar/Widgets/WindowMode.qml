@@ -55,7 +55,7 @@ Item {
         id: capsuleBackground
 
         anchors.fill: parent
-        radius: height / 2
+        radius: Config.barInnerRadius(Math.min(width, height))
         color: root.color1
         opacity: root.isHovered ? 0.2 : 0
 

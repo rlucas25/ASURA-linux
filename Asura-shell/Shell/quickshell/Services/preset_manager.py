@@ -37,6 +37,7 @@ TAB_CONFIG_KEYS = {
         "barPosition", "barThickness", "barIconScale",
         "barMode", "widthS", "exclusiveMode", "autoHide", "barCapsuleRadius",
         "barFollowsGeneralOpacity", "barFollowsGeneralRadius",
+        "barWidgetCapsuleFollowsBarRadius", "barWidgetCapsuleRadius",
         "barMeltEnabled", "barMeltRadius", "barMeltStyle",
         "barVisualizerEnabled", "barVisualizerType", "barVisualizerHeight",
         "barVisualizerOpacity", "barVisualizerBarsOrigin", "barVisualizerDensity",
@@ -44,7 +45,7 @@ TAB_CONFIG_KEYS = {
         "barEdgeSpacing", "barCapsulePadding", "barWidgetSpacing", "barCapsuleWidgetSpacing",
         "barWidgetHoverTextEnabled", "barHoverMenusEnabled",
         "hardwareHidePercent", "hardwareShowAbsolute",
-        "workspacesCount", "workspacesNumberStyle", "workspacesShowNumbers"
+        "workspacesCount", "workspacesNumberStyle", "workspacesShowNumbers", "workspacesFollowBarRadius"
     ],
     "windows": [],
     "launcher": [

@@ -18,10 +18,18 @@ Singleton {
     readonly property bool effectiveBarMeltEnabled: (adapter.barMeltEnabled !== undefined) ? adapter.barMeltEnabled : true
     readonly property int effectiveBarMeltRadius: (adapter.barMeltRadius !== undefined && adapter.barMeltRadius > 0) ? adapter.barMeltRadius : 16
     readonly property string effectiveBarMeltStyle: (adapter.barMeltStyle !== undefined) ? adapter.barMeltStyle : "organic"
-    readonly property int effectiveGeneralRadius: (adapter.generalRadius !== undefined && adapter.generalRadius >= 0) ? adapter.generalRadius : 20
-    readonly property int effectiveMenuRadius: effectiveGeneralRadius
-    readonly property int effectiveBarCapsuleRadius: (adapter.barFollowsGeneralRadius !== false) ? Math.round(effectiveGeneralRadius * 0.75) : ((adapter.barCapsuleRadius !== undefined && adapter.barCapsuleRadius >= 0) ? adapter.barCapsuleRadius : 15)
-    readonly property int effectiveControlPanelRadius: Math.round(effectiveGeneralRadius * 1.3)
+    readonly property int effectiveGeneralRadius: (adapter.generalRadius !== undefined && adapter.generalRadius >= 0) ? adapter.generalRadius : 36
+    readonly property real effectiveGeneralRadiusRatio: Math.max(0, Math.min(1, effectiveGeneralRadius / 36.0))
+    readonly property int effectiveMenuRadius: Math.round(effectiveGeneralRadius * 0.75)
+    readonly property int effectiveCardRadius: Math.round(effectiveGeneralRadius * 0.7)
+    readonly property real effectiveBarRadiusRatio: (adapter.barFollowsGeneralRadius !== false)
+        ? effectiveGeneralRadiusRatio
+        : Math.max(0, Math.min(1, ((adapter.barCapsuleRadius !== undefined && adapter.barCapsuleRadius >= 0) ? adapter.barCapsuleRadius : 24) / 24.0))
+    readonly property real effectiveBarWidgetCapsuleRatio: (adapter.barWidgetCapsuleFollowsBarRadius !== false)
+        ? Math.pow(effectiveBarRadiusRatio, 0.72)
+        : Math.max(0, Math.min(1, ((adapter.barWidgetCapsuleRadius !== undefined && adapter.barWidgetCapsuleRadius >= 0) ? adapter.barWidgetCapsuleRadius : 24) / 24.0))
+    readonly property int effectiveBarCapsuleRadius: Math.round((effectiveBarThickness / 2.0) * effectiveBarRadiusRatio)
+    readonly property int effectiveControlPanelRadius: Math.round(effectiveGeneralRadius * 0.9)
     readonly property string barPosition: (adapter.barPosition && adapter.barPosition !== "") ? adapter.barPosition : "top"
     readonly property bool isBarVertical: barPosition === "left" || barPosition === "right"
     readonly property bool isBarHorizontal: !isBarVertical
@@ -37,6 +45,18 @@ Singleton {
     readonly property bool barWidgetHoverTextEnabled: effectiveBarWidgetHoverTextEnabled
     readonly property bool effectiveBarHoverMenusEnabled: (adapter.barHoverMenusEnabled !== undefined) ? adapter.barHoverMenusEnabled : false
     readonly property bool barHoverMenusEnabled: effectiveBarHoverMenusEnabled
+
+    function barInnerRadius(minorDimension) {
+        if (minorDimension <= 0 || effectiveBarWidgetCapsuleRatio <= 0)
+            return 0;
+        return Math.round((minorDimension / 2.0) * effectiveBarWidgetCapsuleRatio);
+    }
+
+    function scaledRadius(maxRadius) {
+        if (maxRadius <= 0 || effectiveGeneralRadiusRatio <= 0)
+            return 0;
+        return Math.round(maxRadius * effectiveGeneralRadiusRatio);
+    }
 
     function toFileUrl(path) {
         if (!path)
@@ -163,9 +183,11 @@ Singleton {
             property bool barMeltEnabled: true
             property int barMeltRadius: 16
             property string barMeltStyle: "organic"
-            property int generalRadius: 20
+            property int generalRadius: 36
             property bool barFollowsGeneralRadius: true
-            property int barCapsuleRadius: 15
+            property int barCapsuleRadius: 24
+            property bool barWidgetCapsuleFollowsBarRadius: true
+            property int barWidgetCapsuleRadius: 24
             property int barEdgeSpacing: 16
             property int barCapsulePadding: 6
             property int barWidgetSpacing: 8
@@ -219,6 +241,7 @@ Singleton {
             property bool autoUpdate: true
             property int workspacesCount: 3
             property bool workspacesShowNumbers: true
+            property bool workspacesFollowBarRadius: true
             property string workspacesNumberStyle: "roman"
             property string recordingsFolder: "~/Videos/Recordings"
             property var customKeybinds: []

@@ -32,7 +32,7 @@ Rectangle {
     property alias foreground: root.on_primary
     property bool tabActive: false
 
-    radius: Config.effectiveGeneralRadius
+    radius: Config.effectiveCardRadius
     color: root.surface
     border.color: Qt.alpha(root.textColor, 0.08)
     border.width: 1
@@ -84,7 +84,7 @@ Rectangle {
 
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: Math.round(Config.effectiveGeneralRadius * 0.88)
+                radius: Math.round(Config.effectiveCardRadius * 0.88)
                 color: root.surfaceContainer
                 border.color: Qt.alpha(root.textColor, 0.08)
                 border.width: 1
@@ -193,7 +193,7 @@ Rectangle {
 
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: Math.round(Config.effectiveGeneralRadius * 0.88)
+                radius: Math.round(Config.effectiveCardRadius * 0.88)
                 color: root.surfaceContainer
                 border.color: Qt.alpha(root.textColor, 0.08)
                 border.width: 1
@@ -302,7 +302,7 @@ Rectangle {
 
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: Math.round(Config.effectiveGeneralRadius * 0.88)
+                radius: Math.round(Config.effectiveCardRadius * 0.88)
                 color: root.surfaceContainer
                 border.color: Qt.alpha(root.textColor, 0.08)
                 border.width: 1
@@ -413,7 +413,7 @@ Rectangle {
 
             Layout.fillWidth: true
             Layout.preferredHeight: 160
-            radius: Math.round(Config.effectiveGeneralRadius * 0.88)
+            radius: Math.round(Config.effectiveCardRadius * 0.88)
             clip: true
             color: root.surfaceContainer
             border.color: Qt.alpha(root.textColor, 0.08)

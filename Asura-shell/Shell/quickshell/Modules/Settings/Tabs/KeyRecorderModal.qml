@@ -59,7 +59,7 @@ Item {
         anchors.centerIn: parent
         width: Math.min(540, parent.width - 32)
         implicitHeight: mainCol.implicitHeight + 36
-        radius: Config.effectiveGeneralRadius
+        radius: Config.effectiveCardRadius
         color: Colors.cfg.surface
         border.color: root.hasConflict ? Colors.cfg.warning : Qt.alpha(Colors.cfg.primary, 0.4)
         border.width: 1.5

@@ -63,7 +63,7 @@ Item {
         id: capsuleBackground
 
         anchors.fill: parent
-        radius: height / 2
+        radius: Config.barInnerRadius(Math.min(width, height))
         color: root.hasHighPriority ? Qt.alpha(Colors.cfg.error, 0.25) : root.color1
         opacity: root.isHovered ? 0.2 : (root.hasHighPriority ? 0.12 : 0)
 

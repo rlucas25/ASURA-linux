@@ -1133,11 +1133,17 @@ FloatingWindow {
         Config.cfg.notificationSound = "message.oga";
         Config.cfg.workspacesCount = 3;
         Config.cfg.workspacesShowNumbers = true;
+        Config.cfg.workspacesFollowBarRadius = true;
         Config.cfg.workspacesNumberStyle = "roman";
         Config.cfg.barEdgeSpacing = 10;
         Config.cfg.barCapsulePadding = 6;
         Config.cfg.barWidgetSpacing = 4;
         Config.cfg.barCapsuleWidgetSpacing = 2;
+        Config.cfg.generalRadius = 36;
+        Config.cfg.barFollowsGeneralRadius = true;
+        Config.cfg.barCapsuleRadius = 24;
+        Config.cfg.barWidgetCapsuleFollowsBarRadius = true;
+        Config.cfg.barWidgetCapsuleRadius = 24;
         Config.cfg.recordingsFolder = "~/Videos/Recordings";
         Config.save();
         Colors.loadPalette("primer-dark-dimmed");

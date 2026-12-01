@@ -877,10 +877,10 @@ PanelWindow {
                 anchors.fill: parent
                 color: mode === 2 ? "transparent" : root.barBackground
                 radius: 0
-                topLeftRadius: (root.barPosition === "right" && mode !== 1 && (!Config.cfg || Config.cfg.barMeltEnabled === false)) ? Math.min(15, Config.effectiveBarCapsuleRadius) : 0
-                bottomLeftRadius: (root.barPosition === "right" && mode !== 1 && (!Config.cfg || Config.cfg.barMeltEnabled === false)) ? Math.min(15, Config.effectiveBarCapsuleRadius) : 0
-                topRightRadius: (root.barPosition === "left" && mode !== 1 && (!Config.cfg || Config.cfg.barMeltEnabled === false)) ? Math.min(15, Config.effectiveBarCapsuleRadius) : 0
-                bottomRightRadius: (root.barPosition === "left" && mode !== 1 && (!Config.cfg || Config.cfg.barMeltEnabled === false)) ? Math.min(15, Config.effectiveBarCapsuleRadius) : 0
+                topLeftRadius: (root.barPosition === "right" && mode !== 1 && (!Config.cfg || Config.cfg.barMeltEnabled === false)) ? Math.min(Math.round(root.barThickness / 2), Config.effectiveBarCapsuleRadius) : 0
+                bottomLeftRadius: (root.barPosition === "right" && mode !== 1 && (!Config.cfg || Config.cfg.barMeltEnabled === false)) ? Math.min(Math.round(root.barThickness / 2), Config.effectiveBarCapsuleRadius) : 0
+                topRightRadius: (root.barPosition === "left" && mode !== 1 && (!Config.cfg || Config.cfg.barMeltEnabled === false)) ? Math.min(Math.round(root.barThickness / 2), Config.effectiveBarCapsuleRadius) : 0
+                bottomRightRadius: (root.barPosition === "left" && mode !== 1 && (!Config.cfg || Config.cfg.barMeltEnabled === false)) ? Math.min(Math.round(root.barThickness / 2), Config.effectiveBarCapsuleRadius) : 0
             }
 
             Rectangle {
@@ -2415,7 +2415,7 @@ PanelWindow {
                 anchors.fill: parent
                 color: root.color1
                 opacity: 0.25
-                radius: Config.effectiveBarCapsuleRadius === 0 ? 0 : (width / 2)
+                radius: Config.barInnerRadius(Math.min(width, height))
             }
 
             GridLayout {

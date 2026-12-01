@@ -32,7 +32,7 @@ Rectangle {
     property alias foreground: root.on_primary
     property bool tabActive: false
 
-    radius: Config.effectiveGeneralRadius
+    radius: Config.effectiveCardRadius
     color: root.surface
     border.color: Qt.alpha(root.textColor, 0.08)
     border.width: 1
@@ -89,7 +89,7 @@ Rectangle {
                 visible: NotificationService.notifications.length > 0
                 implicitWidth: 84
                 implicitHeight: 28
-                radius: Math.round(Config.effectiveGeneralRadius * 0.5)
+                radius: Math.round(Config.effectiveCardRadius * 0.5)
                 color: clearAllH.hovered ? Qt.alpha(Colors.cfg.warning, 0.18) : root.surfaceContainer
                 border.color: clearAllH.hovered ? Colors.cfg.warning : Qt.alpha(Colors.cfg.warning, 0.35)
                 border.width: 1
@@ -177,7 +177,7 @@ Rectangle {
 
                             Layout.fillWidth: true
                             Layout.preferredHeight: dismissing ? 0 : 84
-                            radius: Math.round(Config.effectiveGeneralRadius * 0.88)
+                            radius: Math.round(Config.effectiveCardRadius * 0.88)
                             color: cardH.hovered ? Qt.alpha(root.surfaceVariant, 0.6) : root.surfaceContainer
                             border.color: cardH.hovered ? Qt.alpha(root.color1, 0.35) : Qt.alpha(root.textColor, 0.08)
                             border.width: 1

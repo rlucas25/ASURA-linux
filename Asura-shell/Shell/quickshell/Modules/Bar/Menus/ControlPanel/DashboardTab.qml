@@ -383,7 +383,7 @@ RowLayout {
         visible: !root.tasksExpanded
         Layout.fillHeight: true
         Layout.preferredWidth: visible ? 260 : 0
-        radius: Config.effectiveGeneralRadius
+        radius: Config.effectiveCardRadius
         color: root.surface
         opacity: playerCardEntrance.opacity
         scale: playerCardEntrance.scale
@@ -995,7 +995,7 @@ RowLayout {
             }
             Layout.fillWidth: true
             Layout.preferredHeight: 315
-            radius: Config.effectiveGeneralRadius
+            radius: Config.effectiveCardRadius
             color: root.surface
             clip: true
 
@@ -2125,7 +2125,7 @@ RowLayout {
             }
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: Config.effectiveGeneralRadius
+            radius: Config.effectiveCardRadius
             color: root.surface
 
             ColumnLayout {
@@ -2395,7 +2395,7 @@ RowLayout {
                     readonly property bool showTimeOptions: taskInput.text.trim().length > 0
                     Layout.fillWidth: true
                     Layout.preferredHeight: showTimeOptions ? 98 : 52
-                    radius: Math.round(Config.effectiveGeneralRadius * 0.75)
+                    radius: Math.round(Config.effectiveCardRadius * 0.75)
                     color: root.surface
                     border.width: taskInput.activeFocus || taskStartTimeInput.activeFocus || taskEndTimeInput.activeFocus ? 2 : 1
                     border.color: taskInput.activeFocus || taskStartTimeInput.activeFocus || taskEndTimeInput.activeFocus ? root.color1 : Qt.alpha(root.textColor, 0.08)
@@ -2945,7 +2945,7 @@ RowLayout {
                             opacity: visible ? 1 : 0
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            radius: Math.round(Config.effectiveGeneralRadius * 0.8)
+                            radius: Math.round(Config.effectiveCardRadius * 0.8)
                             color: Qt.alpha(root.textColor, 0.03)
                             border.width: 1
                             border.color: Qt.alpha(root.textColor, 0.08)

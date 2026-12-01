@@ -203,14 +203,14 @@ ColumnLayout {
             SettingDivider {}
 
             SettingSlider {
-                title: qsTr("Bar Capsule Corner Radius")
+                title: qsTr("Bar Outer Corner Radius")
                 from: 0
                 to: 24
                 stepSize: 1
-                value: Config.effectiveBarCapsuleRadius
+                value: (Config.cfg && Config.cfg.barCapsuleRadius !== undefined) ? Config.cfg.barCapsuleRadius : 24
                 unit: "px"
                 showReset: true
-                resetValue: 15
+                resetValue: 24
                 onValueModified: (val) => {
                     Config.cfg.barCapsuleRadius = Math.round(val);
                     Config.saveDebounced(80);
@@ -222,7 +222,7 @@ ColumnLayout {
             }
 
             SettingPills {
-                currentValue: Config.effectiveBarCapsuleRadius
+                currentValue: (Config.cfg && Config.cfg.barCapsuleRadius !== undefined) ? Config.cfg.barCapsuleRadius : 24
                 model: [
                     { label: qsTr("Square"), val: 0 },
                     { label: qsTr("Subtle"), val: 6 },
@@ -231,6 +231,58 @@ ColumnLayout {
                 ]
                 onSelected: (val) => {
                     Config.cfg.barCapsuleRadius = val;
+                    Config.save();
+                }
+            }
+        }
+
+        SettingDivider {}
+
+        SettingToggle {
+            title: qsTr("Sync Widget Capsules with Bar Curvature")
+            checked: (Config.cfg && Config.cfg.barWidgetCapsuleFollowsBarRadius !== undefined) ? Config.cfg.barWidgetCapsuleFollowsBarRadius : true
+            onToggled: (val) => {
+                Config.cfg.barWidgetCapsuleFollowsBarRadius = val;
+                Config.save();
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 12
+            visible: Config.cfg && Config.cfg.barWidgetCapsuleFollowsBarRadius !== undefined && !Config.cfg.barWidgetCapsuleFollowsBarRadius
+
+            SettingDivider {}
+
+            SettingSlider {
+                title: qsTr("Widget Capsule Corner Radius")
+                from: 0
+                to: 24
+                stepSize: 1
+                value: (Config.cfg && Config.cfg.barWidgetCapsuleRadius !== undefined) ? Config.cfg.barWidgetCapsuleRadius : 24
+                unit: "px"
+                showReset: true
+                resetValue: 24
+                onValueModified: (val) => {
+                    Config.cfg.barWidgetCapsuleRadius = Math.round(val);
+                    Config.saveDebounced(80);
+                }
+                onValueCommitted: (val) => {
+                    Config.cfg.barWidgetCapsuleRadius = Math.round(val);
+                    Config.save();
+                }
+            }
+
+            SettingPills {
+                currentValue: (Config.cfg && Config.cfg.barWidgetCapsuleRadius !== undefined) ? Config.cfg.barWidgetCapsuleRadius : 24
+                model: [
+                    { label: qsTr("Square"), val: 0 },
+                    { label: qsTr("Subtle"), val: 6 },
+                    { label: qsTr("Standard"), val: 15 },
+                    { label: qsTr("Pill"), val: 24 }
+                ]
+                onSelected: (val) => {
+                    Config.cfg.barWidgetCapsuleRadius = val;
                     Config.save();
                 }
             }

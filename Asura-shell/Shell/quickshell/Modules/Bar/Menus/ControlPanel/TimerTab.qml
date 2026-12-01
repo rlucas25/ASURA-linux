@@ -119,7 +119,7 @@ ColumnLayout {
 
                 Layout.fillWidth: true
                 implicitHeight: 36
-                radius: Math.round(Config.effectiveGeneralRadius * 0.7)
+                radius: Math.round(Config.effectiveCardRadius * 0.7)
                 color: TimerService.activeMode === modelData.mode ? root.color1 : (modeHover.hovered ? root.surfaceContainer : "transparent")
                 border.color: TimerService.activeMode === modelData.mode ? root.color1 : Qt.alpha(root.textColor, 0.08)
                 border.width: 1
@@ -208,7 +208,7 @@ ColumnLayout {
                             id: pomoLeftCard
                             Layout.fillHeight: true
                             Layout.preferredWidth: 480
-                            radius: Math.round(Config.effectiveGeneralRadius * 0.88)
+                            radius: Math.round(Config.effectiveCardRadius * 0.88)
                             color: root.surface
                             border.color: Qt.alpha(root.textColor, 0.08)
                             border.width: 1
@@ -546,7 +546,7 @@ ColumnLayout {
                             id: pomoRightCard
                             Layout.fillHeight: true
                             Layout.fillWidth: true
-                            radius: Math.round(Config.effectiveGeneralRadius * 0.88)
+                            radius: Math.round(Config.effectiveCardRadius * 0.88)
                             color: root.surface
                             border.color: Qt.alpha(root.textColor, 0.08)
                             border.width: 1
@@ -1029,7 +1029,7 @@ ColumnLayout {
                         id: timerCard
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: Math.round(Config.effectiveGeneralRadius * 0.88)
+                        radius: Math.round(Config.effectiveCardRadius * 0.88)
                         color: root.surface
                         border.color: Qt.alpha(root.textColor, 0.08)
                         border.width: 1
@@ -1302,7 +1302,7 @@ ColumnLayout {
                         id: stopwatchCard
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: Math.round(Config.effectiveGeneralRadius * 0.88)
+                        radius: Math.round(Config.effectiveCardRadius * 0.88)
                         color: root.surface
                         border.color: Qt.alpha(root.textColor, 0.08)
                         border.width: 1

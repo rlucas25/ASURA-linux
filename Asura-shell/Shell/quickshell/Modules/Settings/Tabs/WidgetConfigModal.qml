@@ -222,7 +222,7 @@ Item {
                                                     readonly property int wsNum: index + 1
                                                     implicitWidth: index === 0 ? (Config.cfg && Config.cfg.workspacesShowNumbers ? 22 : 16) : 10
                                                     implicitHeight: 12
-                                                    radius: 100
+                                                    radius: (!Config.cfg || Config.cfg.workspacesFollowBarRadius !== false) ? Config.barInnerRadius(Math.min(width, height)) : 100
                                                     color: index === 0 ? Colors.cfg.primary : Qt.alpha(Colors.cfg.primary, 0.4)
 
                                                     Text {
@@ -283,6 +283,18 @@ Item {
                                 currentValue: (Config.cfg && Config.cfg.workspacesNumberStyle) ? Config.cfg.workspacesNumberStyle : "roman"
                                 onSelected: (val) => {
                                     Config.cfg.workspacesNumberStyle = val;
+                                    Config.save();
+                                }
+                            }
+
+                            SettingDivider { Layout.fillWidth: true }
+
+                            SettingToggle {
+                                title: qsTr("Follow Bar Curvature")
+                                description: qsTr("Match workspace indicator corners to the bar curvature instead of always circular")
+                                checked: (Config.cfg && Config.cfg.workspacesFollowBarRadius !== undefined) ? Config.cfg.workspacesFollowBarRadius : true
+                                onToggled: (val) => {
+                                    Config.cfg.workspacesFollowBarRadius = val;
                                     Config.save();
                                 }
                             }

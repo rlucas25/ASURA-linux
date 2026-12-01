@@ -1078,7 +1078,7 @@ Item {
 
                 width: parent.width
                 height: Math.round(45 * uiScale)
-                radius: Math.round(20 * uiScale)
+                radius: Config.scaledRadius(20 * uiScale)
                 color: Qt.alpha(Colors.cfg.surfaceContainer, 0.5)
                 scale: focusPop
 
@@ -1105,7 +1105,7 @@ Item {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: Math.round(20 * uiScale)
+                    radius: Config.scaledRadius(20 * uiScale)
                     color: "transparent"
                     border.color: root.primary
                     border.width: 1
@@ -1431,7 +1431,7 @@ Item {
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: Math.round(14 * uiScale)
+                            radius: Config.scaledRadius(14 * uiScale)
                             color: clearMa.containsMouse ? Qt.alpha(root.primary, 0.15) : "transparent"
 
                             Text {
@@ -1488,7 +1488,7 @@ Item {
 
                         Layout.preferredWidth: Math.round(28 * uiScale)
                         Layout.preferredHeight: Math.round(28 * uiScale)
-                        radius: Math.round(7 * uiScale)
+                        radius: Config.scaledRadius(7 * uiScale)
                         color: (gridToggleMa.containsMouse || root.gridMode) ? Qt.alpha(root.primary, 0.2) : "transparent"
                         scale: gridToggleMa.pressed ? 0.88 : (gridToggleMa.containsMouse ? 1.08 : 1)
 
@@ -1579,7 +1579,7 @@ Item {
                 visible: root.showingShellOutput
                 width: parent.width
                 height: Math.round(300 * uiScale)
-                radius: Math.round(18 * uiScale)
+                radius: Config.scaledRadius(18 * uiScale)
                 color: Qt.alpha(Colors.cfg.surfaceContainer, 0.5)
                 clip: true
 
@@ -1629,7 +1629,7 @@ Item {
                     x: 0
                     width: listView.width
                     height: root.itemH - Math.round(4 * uiScale)
-                    radius: Math.round(20 * uiScale)
+                    radius: Config.scaledRadius(20 * uiScale)
                     color: root.primary
                     y: targetY
 
@@ -1701,7 +1701,7 @@ Item {
                         scale: rowMa.pressed ? 0.98 : 1
 
                         Rectangle {
-                            radius: Math.round(20 * uiScale)
+                            radius: Config.scaledRadius(20 * uiScale)
                             color: Qt.alpha(Colors.cfg.surfaceContainer, 0.4)
                             opacity: rowMa.containsMouse && !appRow.sel ? 1 : 0
 
@@ -1732,7 +1732,7 @@ Item {
                             Rectangle {
                                 width: Math.round(36 * uiScale)
                                 height: Math.round(36 * uiScale)
-                                radius: Math.round(18 * uiScale)
+                                radius: Config.scaledRadius(18 * uiScale)
                                 anchors.verticalCenter: parent.verticalCenter
                                 color: modelData.paletteData ? (modelData.paletteData.bg || "#1e1e2e") : "transparent"
                                 border.color: modelData.paletteData ? (modelData.paletteData.color || "#89b4fa") : "transparent"
@@ -1853,7 +1853,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     height: Math.round(16 * uiScale)
                                     width: badgeText.implicitWidth + Math.round(10 * uiScale)
-                                    radius: Math.round(8 * uiScale)
+                                    radius: Config.scaledRadius(8 * uiScale)
                                     color: {
                                         var b = modelData.badge || "";
                                         if (b === "on" || b === "active" || b === "WEB")
@@ -1957,7 +1957,7 @@ Item {
 
                             width: gridFlow.width > 0 ? Math.floor((gridFlow.width - (root.gridCols - 1) * gridFlow.spacing) / root.gridCols) : Math.round(80 * uiScale)
                             height: Math.round(76 * uiScale)
-                            radius: Math.round(12 * uiScale)
+                            radius: Config.scaledRadius(12 * uiScale)
                             color: isSelected ? Qt.alpha(root.primary, 0.2) : (tileArea.containsMouse ? Qt.alpha(root.primary, 0.1) : Qt.alpha(Colors.cfg.surfaceContainer, 0.4))
                             border.color: isSelected ? root.primary : Qt.alpha(root.primary, 0.12)
                             border.width: isSelected ? 1.5 : 1

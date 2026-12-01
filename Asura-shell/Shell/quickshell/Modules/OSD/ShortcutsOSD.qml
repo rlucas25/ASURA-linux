@@ -281,7 +281,7 @@ PanelWindow {
                     Layout.preferredWidth: Math.round(280 * root.scaleFactor)
                     Layout.preferredHeight: Math.round(36 * root.scaleFactor)
                     Layout.alignment: Qt.AlignVCenter
-                    radius: Config.effectiveGeneralRadius
+                    radius: Config.effectiveCardRadius
                     color: Qt.alpha(Colors.cfg.surfaceContainerHigh, 0.7)
                     border.width: 1
                     border.color: searchInput.activeFocus ? Colors.cfg.primary : Qt.alpha(Colors.cfg.border, 0.35)

@@ -67,7 +67,7 @@ PanelWindow {
     property real contentSpan: mode == 0 ? (screen.width * widthStages) : screen.width
     property real contentWidth: root.contentSpan
     property real contentHeight: root.barThickness
-    readonly property int islandCapsuleRadius: mode !== 1 ? Math.min(15, Config.effectiveBarCapsuleRadius) : 0
+    readonly property int islandCapsuleRadius: mode !== 1 ? Math.min(Math.round(root.barThickness / 2), Config.effectiveBarCapsuleRadius) : 0
     readonly property int safeIslandMeltSize: Math.max(0, Math.min(Config.effectiveBarMeltRadius, root.barThickness - root.islandCapsuleRadius) + 5)
     readonly property int safeCapsuleMeltSize: Math.max(0, Math.min(Config.effectiveBarMeltRadius, root.barThickness - Config.effectiveBarCapsuleRadius) + 5)
     property color backgroundBar: mode <= 1 ? "transparent" : root.barBackground
@@ -860,10 +860,10 @@ PanelWindow {
                 anchors.right: parent.right
                 color: mode === 2 ? "transparent" : root.barBackground
                 radius: 0
-                bottomLeftRadius: root.barPosition === "top" && mode !== 1 ? Math.min(15, Config.effectiveBarCapsuleRadius) : 0
-                bottomRightRadius: root.barPosition === "top" && mode !== 1 ? Math.min(15, Config.effectiveBarCapsuleRadius) : 0
-                topLeftRadius: root.barPosition === "bottom" && mode !== 1 ? Math.min(15, Config.effectiveBarCapsuleRadius) : 0
-                topRightRadius: root.barPosition === "bottom" && mode !== 1 ? Math.min(15, Config.effectiveBarCapsuleRadius) : 0
+                bottomLeftRadius: root.barPosition === "top" && mode !== 1 ? Math.min(Math.round(root.barThickness / 2), Config.effectiveBarCapsuleRadius) : 0
+                bottomRightRadius: root.barPosition === "top" && mode !== 1 ? Math.min(Math.round(root.barThickness / 2), Config.effectiveBarCapsuleRadius) : 0
+                topLeftRadius: root.barPosition === "bottom" && mode !== 1 ? Math.min(Math.round(root.barThickness / 2), Config.effectiveBarCapsuleRadius) : 0
+                topRightRadius: root.barPosition === "bottom" && mode !== 1 ? Math.min(Math.round(root.barThickness / 2), Config.effectiveBarCapsuleRadius) : 0
             }
 
             Rectangle {
@@ -2311,7 +2311,7 @@ PanelWindow {
                 anchors.fill: parent
                 color: root.color1
                 opacity: 0.25
-                radius: Config.effectiveBarCapsuleRadius === 0 ? 0 : (height / 2)
+                radius: Config.barInnerRadius(Math.min(width, height))
             }
 
             GridLayout {

@@ -1144,7 +1144,7 @@ PanelWindow {
                 Rectangle {
                     Layout.preferredWidth: Math.round(32 * root.uiScale)
                     Layout.preferredHeight: Math.round(32 * root.uiScale)
-                    radius: 8
+                    radius: Config.scaledRadius(8)
                     color: Qt.alpha(Colors.cfg.primary, 0.15)
                     border.color: Qt.alpha(Colors.cfg.primary, 0.3)
                     border.width: 1
@@ -1244,7 +1244,7 @@ PanelWindow {
                     visible: root.showingShellOutput || root.commandSubMode !== "" || root.searchQuery.startsWith(">") || root.searchQuery.startsWith("=") || root.searchQuery.startsWith("!") || root.searchQuery.startsWith("?") || root.gridMode
                     Layout.preferredHeight: 22
                     Layout.preferredWidth: modeText.implicitWidth + 14
-                    radius: 6
+                    radius: Config.scaledRadius(6)
                     color: Qt.alpha(Colors.cfg.primary, 0.16)
                     border.color: Qt.alpha(Colors.cfg.primary, 0.35)
                     border.width: 1
@@ -1271,7 +1271,7 @@ PanelWindow {
                 Rectangle {
                     Layout.preferredWidth: 28
                     Layout.preferredHeight: 28
-                    radius: 7
+                    radius: Config.scaledRadius(7)
                     color: (helpArea.containsMouse || root.helpMode) ? Qt.alpha(Colors.cfg.primary, 0.2) : "transparent"
 
                     Text {
@@ -1298,7 +1298,7 @@ PanelWindow {
                 Rectangle {
                     Layout.preferredWidth: 28
                     Layout.preferredHeight: 28
-                    radius: 7
+                    radius: Config.scaledRadius(7)
                     color: (gridArea.containsMouse || root.gridMode) ? Qt.alpha(Colors.cfg.primary, 0.2) : "transparent"
 
                     Grid {
@@ -1341,7 +1341,7 @@ PanelWindow {
                 visible: root.showingShellOutput
                 width: parent.width
                 implicitHeight: Math.round(280 * root.uiScale)
-                radius: 12
+                radius: Config.scaledRadius(12)
                 color: Qt.alpha(Colors.cfg.surface, Math.min(1, Config.effectiveGeneralOpacity * 0.95))
                 border.color: Qt.alpha(Colors.cfg.primary, 0.3)
                 border.width: 1
@@ -1395,7 +1395,7 @@ PanelWindow {
                         id: restCard
                         width: parent.width
                         implicitHeight: Math.round(110 * root.uiScale)
-                        radius: 14
+                        radius: Config.scaledRadius(14)
                         color: Qt.alpha(Colors.cfg.surface, Math.min(1, Config.effectiveGeneralOpacity * 0.9))
                         border.color: Qt.alpha(Colors.cfg.primary, 0.2)
                         border.width: 1
@@ -1634,7 +1634,7 @@ PanelWindow {
                                 anchors.right: parent.right
                                 width: zenBadgeText.implicitWidth + 14
                                 height: 20
-                                radius: 10
+                                radius: Config.scaledRadius(10)
                                 color: Qt.alpha(Colors.cfg.primary, 0.14)
                                 border.color: Qt.alpha(Colors.cfg.primary, 0.3)
                                 border.width: 1
@@ -1661,7 +1661,7 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.round(34 * root.uiScale)
-                            radius: 10
+                            radius: Config.scaledRadius(10)
                             color: chipSettingsMouse.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.18) : Colors.cfg.surface
                             border.color: Qt.alpha(Colors.cfg.primary, chipSettingsMouse.containsMouse ? 0.4 : 0.15)
                             border.width: 1
@@ -1698,7 +1698,7 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.round(34 * root.uiScale)
-                            radius: 10
+                            radius: Config.scaledRadius(10)
                             color: chipWallMouse.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.18) : Colors.cfg.surface
                             border.color: Qt.alpha(Colors.cfg.primary, chipWallMouse.containsMouse ? 0.4 : 0.15)
                             border.width: 1
@@ -1735,7 +1735,7 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.round(34 * root.uiScale)
-                            radius: 10
+                            radius: Config.scaledRadius(10)
                             color: chipThemeMouse.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.18) : Colors.cfg.surface
                             border.color: Qt.alpha(Colors.cfg.primary, chipThemeMouse.containsMouse ? 0.4 : 0.15)
                             border.width: 1
@@ -1774,7 +1774,7 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.round(34 * root.uiScale)
-                            radius: 10
+                            radius: Config.scaledRadius(10)
                             color: chipTermMouse.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.18) : Colors.cfg.surface
                             border.color: Qt.alpha(Colors.cfg.primary, chipTermMouse.containsMouse ? 0.4 : 0.15)
                             border.width: 1
@@ -1812,7 +1812,7 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.round(34 * root.uiScale)
-                            radius: 10
+                            radius: Config.scaledRadius(10)
                             color: chipLockMouse.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.18) : Colors.cfg.surface
                             border.color: Qt.alpha(Colors.cfg.primary, chipLockMouse.containsMouse ? 0.4 : 0.15)
                             border.width: 1
@@ -1873,7 +1873,7 @@ PanelWindow {
                                     required property var modelData
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: Math.round(44 * root.uiScale)
-                                    radius: 10
+                                    radius: Config.scaledRadius(10)
                                     color: recentMouse.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.16) : Colors.cfg.surface
                                     border.color: Qt.alpha(Colors.cfg.primary, recentMouse.containsMouse ? 0.35 : 0.12)
                                     border.width: 1
@@ -1947,7 +1947,7 @@ PanelWindow {
 
                     width: resultsListView.width
                     height: Math.round(44 * root.uiScale)
-                    radius: 10
+                    radius: Config.scaledRadius(10)
                     color: isSelected ? Qt.alpha(Colors.cfg.primary, 0.18) : (rowArea.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.08) : "transparent")
                     border.color: isSelected ? Qt.alpha(Colors.cfg.primary, 0.4) : "transparent"
                     border.width: 1
@@ -1965,7 +1965,7 @@ PanelWindow {
                             Rectangle {
                                 anchors.fill: parent
                                 visible: !!modelData.paletteData
-                                radius: 8
+                                radius: Config.scaledRadius(8)
                                 color: modelData.paletteData ? (modelData.paletteData.bg || "#1e1e2e") : "transparent"
                                 border.color: modelData.paletteData ? (modelData.paletteData.color || "#89b4fa") : "transparent"
                                 border.width: 1.5
@@ -2045,7 +2045,7 @@ PanelWindow {
                             visible: !!modelData.badge || modelData.type === "calculator" || modelData.type === "shell"
                             Layout.preferredHeight: 20
                             Layout.preferredWidth: actionLabel.implicitWidth + 12
-                            radius: 6
+                            radius: Config.scaledRadius(6)
                             color: resultRow.isSelected ? Qt.alpha(Colors.cfg.primary, 0.25) : Qt.alpha(Colors.cfg.textSecondary, 0.12)
 
                             Text {
@@ -2130,7 +2130,7 @@ PanelWindow {
 
                             width: Math.floor((gridFlow.width - 30) / 6)
                             height: Math.round(76 * root.uiScale)
-                            radius: 12
+                            radius: Config.scaledRadius(12)
                             color: isSelected ? Qt.alpha(Colors.cfg.primary, 0.2) : (tileArea.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.1) : Colors.cfg.surface)
                             border.color: isSelected ? Colors.cfg.primary : Qt.alpha(Colors.cfg.primary, 0.12)
                             border.width: isSelected ? 1.5 : 1
@@ -2211,7 +2211,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: 8
+                        radius: Config.scaledRadius(8)
                         color: Colors.cfg.surface
                         border.color: Qt.alpha(Colors.cfg.primary, 0.15)
                         border.width: 1
@@ -2227,7 +2227,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: 8
+                        radius: Config.scaledRadius(8)
                         color: Colors.cfg.surface
                         border.color: Qt.alpha(Colors.cfg.primary, 0.15)
                         border.width: 1
@@ -2243,7 +2243,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: 8
+                        radius: Config.scaledRadius(8)
                         color: Colors.cfg.surface
                         border.color: Qt.alpha(Colors.cfg.primary, 0.15)
                         border.width: 1
@@ -2259,7 +2259,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: 8
+                        radius: Config.scaledRadius(8)
                         color: Colors.cfg.surface
                         border.color: Qt.alpha(Colors.cfg.primary, 0.15)
                         border.width: 1
@@ -2275,7 +2275,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: 8
+                        radius: Config.scaledRadius(8)
                         color: Colors.cfg.surface
                         border.color: Qt.alpha(Colors.cfg.primary, 0.15)
                         border.width: 1
@@ -2291,7 +2291,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: 8
+                        radius: Config.scaledRadius(8)
                         color: Colors.cfg.surface
                         border.color: Qt.alpha(Colors.cfg.primary, 0.15)
                         border.width: 1
@@ -2307,7 +2307,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: 8
+                        radius: Config.scaledRadius(8)
                         color: Colors.cfg.surface
                         border.color: Qt.alpha(Colors.cfg.primary, 0.15)
                         border.width: 1

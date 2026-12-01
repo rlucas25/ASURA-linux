@@ -99,7 +99,7 @@ Item {
         id: capsuleBackground
 
         anchors.fill: parent
-        radius: height / 2
+        radius: Config.barInnerRadius(Math.min(width, height))
         color: root.text
         opacity: root.expanded ? 0.2 : 0
 

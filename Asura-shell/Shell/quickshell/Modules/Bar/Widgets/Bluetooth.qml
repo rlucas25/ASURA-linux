@@ -56,7 +56,7 @@ Item {
         opacity: root.isHovered ? 0.2 : 0
         color: color1
         anchors.fill: parent
-        radius: 100
+        radius: Config.barInnerRadius(Math.min(width, height))
 
         Behavior on opacity {
             NumberAnimation {

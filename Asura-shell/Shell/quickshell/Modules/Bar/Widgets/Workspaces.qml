@@ -31,6 +31,7 @@ GridLayout {
 
     readonly property int defaultWorkspacesCount: (Config.cfg && Config.cfg.workspacesCount !== undefined) ? Math.max(1, Config.cfg.workspacesCount) : 3
     readonly property bool showNumbers: (Config.cfg && Config.cfg.workspacesShowNumbers !== undefined) ? Config.cfg.workspacesShowNumbers : true
+    readonly property bool followBarRadius: (Config.cfg && Config.cfg.workspacesFollowBarRadius !== undefined) ? Config.cfg.workspacesFollowBarRadius : true
     readonly property string numberStyle: (Config.cfg && Config.cfg.workspacesNumberStyle !== undefined) ? Config.cfg.workspacesNumberStyle : "roman"
 
     readonly property var workspaceList: {
@@ -159,7 +160,7 @@ GridLayout {
             property var ws: Hyprland.workspaces.values.find(w => w.id === wsId)
             property bool isActive: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === wsId)
 
-            radius: 100
+            radius: root.followBarRadius ? Config.barInnerRadius(Math.min(width, height)) : 100
             readonly property real activeLength: root.showNumbers ? Math.round(root.nodeSize * 2.0) : Math.round(root.nodeSize * 1.6)
             readonly property real expandedLength: root.showNumbers ? Math.round(root.nodeSize * 1.67) : Math.round(root.nodeSize * 1.33)
             readonly property real currentLength: isActive ? activeLength : (isExpanded ? expandedLength : root.nodeSize)
