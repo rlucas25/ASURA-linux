@@ -113,6 +113,26 @@ You can customize the installer behavior using command-line arguments:
 | `-v`, `--version` | Show installer version number |
 | `-h`, `--help` | Show help message and exit |
 
+### Updating
+
+Once installed, ASURA Shell can update itself directly from **Settings → About → Update Now** (or automatically in the background), or from the terminal with:
+
+```bash
+asura update
+```
+
+Every update creates an automatic snapshot of the previous version. If anything goes wrong, you can restore it from **Settings → About → Restore** or via CLI:
+
+```bash
+asura rollback
+```
+
+If you are upgrading from an older version (`1.0.0` / `1.0.1`) or need to repair an existing installation without re-cloning the repository, run:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/rlucas25/ASURA-linux/main/update.sh | bash
+```
+
 
 <h2><sub><img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Hammer%20and%20Wrench.png" alt="Hammer and Wrench" width="25" height="25" /></sub> CLI Utility</h2>
 
@@ -128,6 +148,7 @@ asura <subcommand> [options]
 | `kill` | Kill Asura shell |
 | `reload` | Restart Asura shell |
 | `update` | Update Asura shell |
+| `rollback` | Restore previous Asura shell version from backup |
 | `doctor` | Run diagnostic on Asura shell |
 | `launcher` | Toggle or control App Launcher |
 | `wallpaper` | Toggle or control Wallpaper Selector |

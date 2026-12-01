@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to **ASURA Linux** are documented in this file.
+
+## [1.0.2] - 2026-12-01
+
+### Added
+- Self-contained GUI and CLI updater (`asura update`) via GitHub tarball without requiring a local `.git` repository.
+- Automatic pre-update backup and one-click rollback (`asura rollback` and *Restore* button in Settings → About).
+- Versioned user configuration migrations (`migrations.py`) and post-update dependency check notifications.
+- Release notes preview (*What's New*) in Settings → About, plus `update.sh` bootstrap recovery script.
+- Separate curvature setting for bar widget capsules (`barWidgetCapsuleFollowsBarRadius` / `barWidgetCapsuleRadius`) and optional `workspacesFollowBarRadius` (enabled by default).
+- Repeating brightness keybinds and `--last-region` default for Flameshot screenshot shortcuts.
+
+### Fixed
+- Event-driven sysfs backlight watcher (`brightness_watcher.py`) eliminating the 3-second delay on Brightness OSD.
+- Proportional corner curvature scaling across bar capsules, hover backgrounds, cards, menus, AppLauncher, and ZenLauncher (with **Pill** as default).
+- Vertical bar `Clock` formatting/separator and stacked layout below icons for `HardwareStat` (`Cpu`, `Ram`, `Gpu`, `Disk`).
+
+## [1.0.1] - 2026-11-30
+
+### Fixed
+- Replaced hardcoded `powerprofilesctl` CLI calls with reactive `Quickshell.Services.UPower.PowerProfiles` D-Bus integration for native Fedora (`tuned` + `tuned-ppd`) and Arch support.
+- Updated Polkit rules in `install.py` for `org.freedesktop.UPower.PowerProfiles.switch-profile` and added `Power Profiles` check to `asura doctor`.
+
+## [1.0.0] - 2026-11-09
+
+### Added
+- Initial stable release of ASURA Shell, installer, dynamic Material You theming, and modular Hyprland environment.
