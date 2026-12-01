@@ -21,7 +21,7 @@ Scope {
 
     Connections {
         target: BrightnessService
-        function onBrightnessChanged() {
+        function onBrightnessUpdated() {
             root.shouldShowOsd = true;
             if (!root.isInteracting) {
                 hideTimer.restart();
@@ -77,7 +77,7 @@ Scope {
                     var maxR = (verticalMode ? (parent ? parent.width : 50) : height) / 2;
                     var userR = (typeof Config !== "undefined" && Config.effectiveGeneralRadius !== undefined)
                         ? Config.effectiveGeneralRadius
-                        : 20;
+                        : 36;
                     return Math.max(0, Math.min(maxR, userR));
                 }
 
