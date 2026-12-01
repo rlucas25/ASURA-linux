@@ -42,8 +42,8 @@ end
 
 
 -- Brightness
-hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl s +5%"), { locked = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl s 5%-"), { locked = true })
+hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl s +5%"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl s 5%-"), { locked = true, repeating = true })
 
 -- Media
 hl.bind("CTRL + SUPER + Space", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
@@ -243,8 +243,8 @@ hl.bind("CTRL + ALT + V", hl.dsp.exec_cmd(vars.audioSettings))
 
 
 -- PRINT
-hl.bind("Print", hl.dsp.exec_cmd("flameshot gui"))
-hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("flameshot gui"))
+hl.bind("Print", hl.dsp.exec_cmd("flameshot gui --last-region"))
+hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("flameshot gui --last-region"))
 
 -- RECORD
 hl.bind("SUPER + ALT + R", hl.dsp.exec_cmd("asura record toggle"))
