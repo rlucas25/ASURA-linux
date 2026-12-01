@@ -136,6 +136,25 @@ class UpdaterTestCase(unittest.TestCase):
             # Running a second time must be idempotent
             self.assertEqual(asura_migrations.run_config_migrations(cfg_path), [])
 
+    def test_post_update_fixups_loads_newly_synced_migrations(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            fake_home = Path(td)
+            asura_dir = fake_home / ".local/share/asura"
+            _create_mock_shell_tree(asura_dir, "1.0.2")
+            (asura_dir / "cli/migrations.py").write_text(
+                (CLI_DIR / "migrations.py").read_text(encoding="utf-8"),
+                encoding="utf-8",
+            )
+            cfg_path = fake_home / ".config/asura/config.json"
+            cfg_path.parent.mkdir(parents=True, exist_ok=True)
+            cfg_path.write_text(json.dumps({"generalRadius": 20}), encoding="utf-8")
+
+            asura_cli.post_update_fixups(asura_dir, "abc1234", home_dir=fake_home, run_system_hooks=False)
+            migrated = json.loads(cfg_path.read_text(encoding="utf-8"))
+            self.assertEqual(migrated["configVersion"], 1)
+            self.assertEqual(migrated["generalRadius"], 20)
+            self.assertTrue(migrated["workspacesFollowBarRadius"])
+
     def test_extract_changelog_section(self) -> None:
         sample = "# Changelog\n\n## [1.0.2] - 2026-12-01\n- New updater\n\n## [1.0.1] - 2026-11-30\n- Power fix\n"
         self.assertEqual(asura_cli.extract_changelog_section(sample, "1.0.2"), "- New updater")

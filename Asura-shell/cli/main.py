@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 import argparse
+import importlib
+import importlib.util
 import json
 import os
 import shutil
@@ -464,6 +466,24 @@ def sync_tree(src: Path, dst: Path, _is_root: bool = True) -> None:
                 existing.unlink()
 
 
+def _load_migrations_module(asura_dir: Path):
+    """Load cli/migrations.py directly from disk, bypassing stale importlib caches."""
+    candidates = [
+        asura_dir / "cli" / "migrations.py",
+        Path(__file__).resolve().parent / "migrations.py",
+    ]
+    for migrations_path in candidates:
+        if not migrations_path.is_file():
+            continue
+        importlib.invalidate_caches()
+        spec = importlib.util.spec_from_file_location("asura_migrations", str(migrations_path))
+        if spec and spec.loader:
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
+    return None
+
+
 def post_update_fixups(
     asura_dir: Path,
     remote_commit: str = "",
@@ -522,14 +542,13 @@ def post_update_fixups(
             pass
 
     # Run versioned user config migrations
+    asura_migrations = None
     try:
-        cli_dir = str(Path(__file__).resolve().parent)
-        if cli_dir not in sys.path:
-            sys.path.insert(0, cli_dir)
-        import migrations as asura_migrations
-        applied = asura_migrations.run_config_migrations(home / ".config/asura/config.json")
-        for note in applied:
-            print(f"  ✓ Config migrated ({note})")
+        asura_migrations = _load_migrations_module(asura_dir)
+        if asura_migrations is not None:
+            applied = asura_migrations.run_config_migrations(home / ".config/asura/config.json")
+            for note in applied:
+                print(f"  ✓ Config migrated ({note})")
     except Exception as e:
         print(f"Notice: Could not run config migrations: {e}", file=sys.stderr)
         asura_migrations = None
