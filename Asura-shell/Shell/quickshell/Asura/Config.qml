@@ -239,6 +239,7 @@ Singleton {
             property bool notificationPrivacy: false
             property bool ecoMode: false
             property bool autoUpdate: true
+            property int configVersion: 1
             property int workspacesCount: 3
             property bool workspacesShowNumbers: true
             property bool workspacesFollowBarRadius: true
