@@ -12,6 +12,7 @@ import tempfile
 import unittest
 from argparse import Namespace
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CLI_DIR = REPO_ROOT / "Asura-shell" / "cli"
@@ -178,6 +179,29 @@ class UpdaterTestCase(unittest.TestCase):
             self.assertIn("update_available", payload)
             self.assertIn("has_backup", payload)
             self.assertIn("release_notes", payload)
+
+    def test_update_ignores_legacy_git_repo_and_prefers_commit_marker(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            fake_home = Path(td)
+            asura_dir = fake_home / ".local/share/asura"
+            _create_mock_shell_tree(asura_dir, "1.0.0")
+
+            # Simulate a legacy .git repo in ~/.local/share/asura
+            subprocess.run(["git", "init", str(asura_dir)], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(asura_dir), "config", "user.email", "test@example.com"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(asura_dir), "config", "user.name", "Test"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(asura_dir), "remote", "add", "origin", "https://example.com/old.git"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(asura_dir), "add", "VERSION"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(asura_dir), "commit", "-m", "legacy"], check=True, capture_output=True)
+
+            (asura_dir / ".asura_commit").write_text("freshsha999\n", encoding="utf-8")
+            self.assertEqual(asura_cli.get_local_commit(asura_dir), "freshsha999")
+
+            with mock.patch.object(asura_cli.Path, "home", return_value=fake_home), \
+                 mock.patch.object(asura_cli, "update_from_tarball", return_value=True) as mock_tarball:
+                ok = asura_cli.update(Namespace(check=False, force=False, json=False, no_reload=True))
+                self.assertTrue(ok)
+                mock_tarball.assert_called_once_with(asura_dir)
 
 
 if __name__ == "__main__":

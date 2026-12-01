@@ -282,7 +282,16 @@ def get_remote_commit() -> str:
 
 
 def get_local_commit(asura_dir: Path) -> str:
-    """Read local installed commit SHA from git repo or .asura_commit marker."""
+    """Read local installed commit SHA from .asura_commit marker or git repo fallback."""
+    marker = asura_dir / ".asura_commit"
+    if marker.exists():
+        try:
+            sha = marker.read_text().strip()
+            if sha:
+                return sha
+        except Exception:
+            pass
+
     if ensure_valid_git_repo(asura_dir):
         try:
             res = subprocess.run(
@@ -291,13 +300,6 @@ def get_local_commit(asura_dir: Path) -> str:
             )
             if res.returncode == 0 and res.stdout.strip():
                 return res.stdout.strip()
-        except Exception:
-            pass
-
-    marker = asura_dir / ".asura_commit"
-    if marker.exists():
-        try:
-            return marker.read_text().strip()
         except Exception:
             pass
 
@@ -655,24 +657,7 @@ def update(args):
     print("Updating Asura Shell...")
     asura_dir.mkdir(parents=True, exist_ok=True)
 
-    updated = False
-    if ensure_valid_git_repo(asura_dir):
-        create_backup(asura_dir)
-        res = subprocess.run(["git", "-C", str(asura_dir), "pull", "--recurse-submodules"], capture_output=True, text=True)
-        if res.returncode == 0:
-            post_update_fixups(asura_dir, get_local_commit(asura_dir))
-            updated = True
-        else:
-            print(f"Update notice: {res.stderr.strip()}", file=sys.stderr)
-            subprocess.run(["git", "-C", str(asura_dir), "fetch", "origin", "main"], capture_output=True, text=True)
-            res_reset = subprocess.run(["git", "-C", str(asura_dir), "reset", "--hard", "origin/main"], capture_output=True, text=True)
-            if res_reset.returncode == 0:
-                post_update_fixups(asura_dir, get_local_commit(asura_dir))
-                updated = True
-            else:
-                updated = update_from_tarball(asura_dir)
-    else:
-        updated = update_from_tarball(asura_dir)
+    updated = update_from_tarball(asura_dir)
 
     if updated:
         print("✓ Asura Shell updated successfully!")
