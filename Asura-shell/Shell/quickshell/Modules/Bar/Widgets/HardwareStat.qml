@@ -21,9 +21,13 @@ Item {
 
     readonly property bool isVertical: Config.isBarVertical
     readonly property bool hidePercent: (Config.cfg && Config.cfg.hardwareHidePercent !== undefined) ? Config.cfg.hardwareHidePercent : false
-    readonly property bool effectiveHidePercent: root.hidePercent || root.isVertical
+    readonly property bool effectiveHidePercent: root.hidePercent
     readonly property bool showAbsolute: (Config.cfg && Config.cfg.hardwareShowAbsolute !== undefined) ? Config.cfg.hardwareShowAbsolute : false
     property string absoluteValue: ""
+    readonly property string fullDisplayText: (root.showAbsolute && root.absoluteValue.length > 0) ? root.absoluteValue : (Math.round(root.value) + "%")
+    readonly property string displayText: (root.isVertical && root.showAbsolute && root.absoluteValue.length > 0)
+        ? root.absoluteValue.replace(" GB", "G").replace(" TB", "T")
+        : root.fullDisplayText
 
     signal clicked()
 
@@ -50,12 +54,23 @@ Item {
         }
     }
 
-    implicitWidth: root.isVertical ? Math.round(22 * Config.barIconScale) : (contentRow.implicitWidth + (root.effectiveHidePercent ? Math.round(8 * Config.barIconScale) : Math.round(14 * Config.barIconScale)))
-    implicitHeight: root.isVertical ? Math.round(22 * Config.barIconScale) : Math.round(26 * Config.barIconScale)
+    implicitWidth: root.isVertical
+        ? Math.max(Math.round(22 * Config.barIconScale), contentLayout.implicitWidth + Math.round(4 * Config.barIconScale))
+        : (contentLayout.implicitWidth + (root.effectiveHidePercent ? Math.round(8 * Config.barIconScale) : Math.round(14 * Config.barIconScale)))
+    implicitHeight: root.isVertical
+        ? (contentLayout.implicitHeight + (root.effectiveHidePercent ? Math.round(4 * Config.barIconScale) : Math.round(6 * Config.barIconScale)))
+        : Math.round(26 * Config.barIconScale)
     Layout.preferredWidth: implicitWidth
     Layout.preferredHeight: implicitHeight
 
     Behavior on implicitWidth {
+        NumberAnimation {
+            duration: 220
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    Behavior on implicitHeight {
         NumberAnimation {
             duration: 220
             easing.type: Easing.OutCubic
@@ -76,7 +91,7 @@ Item {
     Rectangle {
         id: capsuleBackground
         anchors.fill: parent
-        radius: height / 2
+        radius: Config.barInnerRadius(Math.min(width, height))
         color: root.textColor
         opacity: root.isHovered ? 0.2 : 0
 
@@ -88,16 +103,20 @@ Item {
         }
     }
 
-    RowLayout {
-        id: contentRow
+    GridLayout {
+        id: contentLayout
         anchors.centerIn: parent
-        spacing: 6
+        columns: root.isVertical ? 1 : 2
+        rowSpacing: root.isVertical ? Math.round(2 * Config.barIconScale) : 0
+        columnSpacing: root.isVertical ? 0 : 6
 
         Item {
             id: circleWrapper
-            width: Math.round(22 * Config.barIconScale)
-            height: Math.round(22 * Config.barIconScale)
-            Layout.alignment: Qt.AlignVCenter
+            implicitWidth: Math.round(22 * Config.barIconScale)
+            implicitHeight: Math.round(22 * Config.barIconScale)
+            Layout.preferredWidth: implicitWidth
+            Layout.preferredHeight: implicitHeight
+            Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
 
             CircularProgress {
                 anchors.fill: parent
@@ -118,18 +137,19 @@ Item {
         Text {
             id: percentLabel
             visible: !root.effectiveHidePercent
-            text: (root.showAbsolute && root.absoluteValue.length > 0) ? root.absoluteValue : (Math.round(root.value) + "%")
+            text: root.displayText
             font.family: "Google Sans"
-            font.pixelSize: Math.round(12 * Config.barIconScale)
-            font.weight: 500
+            font.pixelSize: root.isVertical ? Math.round(10.5 * Config.barIconScale) : Math.round(12 * Config.barIconScale)
+            font.weight: root.isVertical ? 600 : 500
             color: root.textColor
+            horizontalAlignment: root.isVertical ? Text.AlignHCenter : Text.AlignLeft
             verticalAlignment: Text.AlignVCenter
-            Layout.alignment: Qt.AlignVCenter
+            Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
         }
     }
 
     ToolTip.visible: root.isVertical && root.isHovered
-    ToolTip.text: (root.showAbsolute && root.absoluteValue.length > 0) ? root.absoluteValue : (Math.round(root.value) + "%")
+    ToolTip.text: root.fullDisplayText
     ToolTip.delay: 300
 
     Component.onCompleted: {
