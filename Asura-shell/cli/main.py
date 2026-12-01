@@ -371,12 +371,17 @@ def check_update(asura_dir: Path, force: bool = False) -> dict:
     return result
 
 
-def safe_extract_tar(tar: tarfile.TarFile, dest: Path) -> None:
-    """Safely extract tar archive verifying all members stay inside dest."""
+def safe_extract_tar(tar: tarfile.TarFile, dest: Path, subdirs: tuple[str, ...] | None = None) -> None:
+    """Safely extract tar archive (optionally filtered to specific repo subdirs) verifying all members stay inside dest."""
     dest_resolved = dest.resolve()
-    members = tar.getmembers()
+    selected_members: list[tarfile.TarInfo] = []
 
-    for member in members:
+    for member in tar.getmembers():
+        if subdirs is not None:
+            parts = [p for p in member.name.split("/") if p and p != "."]
+            if len(parts) < 2 or parts[1].lower() not in subdirs:
+                continue
+
         if member.isdev() or member.isfifo():
             raise ValueError(f"Refusing unsafe special file in archive: {member.name}")
 
@@ -393,7 +398,9 @@ def safe_extract_tar(tar: tarfile.TarFile, dest: Path) -> None:
             if link_target != dest_resolved and not link_target.is_relative_to(dest_resolved):
                 raise ValueError(f"Unsafe hardlink target in archive: {member.name} -> {member.linkname}")
 
-    tar.extractall(dest_resolved, members=members)
+        selected_members.append(member)
+
+    tar.extractall(dest_resolved, members=selected_members)
 
 
 def _atomic_copy_file(src_file: Path, dst_file: Path) -> None:
@@ -582,7 +589,7 @@ def update_from_tarball(asura_dir: Path) -> bool:
                     shutil.copyfileobj(resp, fh)
 
             with tarfile.open(archive_path, "r:gz") as tar:
-                safe_extract_tar(tar, extract_dir)
+                safe_extract_tar(tar, extract_dir, subdirs=("asura-shell",))
 
             shell_src = None
             for root_candidate in extract_dir.iterdir():

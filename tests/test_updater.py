@@ -64,6 +64,25 @@ class UpdaterTestCase(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     asura_cli.safe_extract_tar(tf, extract_dir)
 
+            # External symlinks in dotfiles/ must be skipped when filtering to Asura-shell
+            repo_tar = root / "repo.tar.gz"
+            with tarfile.open(repo_tar, "w:gz") as tf:
+                ext_sym = tarfile.TarInfo("ASURA-linux-main/dotfiles/gtk-4.0/assets")
+                ext_sym.type = tarfile.SYMTYPE
+                ext_sym.linkname = "/usr/share/themes/adw-gtk3-dark/gtk-4.0/assets"
+                tf.addfile(ext_sym)
+
+                ver_info = tarfile.TarInfo("ASURA-linux-main/Asura-shell/VERSION")
+                ver_data = b"1.0.2\n"
+                ver_info.size = len(ver_data)
+                tf.addfile(ver_info, io.BytesIO(ver_data))
+
+            with tarfile.open(repo_tar, "r:gz") as tf:
+                asura_cli.safe_extract_tar(tf, extract_dir, subdirs=("asura-shell",))
+
+            self.assertTrue((extract_dir / "ASURA-linux-main/Asura-shell/VERSION").is_file())
+            self.assertFalse((extract_dir / "ASURA-linux-main/dotfiles/gtk-4.0/assets").exists())
+
     def test_sync_tree_backup_and_rollback(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
