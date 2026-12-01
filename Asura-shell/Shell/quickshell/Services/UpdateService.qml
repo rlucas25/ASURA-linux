@@ -123,6 +123,7 @@ Item {
         onExited: (exitCode) => {
             root.updating = false;
             if (exitCode === 0) {
+                readVersionProc.running = true;
                 root.updateAvailable = false;
                 root.currentVersion = root.latestVersion;
                 root.statusMessage = qsTr("Updated successfully! Reloading shell...");

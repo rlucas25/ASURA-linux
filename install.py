@@ -1099,6 +1099,18 @@ def main():
         copy_tree(asura_shell_src, asura_dir)
         print(f"Shell files copied to: {asura_dir}")
 
+        # Record installed commit SHA so the GUI updater can track commit-level updates without .git
+        try:
+            if shutil.which("git"):
+                rev = subprocess.run(
+                    ["git", "-C", str(script_dir), "rev-parse", "HEAD"],
+                    capture_output=True, text=True, timeout=3
+                )
+                if rev.returncode == 0 and rev.stdout.strip():
+                    (asura_dir / ".asura_commit").write_text(rev.stdout.strip() + "\n")
+        except Exception:
+            pass
+
         # Copy default Asura user configs from Asura-shell/asura to ~/.config/asura if missing
         asura_config_src = asura_dir / "asura"
         if not asura_config_src.exists():
