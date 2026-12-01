@@ -15,6 +15,7 @@ REPO_URL = "https://github.com/rlucas25/ASURA-linux"
 REPO_GIT_URL = f"{REPO_URL}.git"
 REPO_TARBALL_URL = f"{REPO_URL}/archive/refs/heads/main.tar.gz"
 REPO_VERSION_URL = "https://raw.githubusercontent.com/rlucas25/ASURA-linux/main/Asura-shell/VERSION"
+REPO_CHANGELOG_URL = "https://raw.githubusercontent.com/rlucas25/ASURA-linux/main/CHANGELOG.md"
 REPO_COMMIT_API_URL = "https://api.github.com/repos/rlucas25/ASURA-linux/commits/main"
 
 
@@ -120,6 +121,121 @@ def read_version_file(path: Path) -> str | None:
     return None
 
 
+def validate_shell_tree(path: Path) -> bool:
+    """Ensure a shell directory contains the required entry points before syncing or restoring."""
+    return (
+        path.exists()
+        and (path / "VERSION").is_file()
+        and (path / "cli" / "main.py").is_file()
+        and (path / "Shell" / "quickshell" / "shell.qml").is_file()
+    )
+
+
+def get_backup_info(home_dir: Path | None = None) -> tuple[bool, str]:
+    """Check whether a valid rollback backup exists and return (has_backup, version)."""
+    home = home_dir or Path.home()
+    backup_dir = home / ".local/share/asura-backup"
+    if validate_shell_tree(backup_dir):
+        return True, (read_version_file(backup_dir / "VERSION") or "")
+    return False, ""
+
+
+def create_backup(asura_dir: Path, home_dir: Path | None = None) -> Path | None:
+    """Atomically snapshot the currently installed asura_dir for rollback."""
+    if not validate_shell_tree(asura_dir):
+        return None
+
+    home = home_dir or Path.home()
+    backup_dir = home / ".local/share/asura-backup"
+    backup_dir.parent.mkdir(parents=True, exist_ok=True)
+
+    staging_dir = Path(tempfile.mkdtemp(prefix=".asura-backup-tmp-", dir=str(backup_dir.parent)))
+    try:
+        sync_tree(asura_dir, staging_dir)
+        commit_file = asura_dir / ".asura_commit"
+        if commit_file.is_file():
+            shutil.copy2(commit_file, staging_dir / ".asura_commit")
+
+        if backup_dir.is_symlink() or backup_dir.is_file():
+            backup_dir.unlink()
+        elif backup_dir.exists():
+            shutil.rmtree(backup_dir)
+
+        staging_dir.replace(backup_dir)
+        return backup_dir
+    except Exception:
+        if staging_dir.exists():
+            try:
+                shutil.rmtree(staging_dir)
+            except OSError:
+                pass
+        return None
+
+
+def extract_changelog_section(markdown_text: str, version: str = "") -> str:
+    """Extract the matching version section (or latest top section) from CHANGELOG.md."""
+    if not markdown_text or not markdown_text.strip():
+        return ""
+
+    target_ver = version.lstrip("v").strip()
+    lines = markdown_text.splitlines()
+    sections: list[tuple[str, list[str]]] = []
+    current_heading = ""
+    current_lines: list[str] = []
+
+    for line in lines:
+        if line.startswith("## "):
+            if current_heading:
+                sections.append((current_heading, current_lines))
+            current_heading = line[3:].strip()
+            current_lines = []
+        elif current_heading:
+            current_lines.append(line)
+
+    if current_heading:
+        sections.append((current_heading, current_lines))
+
+    if not sections:
+        return ""
+
+    chosen_lines: list[str] | None = None
+    if target_ver:
+        for heading, body in sections:
+            if f"[{target_ver}]" in heading or heading.startswith(target_ver) or f"v{target_ver}" in heading:
+                chosen_lines = body
+                break
+
+    if chosen_lines is None:
+        chosen_lines = sections[0][1]
+
+    text = "\n".join(chosen_lines).strip()
+    if len(text) > 800:
+        text = text[:797].rstrip() + "..."
+    return text
+
+
+def fetch_latest_changelog(version: str = "") -> str:
+    """Fetch release notes for the given version from GitHub or local CHANGELOG.md fallback."""
+    try:
+        req = urllib.request.Request(REPO_CHANGELOG_URL, headers={"User-Agent": "AsuraShell/UpdateCheck"})
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            content = resp.read().decode("utf-8", errors="replace")
+            notes = extract_changelog_section(content, version)
+            if notes:
+                return notes
+    except Exception:
+        pass
+
+    local_changelog = Path(__file__).resolve().parent.parent.parent / "CHANGELOG.md"
+    if local_changelog.is_file():
+        try:
+            return extract_changelog_section(local_changelog.read_text(encoding="utf-8"), version)
+        except Exception:
+            pass
+
+    return ""
+
+
 def ensure_valid_git_repo(asura_dir: Path) -> bool:
     """Ensure asura_dir is a valid standalone git repository linked to remote."""
     git_dir = asura_dir / ".git"
@@ -192,6 +308,7 @@ def check_update(asura_dir: Path, force: bool = False) -> dict:
     cache_file.parent.mkdir(parents=True, exist_ok=True)
 
     current_ver = read_version_file(asura_dir / "VERSION") or __version__
+    has_backup, backup_ver = get_backup_info()
 
     # 1. Check cache (24 hours = 86400 seconds)
     if not force and cache_file.exists():
@@ -199,6 +316,9 @@ def check_update(asura_dir: Path, force: bool = False) -> dict:
             cached = json.loads(cache_file.read_text())
             if time.time() - cached.get("timestamp", 0) < 86400:
                 cached["current_version"] = current_ver
+                cached["has_backup"] = has_backup
+                cached["backup_version"] = backup_ver
+                cached.setdefault("release_notes", "")
                 return cached
         except Exception:
             pass
@@ -230,11 +350,16 @@ def check_update(asura_dir: Path, force: bool = False) -> dict:
     except Exception:
         pass
 
+    release_notes = fetch_latest_changelog(latest_ver) if fetched else ""
+
     result = {
         "timestamp": time.time(),
         "current_version": current_ver,
         "latest_version": latest_ver,
-        "update_available": update_available
+        "update_available": update_available,
+        "has_backup": has_backup,
+        "backup_version": backup_ver,
+        "release_notes": release_notes,
     }
 
     if fetched:
@@ -332,8 +457,13 @@ def sync_tree(src: Path, dst: Path, _is_root: bool = True) -> None:
                 existing.unlink()
 
 
-def post_update_fixups(asura_dir: Path, remote_commit: str = "", home_dir: Path | None = None) -> None:
-    """Restore script permissions, refresh symlinks, clear update cache, and reload Hyprland."""
+def post_update_fixups(
+    asura_dir: Path,
+    remote_commit: str = "",
+    home_dir: Path | None = None,
+    run_system_hooks: bool = True,
+) -> None:
+    """Restore script permissions, run config migrations, check deps, refresh symlinks, and reload Hyprland."""
     home = home_dir or Path.home()
 
     if remote_commit:
@@ -384,11 +514,50 @@ def post_update_fixups(asura_dir: Path, remote_commit: str = "", home_dir: Path 
         except OSError:
             pass
 
+    # Run versioned user config migrations
+    try:
+        cli_dir = str(Path(__file__).resolve().parent)
+        if cli_dir not in sys.path:
+            sys.path.insert(0, cli_dir)
+        import migrations as asura_migrations
+        applied = asura_migrations.run_config_migrations(home / ".config/asura/config.json")
+        for note in applied:
+            print(f"  ✓ Config migrated ({note})")
+    except Exception as e:
+        print(f"Notice: Could not run config migrations: {e}", file=sys.stderr)
+        asura_migrations = None
+
     cache_file = home / ".cache/asura/update_check.json"
     if cache_file.exists():
         try:
             cache_file.unlink()
         except OSError:
+            pass
+
+    if not run_system_hooks:
+        return
+
+    # Check runtime dependencies and notify user if anything new is missing
+    if asura_migrations is not None:
+        try:
+            dep_info = asura_migrations.check_missing_dependencies()
+            if dep_info.get("missing"):
+                missing_str = ", ".join(dep_info["missing"])
+                hint = dep_info.get("install_hint", "")
+                print(f"Notice: Missing runtime dependencies ({missing_str}).", file=sys.stderr)
+                if hint:
+                    print(f"        Install with: {hint}", file=sys.stderr)
+                if shutil.which("notify-send") and (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
+                    subprocess.run(
+                        [
+                            "notify-send",
+                            "-i", "system-software-update",
+                            "Asura Shell — Missing Dependencies",
+                            f"Missing: {missing_str}\n{hint}",
+                        ],
+                        capture_output=True, text=True, timeout=3, check=False
+                    )
+        except Exception:
             pass
 
     if shutil.which("hyprctl") and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
@@ -421,16 +590,17 @@ def update_from_tarball(asura_dir: Path) -> bool:
                     continue
                 for name in ("Asura-shell", "Asura-Shell"):
                     candidate = root_candidate / name
-                    if (candidate / "cli" / "main.py").exists():
+                    if validate_shell_tree(candidate):
                         shell_src = candidate
                         break
                 if shell_src is not None:
                     break
 
             if shell_src is None:
-                print("Error: Extracted archive does not contain Asura-shell.", file=sys.stderr)
+                print("Error: Extracted archive does not contain a valid Asura-shell.", file=sys.stderr)
                 return False
 
+            create_backup(asura_dir)
             sync_tree(shell_src, asura_dir)
             remote_commit = get_remote_commit()
             post_update_fixups(asura_dir, remote_commit)
@@ -452,6 +622,8 @@ def update(args):
             print(f"Current version: {info['current_version']}")
             print(f"Latest version:  {info['latest_version']}")
             print(f"Update available: {'Yes' if info['update_available'] else 'No'}")
+            if info.get("has_backup"):
+                print(f"Backup available: v{info.get('backup_version') or 'unknown'}")
         return True
 
     print("Updating Asura Shell...")
@@ -459,6 +631,7 @@ def update(args):
 
     updated = False
     if ensure_valid_git_repo(asura_dir):
+        create_backup(asura_dir)
         res = subprocess.run(["git", "-C", str(asura_dir), "pull", "--recurse-submodules"], capture_output=True, text=True)
         if res.returncode == 0:
             post_update_fixups(asura_dir, get_local_commit(asura_dir))
@@ -483,6 +656,39 @@ def update(args):
 
     print("Error: Could not update Asura Shell.", file=sys.stderr)
     return False
+
+
+def rollback(args, home_dir: Path | None = None, run_system_hooks: bool = True) -> bool:
+    """Restore the previous Asura Shell installation from backup."""
+    home = home_dir or Path.home()
+    asura_dir = home / ".local/share/asura"
+    backup_dir = home / ".local/share/asura-backup"
+
+    if not validate_shell_tree(backup_dir):
+        print("Error: No valid backup available to restore.", file=sys.stderr)
+        return False
+
+    backup_ver = read_version_file(backup_dir / "VERSION") or "unknown"
+    print(f"Restoring Asura Shell from backup (v{backup_ver})...")
+
+    sync_tree(backup_dir, asura_dir)
+    backup_commit_file = backup_dir / ".asura_commit"
+    target_commit_file = asura_dir / ".asura_commit"
+    backup_commit = ""
+    if backup_commit_file.is_file():
+        backup_commit = backup_commit_file.read_text().strip()
+        target_commit_file.write_text(backup_commit + "\n")
+    elif target_commit_file.exists():
+        try:
+            target_commit_file.unlink()
+        except OSError:
+            pass
+
+    post_update_fixups(asura_dir, backup_commit, home_dir=home, run_system_hooks=run_system_hooks)
+    print(f"✓ Restored Asura Shell v{backup_ver}!")
+    if not getattr(args, "no_reload", False):
+        reload(args)
+    return True
 
 
 def doctor(args):
@@ -527,6 +733,10 @@ def main():
     p_update.add_argument("--json", action="store_true", help="Output update check result as JSON")
     p_update.add_argument("--no-reload", action="store_true", help="Do not restart shell after updating")
     p_update.set_defaults(func=update)
+
+    p_rollback = subparsers.add_parser("rollback", help="Restore previous Asura shell version from backup")
+    p_rollback.add_argument("--no-reload", action="store_true", help="Do not restart shell after restoring")
+    p_rollback.set_defaults(func=rollback)
 
     p_doctor = subparsers.add_parser("doctor", help="Run diagnostic on Asura shell")
     p_doctor.set_defaults(func=doctor)

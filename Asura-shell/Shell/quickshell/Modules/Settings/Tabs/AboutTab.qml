@@ -581,7 +581,7 @@ ColumnLayout {
                     icon: "refresh"
                     variant: "secondary"
                     compact: true
-                    disabled: UpdateService.checking || UpdateService.updating
+                    disabled: UpdateService.checking || UpdateService.updating || UpdateService.rollingBack
                     onClicked: {
                         UpdateService.checkForUpdates(true);
                     }
@@ -592,14 +592,71 @@ ColumnLayout {
                     icon: "system_update"
                     variant: "primary"
                     compact: true
-                    disabled: UpdateService.updating || (!UpdateService.updateAvailable && !UpdateService.checking)
+                    disabled: UpdateService.updating || UpdateService.rollingBack || (!UpdateService.updateAvailable && !UpdateService.checking)
                     onClicked: {
                         root.showToast(qsTr("Starting update process..."), "system_update");
                         UpdateService.applyUpdate();
                     }
                 }
 
+                SettingButton {
+                    visible: UpdateService.hasBackup
+                    text: UpdateService.rollingBack ? qsTr("Restoring...") : (UpdateService.backupVersion !== "" ? qsTr("Restore %1").arg(UpdateService.backupVersion) : qsTr("Rollback"))
+                    icon: "history"
+                    variant: "secondary"
+                    compact: true
+                    disabled: UpdateService.checking || UpdateService.updating || UpdateService.rollingBack
+                    onClicked: {
+                        root.showToast(qsTr("Restoring previous version..."), "history");
+                        UpdateService.rollbackUpdate();
+                    }
+                }
+
                 Item { Layout.fillWidth: true }
+            }
+
+            Rectangle {
+                visible: UpdateService.releaseNotes.trim().length > 0
+                Layout.fillWidth: true
+                implicitHeight: releaseNotesCol.implicitHeight + 24
+                radius: 12
+                color: Qt.alpha(Colors.cfg.surfaceContainer, 0.55)
+                border.color: Qt.alpha(Colors.cfg.primary, 0.25)
+                border.width: 1
+
+                ColumnLayout {
+                    id: releaseNotesCol
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    spacing: 6
+
+                    RowLayout {
+                        spacing: 6
+                        Text {
+                            text: "new_releases"
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 16
+                            color: Colors.cfg.primary
+                        }
+                        Text {
+                            text: qsTr("What's New in %1").arg(UpdateService.latestVersion)
+                            font.family: "Google Sans"
+                            font.pixelSize: 12
+                            font.bold: true
+                            color: root.textBright
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: UpdateService.releaseNotes
+                        font.family: "Google Sans"
+                        font.pixelSize: 11
+                        lineHeight: 1.35
+                        color: Colors.cfg.textSecondary
+                        wrapMode: Text.Wrap
+                    }
+                }
             }
 
             SettingDivider {}

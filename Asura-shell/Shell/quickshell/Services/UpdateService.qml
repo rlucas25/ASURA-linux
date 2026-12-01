@@ -13,6 +13,10 @@ Item {
     property bool updateAvailable: false
     property bool checking: false
     property bool updating: false
+    property bool rollingBack: false
+    property bool hasBackup: false
+    property string backupVersion: ""
+    property string releaseNotes: ""
     property string statusMessage: qsTr("System is up to date")
     property double lastCheckTimestamp: 0
     property string lastCheckStr: ""
@@ -158,8 +162,52 @@ Item {
         }
     }
 
+    Process {
+        id: rollbackProc
+        command: [root.asuraBin, "rollback", "--no-reload"]
+        running: false
+
+        stderr: SplitParser {
+            splitMarker: ""
+            onRead: (data) => {
+                if (data && data.trim().length > 0) {
+                    console.log("[UpdateService] rollback stderr:", data.trim());
+                }
+            }
+        }
+
+        onExited: (exitCode) => {
+            root.rollingBack = false;
+            if (exitCode === 0) {
+                readVersionProc.running = true;
+                root.statusMessage = qsTr("Restored previous version. Reloading shell...");
+                try {
+                    NotificationService.addNotification(
+                        qsTr("Asura Shell"),
+                        qsTr("Rollback Completed"),
+                        qsTr("Restored previous version (%1). Reloading interface...").arg(root.backupVersion || root.currentVersion),
+                        "history"
+                    );
+                } catch (e) {}
+                root.updateFinished(true, root.statusMessage);
+                reloadShellTimer.restart();
+            } else {
+                root.statusMessage = qsTr("Rollback failed. Check terminal with 'asura rollback'.");
+                try {
+                    NotificationService.addNotification(
+                        qsTr("Asura Shell"),
+                        qsTr("Rollback Failed"),
+                        qsTr("Could not restore backup. Check terminal logs."),
+                        "dialog-error"
+                    );
+                } catch (e) {}
+                root.updateFinished(false, root.statusMessage);
+            }
+        }
+    }
+
     function checkForUpdates(force = false, isAuto = false) {
-        if (root.checking || root.updating) return;
+        if (root.checking || root.updating || root.rollingBack) return;
 
         root.checking = true;
         root.lastCheckWasAuto = isAuto;
@@ -174,12 +222,21 @@ Item {
     }
 
     function applyUpdate(isAuto = false) {
-        if (root.updating) return;
+        if (root.updating || root.rollingBack) return;
 
         root.updating = true;
         root.statusMessage = qsTr("Applying update...");
         updateProc.command = [root.asuraBin, "update", "--no-reload"];
         updateProc.running = true;
+    }
+
+    function rollbackUpdate() {
+        if (root.updating || root.rollingBack || !root.hasBackup) return;
+
+        root.rollingBack = true;
+        root.statusMessage = qsTr("Restoring previous version...");
+        rollbackProc.command = [root.asuraBin, "rollback", "--no-reload"];
+        rollbackProc.running = true;
     }
 
     function parseCheckOutput(raw) {
@@ -195,6 +252,9 @@ Item {
                     root.latestVersion = "v" + String(obj.latest_version).replace(/^v/, "");
                 }
                 root.updateAvailable = !!obj.update_available;
+                root.hasBackup = !!obj.has_backup;
+                root.backupVersion = obj.backup_version ? ("v" + String(obj.backup_version).replace(/^v/, "")) : "";
+                root.releaseNotes = obj.release_notes ? String(obj.release_notes) : "";
                 root.lastCheckTimestamp = obj.timestamp || (Date.now() / 1000);
 
                 var d = new Date(root.lastCheckTimestamp * 1000);
