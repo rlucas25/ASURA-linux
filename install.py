@@ -1099,7 +1099,7 @@ def main():
         copy_tree(asura_shell_src, asura_dir)
         print(f"Shell files copied to: {asura_dir}")
 
-        # Record installed commit SHA so the GUI updater can track commit-level updates without .git
+        # Record installed commit SHA and git branch so the updater tracks the right branch without .git
         try:
             if shutil.which("git"):
                 rev = subprocess.run(
@@ -1108,6 +1108,19 @@ def main():
                 )
                 if rev.returncode == 0 and rev.stdout.strip():
                     (asura_dir / ".asura_commit").write_text(rev.stdout.strip() + "\n")
+
+            branch = os.environ.get("ASURA_BRANCH", "").strip()
+            if not branch and shutil.which("git"):
+                br = subprocess.run(
+                    ["git", "-C", str(script_dir), "rev-parse", "--abbrev-ref", "HEAD"],
+                    capture_output=True, text=True, timeout=3
+                )
+                if br.returncode == 0:
+                    detected = br.stdout.strip()
+                    if detected and detected != "HEAD":
+                        branch = detected
+            if branch:
+                (asura_dir / ".asura_branch").write_text(branch + "\n")
         except Exception:
             pass
 

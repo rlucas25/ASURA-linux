@@ -509,12 +509,36 @@ ColumnLayout {
                                 color: Colors.cfg.textSecondary
                             }
 
-                            Text {
-                                text: UpdateService.currentVersion
-                                font.pixelSize: 15
-                                font.bold: true
-                                font.family: "Google Sans"
-                                color: root.textBright
+                            RowLayout {
+                                spacing: 8
+
+                                Text {
+                                    text: UpdateService.currentVersion
+                                    font.pixelSize: 15
+                                    font.bold: true
+                                    font.family: "Google Sans"
+                                    color: root.textBright
+                                }
+
+                                Rectangle {
+                                    visible: UpdateService.updateBranch !== "" && UpdateService.updateBranch !== "main"
+                                    implicitWidth: branchBadgeText.implicitWidth + 12
+                                    implicitHeight: 18
+                                    radius: 9
+                                    color: Qt.alpha(Colors.cfg.secondary, 0.18)
+                                    border.color: Qt.alpha(Colors.cfg.secondary, 0.45)
+                                    border.width: 1
+
+                                    Text {
+                                        id: branchBadgeText
+                                        anchors.centerIn: parent
+                                        text: UpdateService.updateBranch
+                                        font.pixelSize: 10
+                                        font.bold: true
+                                        font.family: "Google Sans"
+                                        color: Colors.cfg.secondary
+                                    }
+                                }
                             }
                         }
                     }

@@ -10,6 +10,7 @@ Item {
 
     property string currentVersion: "v0.1.6"
     property string latestVersion: "v0.1.6"
+    property string updateBranch: "main"
     property bool updateAvailable: false
     property bool checking: false
     property bool updating: false
@@ -40,8 +41,27 @@ Item {
         }
     }
 
+    Process {
+        id: readBranchProc
+        command: ["cat", Quickshell.env("HOME") + "/.local/share/asura/.asura_branch"]
+        running: false
+        stdout: SplitParser {
+            splitMarker: ""
+            onRead: (data) => {
+                var b = data.trim().split(/\r?\n/)[0].trim();
+                root.updateBranch = b.length > 0 ? b : "main";
+            }
+        }
+        onExited: (exitCode) => {
+            if (exitCode !== 0) {
+                root.updateBranch = "main";
+            }
+        }
+    }
+
     Component.onCompleted: {
         readVersionProc.running = true;
+        readBranchProc.running = true;
     }
 
     signal checkFinished(bool success, bool available)
@@ -128,6 +148,7 @@ Item {
             root.updating = false;
             if (exitCode === 0) {
                 readVersionProc.running = true;
+                readBranchProc.running = true;
                 root.updateAvailable = false;
                 root.currentVersion = root.latestVersion;
                 root.statusMessage = qsTr("Updated successfully! Reloading shell...");
@@ -180,6 +201,7 @@ Item {
             root.rollingBack = false;
             if (exitCode === 0) {
                 readVersionProc.running = true;
+                readBranchProc.running = true;
                 root.statusMessage = qsTr("Restored previous version. Reloading shell...");
                 try {
                     NotificationService.addNotification(
@@ -245,6 +267,11 @@ Item {
             if (!trimmed) return;
             var obj = JSON.parse(trimmed);
             if (obj && typeof obj === "object") {
+                if (obj.branch) {
+                    root.updateBranch = String(obj.branch).trim() || "main";
+                } else {
+                    root.updateBranch = "main";
+                }
                 if (obj.current_version) {
                     root.currentVersion = "v" + String(obj.current_version).replace(/^v/, "");
                 }

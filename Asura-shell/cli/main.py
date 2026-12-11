@@ -4,21 +4,82 @@ import importlib
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
 REPO_URL = "https://github.com/rlucas25/ASURA-linux"
 REPO_GIT_URL = f"{REPO_URL}.git"
-REPO_TARBALL_URL = f"{REPO_URL}/archive/refs/heads/main.tar.gz"
-REPO_VERSION_URL = "https://raw.githubusercontent.com/rlucas25/ASURA-linux/main/Asura-shell/VERSION"
-REPO_CHANGELOG_URL = "https://raw.githubusercontent.com/rlucas25/ASURA-linux/main/CHANGELOG.md"
-REPO_COMMIT_API_URL = "https://api.github.com/repos/rlucas25/ASURA-linux/commits/main"
+DEFAULT_BRANCH = "main"
+_BRANCH_RE = re.compile(r"^[A-Za-z0-9._/-]+$")
+
+
+def validate_branch_name(branch: str) -> str:
+    """Validate and normalize a git branch name for safe URL and ref usage."""
+    cleaned = (branch or "").strip()
+    if (
+        not cleaned
+        or not _BRANCH_RE.match(cleaned)
+        or ".." in cleaned
+        or cleaned.startswith(("-", "/"))
+        or cleaned.endswith("/")
+    ):
+        raise ValueError(f"Invalid branch name: {branch!r}")
+    return cleaned
+
+
+def get_configured_branch(asura_dir: Path, explicit_branch: str | None = None) -> str:
+    """Resolve active update branch: explicit flag > ASURA_BRANCH env > .asura_branch > main."""
+    if explicit_branch is not None and explicit_branch.strip():
+        return validate_branch_name(explicit_branch)
+
+    env_branch = os.environ.get("ASURA_BRANCH", "").strip()
+    if env_branch:
+        return validate_branch_name(env_branch)
+
+    marker = asura_dir / ".asura_branch"
+    if marker.is_file():
+        try:
+            stored = marker.read_text(encoding="utf-8").strip().splitlines()
+            if stored and stored[0].strip():
+                return validate_branch_name(stored[0])
+        except Exception:
+            pass
+
+    return DEFAULT_BRANCH
+
+
+def get_repo_tarball_url(branch: str = DEFAULT_BRANCH) -> str:
+    quoted = urllib.parse.quote(validate_branch_name(branch), safe="/")
+    return f"{REPO_URL}/archive/refs/heads/{quoted}.tar.gz"
+
+
+def get_repo_version_url(branch: str = DEFAULT_BRANCH) -> str:
+    quoted = urllib.parse.quote(validate_branch_name(branch), safe="/")
+    return f"https://raw.githubusercontent.com/rlucas25/ASURA-linux/{quoted}/Asura-shell/VERSION"
+
+
+def get_repo_changelog_url(branch: str = DEFAULT_BRANCH) -> str:
+    quoted = urllib.parse.quote(validate_branch_name(branch), safe="/")
+    return f"https://raw.githubusercontent.com/rlucas25/ASURA-linux/{quoted}/CHANGELOG.md"
+
+
+def get_repo_commit_api_url(branch: str = DEFAULT_BRANCH) -> str:
+    quoted = urllib.parse.quote(validate_branch_name(branch), safe="/")
+    return f"https://api.github.com/repos/rlucas25/ASURA-linux/commits/{quoted}"
+
+
+REPO_TARBALL_URL = get_repo_tarball_url(DEFAULT_BRANCH)
+REPO_VERSION_URL = get_repo_version_url(DEFAULT_BRANCH)
+REPO_CHANGELOG_URL = get_repo_changelog_url(DEFAULT_BRANCH)
+REPO_COMMIT_API_URL = get_repo_commit_api_url(DEFAULT_BRANCH)
 
 
 def get_version() -> str:
@@ -154,9 +215,10 @@ def create_backup(asura_dir: Path, home_dir: Path | None = None) -> Path | None:
     staging_dir = Path(tempfile.mkdtemp(prefix=".asura-backup-tmp-", dir=str(backup_dir.parent)))
     try:
         sync_tree(asura_dir, staging_dir)
-        commit_file = asura_dir / ".asura_commit"
-        if commit_file.is_file():
-            shutil.copy2(commit_file, staging_dir / ".asura_commit")
+        for meta_name in (".asura_commit", ".asura_branch"):
+            meta_file = asura_dir / meta_name
+            if meta_file.is_file():
+                shutil.copy2(meta_file, staging_dir / meta_name)
 
         if backup_dir.is_symlink() or backup_dir.is_file():
             backup_dir.unlink()
@@ -216,10 +278,13 @@ def extract_changelog_section(markdown_text: str, version: str = "") -> str:
     return text
 
 
-def fetch_latest_changelog(version: str = "") -> str:
+def fetch_latest_changelog(version: str = "", branch: str = DEFAULT_BRANCH) -> str:
     """Fetch release notes for the given version from GitHub or local CHANGELOG.md fallback."""
     try:
-        req = urllib.request.Request(REPO_CHANGELOG_URL, headers={"User-Agent": "AsuraShell/UpdateCheck"})
+        req = urllib.request.Request(
+            get_repo_changelog_url(branch),
+            headers={"User-Agent": "AsuraShell/UpdateCheck"},
+        )
         with urllib.request.urlopen(req, timeout=4) as resp:
             content = resp.read().decode("utf-8", errors="replace")
             notes = extract_changelog_section(content, version)
@@ -250,12 +315,13 @@ def ensure_valid_git_repo(asura_dir: Path) -> bool:
     return False
 
 
-def get_remote_commit() -> str:
-    """Query latest main branch commit SHA from GitHub without requiring a local git repo."""
+def get_remote_commit(branch: str = DEFAULT_BRANCH) -> str:
+    """Query latest commit SHA for the given branch from GitHub without requiring a local git repo."""
+    branch = validate_branch_name(branch)
     if shutil.which("git"):
         try:
             res = subprocess.run(
-                ["git", "ls-remote", REPO_GIT_URL, "refs/heads/main"],
+                ["git", "ls-remote", REPO_GIT_URL, f"refs/heads/{branch}"],
                 capture_output=True, text=True, timeout=5
             )
             if res.returncode == 0 and res.stdout.strip():
@@ -265,7 +331,7 @@ def get_remote_commit() -> str:
 
     try:
         req = urllib.request.Request(
-            REPO_COMMIT_API_URL,
+            get_repo_commit_api_url(branch),
             headers={
                 "User-Agent": "AsuraShell/UpdateCheck",
                 "Accept": "application/vnd.github.sha",
@@ -306,19 +372,24 @@ def get_local_commit(asura_dir: Path) -> str:
     return ""
 
 
-def check_update(asura_dir: Path, force: bool = False) -> dict:
+def check_update(asura_dir: Path, force: bool = False, branch: str | None = None) -> dict:
     """Check if a new version is available, with 24h caching for performance."""
     cache_file = Path.home() / ".cache/asura/update_check.json"
     cache_file.parent.mkdir(parents=True, exist_ok=True)
 
+    active_branch = get_configured_branch(asura_dir, explicit_branch=branch)
     current_ver = read_version_file(asura_dir / "VERSION") or __version__
     has_backup, backup_ver = get_backup_info()
 
-    # 1. Check cache (24 hours = 86400 seconds)
+    # 1. Check cache (24 hours = 86400 seconds), invalidated on branch change
     if not force and cache_file.exists():
         try:
             cached = json.loads(cache_file.read_text())
-            if time.time() - cached.get("timestamp", 0) < 86400:
+            if (
+                time.time() - cached.get("timestamp", 0) < 86400
+                and cached.get("branch", DEFAULT_BRANCH) == active_branch
+            ):
+                cached["branch"] = active_branch
                 cached["current_version"] = current_ver
                 cached["has_backup"] = has_backup
                 cached["backup_version"] = backup_ver
@@ -333,7 +404,10 @@ def check_update(asura_dir: Path, force: bool = False) -> dict:
     fetched = False
 
     try:
-        req = urllib.request.Request(REPO_VERSION_URL, headers={"User-Agent": "AsuraShell/UpdateCheck"})
+        req = urllib.request.Request(
+            get_repo_version_url(active_branch),
+            headers={"User-Agent": "AsuraShell/UpdateCheck"},
+        )
         with urllib.request.urlopen(req, timeout=5) as resp:
             content = resp.read().decode("utf-8").strip()
             if content:
@@ -345,7 +419,7 @@ def check_update(asura_dir: Path, force: bool = False) -> dict:
         if latest_ver != current_ver:
             update_available = True
         else:
-            remote_hash = get_remote_commit()
+            remote_hash = get_remote_commit(active_branch)
             local_hash = get_local_commit(asura_dir)
             if remote_hash:
                 fetched = True
@@ -354,10 +428,11 @@ def check_update(asura_dir: Path, force: bool = False) -> dict:
     except Exception:
         pass
 
-    release_notes = fetch_latest_changelog(latest_ver) if fetched else ""
+    release_notes = fetch_latest_changelog(latest_ver, branch=active_branch) if fetched else ""
 
     result = {
         "timestamp": time.time(),
+        "branch": active_branch,
         "current_version": current_ver,
         "latest_version": latest_ver,
         "update_available": update_available,
@@ -431,8 +506,8 @@ def _atomic_copy_file(src_file: Path, dst_file: Path) -> None:
 
 
 def sync_tree(src: Path, dst: Path, _is_root: bool = True) -> None:
-    """Recursively synchronize src into dst, removing obsolete files while preserving git/commit state."""
-    preserve_names = {".git", ".asura_commit"} if _is_root else set()
+    """Recursively synchronize src into dst, removing obsolete files while preserving git/commit/branch state."""
+    preserve_names = {".git", ".asura_commit", ".asura_branch"} if _is_root else set()
     skip_names = {"__pycache__"}
 
     dst.mkdir(parents=True, exist_ok=True)
@@ -491,6 +566,7 @@ def post_update_fixups(
     remote_commit: str = "",
     home_dir: Path | None = None,
     run_system_hooks: bool = True,
+    branch: str = "",
 ) -> None:
     """Restore script permissions, run config migrations, check deps, refresh symlinks, and reload Hyprland."""
     home = home_dir or Path.home()
@@ -498,6 +574,12 @@ def post_update_fixups(
     if remote_commit:
         try:
             (asura_dir / ".asura_commit").write_text(remote_commit.strip() + "\n")
+        except Exception:
+            pass
+
+    if branch:
+        try:
+            (asura_dir / ".asura_branch").write_text(validate_branch_name(branch) + "\n")
         except Exception:
             pass
 
@@ -595,16 +677,20 @@ def post_update_fixups(
             pass
 
 
-def update_from_tarball(asura_dir: Path) -> bool:
-    """Download latest main archive from GitHub and sync Asura-shell into asura_dir."""
+def update_from_tarball(asura_dir: Path, branch: str = DEFAULT_BRANCH) -> bool:
+    """Download latest archive for the given branch from GitHub and sync Asura-shell into asura_dir."""
     try:
+        branch = validate_branch_name(branch)
         with tempfile.TemporaryDirectory(prefix="asura-update-") as tmp_dir:
             tmp_path = Path(tmp_dir)
-            archive_path = tmp_path / "main.tar.gz"
+            archive_path = tmp_path / "repo.tar.gz"
             extract_dir = tmp_path / "extracted"
             extract_dir.mkdir(parents=True, exist_ok=True)
 
-            req = urllib.request.Request(REPO_TARBALL_URL, headers={"User-Agent": "AsuraShell/Updater"})
+            req = urllib.request.Request(
+                get_repo_tarball_url(branch),
+                headers={"User-Agent": "AsuraShell/Updater"},
+            )
             with urllib.request.urlopen(req, timeout=30) as resp:
                 with open(archive_path, "wb") as fh:
                     shutil.copyfileobj(resp, fh)
@@ -630,8 +716,8 @@ def update_from_tarball(asura_dir: Path) -> bool:
 
             create_backup(asura_dir)
             sync_tree(shell_src, asura_dir)
-            remote_commit = get_remote_commit()
-            post_update_fixups(asura_dir, remote_commit)
+            remote_commit = get_remote_commit(branch)
+            post_update_fixups(asura_dir, remote_commit, branch=branch)
             return True
     except Exception as e:
         print(f"Update error: {e}", file=sys.stderr)
@@ -641,12 +727,20 @@ def update_from_tarball(asura_dir: Path) -> bool:
 def update(args):
     asura_dir = Path.home() / ".local/share/asura"
 
+    try:
+        branch = get_configured_branch(asura_dir, explicit_branch=getattr(args, "branch", None))
+    except ValueError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return False
+
     # Check only flag (works with or without .git)
     if getattr(args, "check", False):
-        info = check_update(asura_dir, force=getattr(args, "force", False))
+        info = check_update(asura_dir, force=getattr(args, "force", False), branch=branch)
         if getattr(args, "json", False):
             print(json.dumps(info))
         else:
+            if info.get("branch") and info["branch"] != DEFAULT_BRANCH:
+                print(f"Branch:          {info['branch']}")
             print(f"Current version: {info['current_version']}")
             print(f"Latest version:  {info['latest_version']}")
             print(f"Update available: {'Yes' if info['update_available'] else 'No'}")
@@ -654,10 +748,13 @@ def update(args):
                 print(f"Backup available: v{info.get('backup_version') or 'unknown'}")
         return True
 
-    print("Updating Asura Shell...")
+    if branch != DEFAULT_BRANCH:
+        print(f"Updating Asura Shell (branch: {branch})...")
+    else:
+        print("Updating Asura Shell...")
     asura_dir.mkdir(parents=True, exist_ok=True)
 
-    updated = update_from_tarball(asura_dir)
+    updated = update_from_tarball(asura_dir, branch=branch)
 
     if updated:
         print("✓ Asura Shell updated successfully!")
@@ -695,7 +792,19 @@ def rollback(args, home_dir: Path | None = None, run_system_hooks: bool = True) 
         except OSError:
             pass
 
-    post_update_fixups(asura_dir, backup_commit, home_dir=home, run_system_hooks=run_system_hooks)
+    backup_branch_file = backup_dir / ".asura_branch"
+    target_branch_file = asura_dir / ".asura_branch"
+    backup_branch = ""
+    if backup_branch_file.is_file():
+        backup_branch = backup_branch_file.read_text().strip()
+        target_branch_file.write_text(backup_branch + "\n")
+    elif target_branch_file.exists():
+        try:
+            target_branch_file.unlink()
+        except OSError:
+            pass
+
+    post_update_fixups(asura_dir, backup_commit, home_dir=home, run_system_hooks=run_system_hooks, branch=backup_branch)
     print(f"✓ Restored Asura Shell v{backup_ver}!")
     if not getattr(args, "no_reload", False):
         reload(args)
@@ -743,6 +852,7 @@ def main():
     p_update.add_argument("--force", action="store_true", help="Force refresh update check bypassing cache")
     p_update.add_argument("--json", action="store_true", help="Output update check result as JSON")
     p_update.add_argument("--no-reload", action="store_true", help="Do not restart shell after updating")
+    p_update.add_argument("--branch", default=None, help="Git branch to track and update from (persists on update)")
     p_update.set_defaults(func=update)
 
     p_rollback = subparsers.add_parser("rollback", help="Restore previous Asura shell version from backup")

@@ -91,6 +91,7 @@ class UpdaterTestCase(unittest.TestCase):
             asura_dir = fake_home / ".local/share/asura"
             _create_mock_shell_tree(asura_dir, "1.0.1", marker_file="old_only.txt")
             (asura_dir / ".asura_commit").write_text("oldsha111\n", encoding="utf-8")
+            (asura_dir / ".asura_branch").write_text("main\n", encoding="utf-8")
 
             backup_dir = asura_cli.create_backup(asura_dir, home_dir=fake_home)
             self.assertIsNotNone(backup_dir)
@@ -101,12 +102,16 @@ class UpdaterTestCase(unittest.TestCase):
             new_src = root / "new_src"
             _create_mock_shell_tree(new_src, "1.0.2", marker_file="new_only.txt")
             asura_cli.sync_tree(new_src, asura_dir)
-            asura_cli.post_update_fixups(asura_dir, "newsha222", home_dir=fake_home, run_system_hooks=False)
+            self.assertEqual((asura_dir / ".asura_branch").read_text().strip(), "main")
+            asura_cli.post_update_fixups(
+                asura_dir, "newsha222", home_dir=fake_home, run_system_hooks=False, branch="dev"
+            )
 
             self.assertEqual((asura_dir / "VERSION").read_text().strip(), "1.0.2")
             self.assertFalse((asura_dir / "old_only.txt").exists())
             self.assertTrue((asura_dir / "new_only.txt").exists())
             self.assertEqual((asura_dir / ".asura_commit").read_text().strip(), "newsha222")
+            self.assertEqual((asura_dir / ".asura_branch").read_text().strip(), "dev")
             for script in (
                 asura_dir / "cli/main.py",
                 asura_dir / "Shell/quickshell/Services/brightness_watcher.py",
@@ -120,6 +125,7 @@ class UpdaterTestCase(unittest.TestCase):
             self.assertTrue((asura_dir / "old_only.txt").exists())
             self.assertFalse((asura_dir / "new_only.txt").exists())
             self.assertEqual((asura_dir / ".asura_commit").read_text().strip(), "oldsha111")
+            self.assertEqual((asura_dir / ".asura_branch").read_text().strip(), "main")
 
     def test_config_migrations_preserve_user_preferences(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -199,9 +205,102 @@ class UpdaterTestCase(unittest.TestCase):
 
             with mock.patch.object(asura_cli.Path, "home", return_value=fake_home), \
                  mock.patch.object(asura_cli, "update_from_tarball", return_value=True) as mock_tarball:
-                ok = asura_cli.update(Namespace(check=False, force=False, json=False, no_reload=True))
+                ok = asura_cli.update(Namespace(check=False, force=False, json=False, no_reload=True, branch=None))
                 self.assertTrue(ok)
-                mock_tarball.assert_called_once_with(asura_dir)
+                mock_tarball.assert_called_once_with(asura_dir, branch="main")
+
+    def test_branch_validation_and_urls(self) -> None:
+        self.assertEqual(asura_cli.validate_branch_name("main"), "main")
+        self.assertEqual(asura_cli.validate_branch_name(" dev "), "dev")
+        self.assertEqual(asura_cli.validate_branch_name("feat/new-bar_1.0"), "feat/new-bar_1.0")
+
+        for bad in ("", "   ", "../evil", "a..b", "has space", "-leading", "/leading", "trailing/", "a?b"):
+            with self.assertRaises(ValueError, msg=f"Should reject {bad!r}"):
+                asura_cli.validate_branch_name(bad)
+
+        self.assertTrue(asura_cli.get_repo_tarball_url("dev").endswith("/archive/refs/heads/dev.tar.gz"))
+        self.assertIn("/dev/Asura-shell/VERSION", asura_cli.get_repo_version_url("dev"))
+        self.assertIn("/dev/CHANGELOG.md", asura_cli.get_repo_changelog_url("dev"))
+        self.assertTrue(asura_cli.get_repo_commit_api_url("feat/x").endswith("/commits/feat/x"))
+
+    def test_branch_resolution_precedence(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            asura_dir = Path(td)
+            with mock.patch.dict(os.environ, {}, clear=True):
+                self.assertEqual(asura_cli.get_configured_branch(asura_dir), "main")
+
+                (asura_dir / ".asura_branch").write_text("dev\n", encoding="utf-8")
+                self.assertEqual(asura_cli.get_configured_branch(asura_dir), "dev")
+
+                os.environ["ASURA_BRANCH"] = "beta"
+                self.assertEqual(asura_cli.get_configured_branch(asura_dir), "beta")
+
+                self.assertEqual(asura_cli.get_configured_branch(asura_dir, explicit_branch="exp"), "exp")
+
+    def test_check_update_cache_invalidates_on_branch_change(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            fake_home = Path(td)
+            asura_dir = fake_home / ".local/share/asura"
+            _create_mock_shell_tree(asura_dir, "1.0.2")
+
+            cache_file = fake_home / ".cache/asura/update_check.json"
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            cache_file.write_text(
+                json.dumps({
+                    "timestamp": 9999999999.0,
+                    "branch": "main",
+                    "current_version": "1.0.2",
+                    "latest_version": "1.0.2",
+                    "update_available": False,
+                    "release_notes": "cached-main",
+                }),
+                encoding="utf-8",
+            )
+
+            class _FakeResp:
+                def __init__(self, body: bytes) -> None:
+                    self._body = body
+                def __enter__(self):
+                    return self
+                def __exit__(self, *exc):
+                    return False
+                def read(self) -> bytes:
+                    return self._body
+
+            with mock.patch.object(asura_cli.Path, "home", return_value=fake_home), \
+                 mock.patch.object(asura_cli.urllib.request, "urlopen", return_value=_FakeResp(b"1.1.0-dev\n")) as mock_open, \
+                 mock.patch.object(asura_cli, "fetch_latest_changelog", return_value="- Dev note"):
+                # Same branch -> cache hit (no network call)
+                cached_res = asura_cli.check_update(asura_dir, force=False, branch="main")
+                self.assertEqual(cached_res["branch"], "main")
+                self.assertEqual(cached_res["release_notes"], "cached-main")
+                mock_open.assert_not_called()
+
+                # Different branch -> bypasses cache and queries dev
+                dev_res = asura_cli.check_update(asura_dir, force=False, branch="dev")
+                self.assertEqual(dev_res["branch"], "dev")
+                self.assertEqual(dev_res["latest_version"], "1.1.0-dev")
+                self.assertTrue(dev_res["update_available"])
+                mock_open.assert_called_once()
+                # Checking --branch dev must NOT create .asura_branch
+                self.assertFalse((asura_dir / ".asura_branch").exists())
+
+    def test_cli_update_check_json_includes_branch_without_persisting(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            fake_home = Path(td)
+            asura_dir = fake_home / ".local/share/asura"
+            _create_mock_shell_tree(asura_dir, "1.0.2")
+
+            env = dict(os.environ, HOME=str(fake_home))
+            env.pop("ASURA_BRANCH", None)
+            res = subprocess.run(
+                [sys.executable, str(CLI_DIR / "main.py"), "update", "--check", "--json", "--force", "--branch", "dev"],
+                capture_output=True, text=True, env=env,
+            )
+            self.assertEqual(res.returncode, 0, msg=res.stderr)
+            payload = json.loads(res.stdout)
+            self.assertEqual(payload["branch"], "dev")
+            self.assertFalse((asura_dir / ".asura_branch").exists())
 
 
 if __name__ == "__main__":
