@@ -29,6 +29,10 @@ PanelWindow {
     property alias textColor: root.text
 
     property bool isOpen: false
+    property bool closingAnimActive: false
+    property bool altWatcherUnavailable: false
+    property bool altWatcherRestartPending: false
+    property string lockedMonitorName: ""
 
     property var windowList: []
     property int selectedIndex: 0
@@ -42,8 +46,9 @@ PanelWindow {
     readonly property string focusedMonitorName: (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) ? Hyprland.focusedMonitor.name : ""
 
     screen: {
-        if (root.focusedMonitorName && Quickshell.screens) {
-            var target = Quickshell.screens.find(s => s.name === root.focusedMonitorName)
+        var monName = root.lockedMonitorName || root.focusedMonitorName
+        if (monName && Quickshell.screens) {
+            var target = Quickshell.screens.find(s => s.name === monName)
             if (target) return target
         }
         return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null
@@ -72,7 +77,7 @@ PanelWindow {
     }
 
     color: "transparent"
-    visible: root.isOpen || (switcherCard && switcherCard.opacity > 0.001)
+    visible: root.isOpen || root.closingAnimActive
 
     Item {
         id: emptyMask
@@ -81,7 +86,18 @@ PanelWindow {
     }
 
     mask: Region {
-        item: (root.isOpen || (switcherCard && switcherCard.opacity > 0.001)) ? backdropArea : emptyMask
+        item: root.isOpen ? backdropArea : emptyMask
+    }
+
+    Timer {
+        id: hideTimer
+        interval: 180
+        repeat: false
+        onTriggered: {
+            if (!root.isOpen) {
+                root.closingAnimActive = false
+            }
+        }
     }
 
     Timer {
@@ -118,7 +134,7 @@ PanelWindow {
                 if (target.wayland) target.wayland.activate()
                 var rawAddr = target.address.toString().replace(/^0x/, "")
                 var addr = "0x" + rawAddr
-                Hyprland.dispatch('hl.dsp.focus({window = "address:' + addr + '"})')
+                Hyprland.dispatch("focuswindow address:" + addr)
                 root.retryToplevel = target
                 focusRetryTimer.restart()
             })
@@ -137,7 +153,7 @@ PanelWindow {
             if (target.wayland) target.wayland.activate()
             var rawAddr = target.address.toString().replace(/^0x/, "")
             var addr = "0x" + rawAddr
-            Hyprland.dispatch('hl.dsp.focus({window = "address:' + addr + '"})')
+            Hyprland.dispatch("focuswindow address:" + addr)
         }
     }
 
@@ -156,14 +172,26 @@ PanelWindow {
         stdout: SplitParser {
             splitMarker: ""
             onRead: (data) => {
+                if (data.indexOf("UNAVAILABLE") !== -1) {
+                    root.altWatcherUnavailable = true
+                    return
+                }
                 if (data.indexOf("RELEASED") !== -1 && root.isOpen) {
                     root.focusCurrent()
                 }
             }
         }
 
-        onExited: {
-            altWatcherProc.running = false
+        onExited: (exitCode, exitStatus) => {
+            if (root.altWatcherRestartPending && root.isOpen) {
+                root.altWatcherRestartPending = false
+                altWatcherProc.running = true
+                return
+            }
+            root.altWatcherRestartPending = false
+            if (root.isOpen && !root.altWatcherUnavailable && exitCode === 0) {
+                root.focusCurrent()
+            }
         }
     }
 
@@ -311,16 +339,25 @@ PanelWindow {
     }
 
     function openSwitcher() {
+        hideTimer.stop()
+        root.closingAnimActive = false
         root.pendingToplevel = null
         root.retryToplevel = null
+        root.altWatcherUnavailable = false
+        root.lockedMonitorName = root.focusedMonitorName
         root.isOpen = true
         root.cacheVersion = Date.now()
         Hyprland.refreshToplevels()
         root.refreshWindowList(false)
         keyItem.forceActiveFocus()
         initialRefreshTimer.restart()
-        altWatcherProc.running = false
-        altWatcherProc.running = true
+        if (altWatcherProc.running) {
+            root.altWatcherRestartPending = true
+            altWatcherProc.running = false
+        } else {
+            root.altWatcherRestartPending = false
+            altWatcherProc.running = true
+        }
     }
 
     function focusWindow(toplevel) {
@@ -334,7 +371,7 @@ PanelWindow {
         var rawAddr = toplevel.address.toString().replace(/^0x/, "")
         var addr = "0x" + rawAddr
         if (toplevel.wayland) toplevel.wayland.activate()
-        Hyprland.dispatch('hl.dsp.focus({window = "address:' + addr + '"})')
+        Hyprland.dispatch("focuswindow address:" + addr)
         focusTimer.restart()
     }
 
@@ -343,7 +380,7 @@ PanelWindow {
         if (toplevel.wayland) toplevel.wayland.close()
         var rawAddr = toplevel.address.toString().replace(/^0x/, "")
         var addr = "0x" + rawAddr
-        Hyprland.dispatch('hl.dsp.window.close({window = "address:' + addr + '"})')
+        Hyprland.dispatch("closewindow address:" + addr)
         refreshTimer.restart()
     }
 
@@ -357,10 +394,16 @@ PanelWindow {
     }
 
     onIsOpenChanged: {
-        if (!root.isOpen) {
+        if (root.isOpen) {
+            hideTimer.stop()
+            root.closingAnimActive = false
+        } else {
             refreshTimer.stop()
             initialRefreshTimer.stop()
+            root.altWatcherRestartPending = false
             altWatcherProc.running = false
+            root.closingAnimActive = true
+            hideTimer.restart()
         }
     }
 
@@ -439,7 +482,7 @@ PanelWindow {
         width: Math.min(root.screenWidth - 80, Math.max(20, cardRow.implicitWidth))
         height: Math.min(root.screenHeight - 100, Math.max(120, cardRow.implicitHeight))
 
-        visible: root.isOpen || opacity > 0.001
+        visible: root.isOpen || root.closingAnimActive
         scale: root.isOpen ? 1.0 : 0.95
         opacity: root.isOpen ? 1.0 : 0.0
 

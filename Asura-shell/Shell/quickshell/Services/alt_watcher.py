@@ -28,6 +28,10 @@ for d in devs:
     except Exception:
         pass
 
+if not fds:
+    print("UNAVAILABLE", flush=True)
+    sys.exit(1)
+
 def is_alt_down():
     buf = bytearray(buf_len)
     for fd in fds:

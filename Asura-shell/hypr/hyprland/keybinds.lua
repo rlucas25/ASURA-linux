@@ -1,10 +1,12 @@
 local vars = require("variables")
 local fn   = require("hyprland.functions")
+local home = os.getenv("HOME") or ""
+local qs_shell = home .. "/.local/share/asura/Shell/quickshell"
 
 
 -- ASURA
-hl.bind("ALT + Tab", hl.dsp.exec_cmd("qs ipc -n call switcher next"))
-hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd("qs ipc -n call switcher prev"))
+hl.bind("ALT + Tab", hl.dsp.exec_cmd("qs -p " .. qs_shell .. " ipc call switcher next"))
+hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd("qs -p " .. qs_shell .. " ipc call switcher prev"))
 --hl.bind("SUPER + O", function()
 --    hl.plugin.scrolloverview.overview("toggle all")
 --end)
