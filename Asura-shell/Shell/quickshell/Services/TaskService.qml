@@ -437,15 +437,32 @@ Singleton {
         root.saveTasks();
     }
 
+    function generateUniqueId(reservedMap) {
+        var cand = 0;
+        do {
+            cand = Date.now() * 1000 + Math.floor(Math.random() * 900 + 100);
+        } while (reservedMap && reservedMap[String(cand)]);
+        if (reservedMap) {
+            reservedMap[String(cand)] = true;
+        }
+        return cand;
+    }
+
     function addTask(text, dateStr, startTimeStr, endTimeStr, notifyBool, priorityStr) {
         if (!text || text.trim() === "")
             return ;
 
         var list = root.allTasks.slice();
+        var existingIds = {};
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].id !== undefined && list[i].id !== null) {
+                existingIds[String(list[i].id)] = true;
+            }
+        }
         var normalizedStart = normalizeTime(startTimeStr);
         var normalizedEnd = normalizeTime(endTimeStr);
         var newTask = {
-            "id": Date.now() + Math.floor(Math.random() * 1000),
+            "id": root.generateUniqueId(existingIds),
             "text": text.trim(),
             "date": dateStr || "",
             "startTime": normalizedStart,
@@ -453,6 +470,7 @@ Singleton {
             "notify": !!notifyBool,
             "notified": false,
             "done": false,
+            "column": "todo",
             "priority": priorityStr || "none",
             "subtasks": [],
             "createdAt": Qt.formatTime(new Date(), root.clock24h ? "HH:mm" : "hh:mm AP")
@@ -563,25 +581,49 @@ Singleton {
         if (!Array.isArray(parsed))
             return;
 
+        var reservedTaskIds = {};
+        for (var r = 0; r < parsed.length; r++) {
+            var rawId = parsed[r] ? parsed[r].id : null;
+            if (rawId !== undefined && rawId !== null && String(rawId) !== "") {
+                reservedTaskIds[String(rawId)] = true;
+            }
+        }
+        var seenTaskIds = {};
         var seenSubtaskIds = {};
         root.allTasks = parsed.map(function(item) {
+            var tId = item.id;
+            if (tId === undefined || tId === null || String(tId) === "" || seenTaskIds[String(tId)]) {
+                tId = root.generateUniqueId(reservedTaskIds);
+            }
+            seenTaskIds[String(tId)] = true;
+            reservedTaskIds[String(tId)] = true;
+
+            var col = item.column || (item.done ? "done" : "todo");
+            if (col !== "todo" && col !== "ongoing" && col !== "done") {
+                col = item.done ? "done" : "todo";
+            }
+            var isDone = (!!item.done || col === "done");
+            if (isDone) {
+                col = "done";
+            }
+
             return {
-                "id": item.id,
+                "id": tId,
                 "text": item.text,
                 "date": (item.date !== undefined && item.date !== null) ? item.date : "",
                 "startTime": item.startTime || "",
                 "endTime": item.endTime || "",
                 "notify": !!item.notify,
                 "notified": !!item.notified,
-                "done": !!item.done,
+                "done": isDone,
                 "priority": item.priority || "none",
-                "column": item.column || (item.done ? "done" : "todo"),
+                "column": col,
                 "subtasks": Array.isArray(item.subtasks) ? item.subtasks.map(function(st) {
                     var sId = st.id;
-                    if (!sId || seenSubtaskIds[sId]) {
-                        sId = Date.now() * 1000 + Math.floor(Math.random() * 900 + 100);
+                    if (!sId || seenSubtaskIds[String(sId)]) {
+                        sId = root.generateUniqueId(seenSubtaskIds);
                     }
-                    seenSubtaskIds[sId] = true;
+                    seenSubtaskIds[String(sId)] = true;
                     return {
                         "id": sId,
                         "text": st.text || "",

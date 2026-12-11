@@ -155,17 +155,61 @@ def generate_markdown(tasks: list) -> str:
     return "\n".join(lines).strip() + "\n"
 
 
+def _generate_unique_id(reserved: set) -> int:
+    while True:
+        cand = int(time.time() * 1000000) + random.randint(100, 999)
+        if str(cand) not in reserved:
+            reserved.add(str(cand))
+            return cand
+
+
+def deduplicate_task_ids(tasks: list) -> tuple[list, bool]:
+    """Ensure every parent task has a unique ID and consistent done/column state."""
+    changed = False
+    reserved = {
+        str(t.get("id"))
+        for t in tasks
+        if isinstance(t, dict) and t.get("id") is not None and str(t.get("id")) != ""
+    }
+    seen = set()
+
+    for t in tasks:
+        if not isinstance(t, dict):
+            continue
+
+        tid = t.get("id")
+        if tid is None or str(tid) == "" or str(tid) in seen:
+            t["id"] = _generate_unique_id(reserved)
+            changed = True
+        seen.add(str(t["id"]))
+        reserved.add(str(t["id"]))
+
+        is_done = bool(t.get("done", False))
+        col = t.get("column")
+        if col not in ("todo", "ongoing", "done"):
+            col = "done" if is_done else "todo"
+        if is_done or col == "done":
+            new_done = True
+            new_col = "done"
+        else:
+            new_done = False
+            new_col = col
+
+        if t.get("done") != new_done or t.get("column") != new_col:
+            t["done"] = new_done
+            t["column"] = new_col
+            changed = True
+
+    return tasks, changed
+
+
 def deduplicate_subtask_ids(tasks: list) -> list:
     seen = set()
     for t in tasks:
         for st in t.get("subtasks", []):
             sid = st.get("id")
             if not sid or str(sid) in seen:
-                while True:
-                    cand = int(time.time() * 1000000) + random.randint(100, 999)
-                    if str(cand) not in seen:
-                        st["id"] = cand
-                        break
+                st["id"] = _generate_unique_id(seen)
             seen.add(str(st.get("id")))
     return tasks
 
@@ -183,6 +227,8 @@ def parse_markdown(content: str, existing_tasks: list) -> list:
     tasks = []
     current_task = None
     current_parent_subtasks = []
+    seen_task_ids = set()
+    reserved_task_ids = set(by_id.keys())
     seen_subtask_ids = set()
 
     for t in existing_tasks:
@@ -282,19 +328,27 @@ def parse_markdown(content: str, existing_tasks: list) -> list:
             st = time_m.group(1) if time_m else ""
             et = time_m.group(2) if (time_m and time_m.group(2)) else ""
 
-            # Base object resolution
+            # Base object resolution (never reuse an ID already claimed by an earlier task)
             base = None
-            if tid and str(tid) in by_id:
+            if tid and str(tid) in by_id and str(tid) not in seen_task_ids:
                 base = dict(by_id[str(tid)])
             elif clean_text.lower() in by_text:
-                base = dict(by_text[clean_text.lower()])
-            else:
+                cand_existing = by_text[clean_text.lower()]
+                if str(cand_existing.get("id")) not in seen_task_ids:
+                    base = dict(cand_existing)
+
+            if base is None:
                 base = {
-                    "id": int(time.time() * 1000) + random.randint(1, 999),
+                    "id": _generate_unique_id(reserved_task_ids),
                     "notify": False,
                     "notified": False,
                     "createdAt": datetime.now().strftime("%I:%M %p")
                 }
+
+            if base.get("id") is None or str(base.get("id")) == "" or str(base.get("id")) in seen_task_ids:
+                base["id"] = _generate_unique_id(reserved_task_ids)
+            seen_task_ids.add(str(base["id"]))
+            reserved_task_ids.add(str(base["id"]))
 
             if is_done:
                 final_done = True
@@ -327,6 +381,8 @@ def parse_markdown(content: str, existing_tasks: list) -> list:
                 t["done"] = True
                 t["column"] = "done"
 
+    tasks, _ = deduplicate_task_ids(tasks)
+    tasks = deduplicate_subtask_ids(tasks)
     return tasks
 
 
@@ -341,6 +397,7 @@ def cmd_save():
         tasks = json.loads(raw_data)
         if not isinstance(tasks, list):
             tasks = []
+        tasks, _ = deduplicate_task_ids(tasks)
         tasks = deduplicate_subtask_ids(tasks)
     except Exception as e:
         sys.stderr.write(f"Failed to parse tasks input: {e}\n")
@@ -437,7 +494,23 @@ def cmd_load():
     try:
         with open(TASKS_JSON, "r", encoding="utf-8") as f:
             content = f.read()
-            json.loads(content)
+        tasks = json.loads(content)
+        if not isinstance(tasks, list):
+            tasks = []
+
+        before_snapshot = json.dumps(tasks, sort_keys=True, ensure_ascii=False)
+        tasks, changed = deduplicate_task_ids(tasks)
+        tasks = deduplicate_subtask_ids(tasks)
+        after_snapshot = json.dumps(tasks, sort_keys=True, ensure_ascii=False)
+
+        if changed or before_snapshot != after_snapshot:
+            json_str = json.dumps(tasks, indent=4, ensure_ascii=False)
+            atomic_write(TASKS_JSON, json_str)
+            md_content = generate_markdown(tasks)
+            atomic_write(TODO_MD, md_content)
+            set_saved_hash(hashlib.sha256(md_content.encode("utf-8")).hexdigest())
+            print(json_str)
+        else:
             print(content)
     except Exception as e:
         sys.stderr.write(f"Failed to load tasks: {e}\n")
