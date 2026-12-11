@@ -2,6 +2,14 @@
 
 All notable changes to **ASURA Linux** are documented in this file.
 
+## [1.0.3] - 2026-12-11
+
+### Fixed
+- Window Switcher (`Alt + Tab`) keybinds now target the active Quickshell instance directly (`qs -p ~/.local/share/asura/Shell/quickshell ipc call switcher next/prev`) instead of `qs ipc -n`, eliminating IPC lookup failures and command latency.
+- Replaced invalid Hyprlua expressions inside `Hyprland.dispatch()` calls in `WindowSwitcher.qml` with native `focuswindow address:` and `closewindow address:` dispatchers.
+- Prevented the Window Switcher overlay from getting stuck on screen by releasing the input mask immediately on close, enforcing a 180ms hide timer, locking the active monitor during fade-out, and fixing the `altWatcherProc` restart race condition.
+- Updated `alt_watcher.py` to emit `UNAVAILABLE` when `/dev/input/event*` cannot be opened instead of falsely triggering `RELEASED`.
+
 ## [1.0.2] - 2026-12-01
 
 ### Added
