@@ -791,10 +791,10 @@ PanelWindow {
         anchors.left: parent.left
         anchors.right: parent.right
         width: parent.width
-        height: Math.max(root.barThickness, Math.max(leftCapsule.height, Math.max(centerCapsule.height, rightCapsule.height))) + root.barThickness
+        height: root.isAnyMenuOpenOrClosing ? Math.ceil(parent.height) : Math.ceil(root.barThickness * 2)
         opacity: Math.max(0, Math.min(1, root.barOpacity))
-        layer.enabled: true
-        layer.smooth: true
+        layer.enabled: root.barOpacity < 0.999
+        layer.smooth: false
 
         ConcaveCorner {
             // Island mode, top bar, left side

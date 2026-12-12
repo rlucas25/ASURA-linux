@@ -82,7 +82,7 @@ return {
 --]]
 
     -- Window Action
-    kbMoveWindow               = "SUPER + Z",
+    kbMoveWindow               = "SUPER + M",
     kbResizeWindow             = "SUPER + X",
     kbWindowPip                = "SUPER + ALT + backslash",
     kbPinWindow                = "SUPER + P",

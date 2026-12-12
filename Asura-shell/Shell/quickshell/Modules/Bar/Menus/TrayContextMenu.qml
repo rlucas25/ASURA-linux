@@ -10,6 +10,12 @@ Popup {
     property var menu: null
     property var parentWindow: null
     property var trayItem: null
+    property real anchorX: 0
+    property real anchorY: 0
+    readonly property real viewportWidth: (root.parentWindow && root.parentWindow.width > 0) ? root.parentWindow.width : (Overlay.overlay ? Overlay.overlay.width : Screen.width)
+    readonly property real viewportHeight: (root.parentWindow && root.parentWindow.height > 0) ? root.parentWindow.height : (Overlay.overlay ? Overlay.overlay.height : Screen.height)
+    readonly property real effectiveHeight: Math.max(root.height, root.implicitHeight, 48)
+    readonly property int edgePadding: 8
     readonly property color backgroundColor: Qt.alpha(Colors.cfg.background, 0.97)
     readonly property color borderColor: Qt.alpha(Colors.cfg.primary, 0.3)
     readonly property color hoverColor: Qt.alpha(Colors.cfg.primary, 0.16)
@@ -19,6 +25,26 @@ Popup {
 
     width: 250
     padding: 7
+    x: {
+        var pos = Config.barPosition;
+        var targetX = root.anchorX;
+        if (pos === "right")
+            targetX = root.anchorX - root.width - root.edgePadding;
+        else if (pos === "left")
+            targetX = root.anchorX + root.edgePadding;
+        var maxX = Math.max(root.edgePadding, root.viewportWidth - root.width - root.edgePadding);
+        return Math.round(Math.max(root.edgePadding, Math.min(maxX, targetX)));
+    }
+    y: {
+        var pos = Config.barPosition;
+        var targetY = root.anchorY + root.edgePadding;
+        if (pos === "bottom")
+            targetY = root.anchorY - root.effectiveHeight - root.edgePadding;
+        else if (pos === "left" || pos === "right")
+            targetY = root.anchorY;
+        var maxY = Math.max(root.edgePadding, root.viewportHeight - root.effectiveHeight - root.edgePadding);
+        return Math.round(Math.max(root.edgePadding, Math.min(maxY, targetY)));
+    }
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
     modal: false
     focus: true
@@ -187,7 +213,8 @@ Popup {
                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                         onClicked: {
                             if (menuItemRoot.modelData.hasChildren) {
-                                menuItemRoot.modelData.display(root.parentWindow, 0, 0);
+                                var subPt = menuItemRoot.mapToItem(null, menuItemRoot.width, 0);
+                                menuItemRoot.modelData.display(root.parentWindow, Math.round(subPt.x), Math.round(subPt.y));
                                 return ;
                             }
                             menuItemRoot.modelData.triggered();

@@ -124,25 +124,19 @@ Item {
                         smooth: true
                     }
 
+                    function openContextMenuAt(localX, localY) {
+                        var pt = trayItemRoot.mapToItem(null, localX, localY);
+                        trayMenu.anchorX = pt.x;
+                        trayMenu.anchorY = pt.y;
+                        trayMenu.open();
+                    }
+
                     TrayContextMenu {
                         id: trayMenu
 
                         menu: trayItemRoot.modelData.menu
                         parentWindow: root.parentWindow
                         trayItem: trayItemRoot.modelData
-                        x: {
-                            if (!root.isVertical)
-                                return trayItemRoot.mapToItem(null, 0, trayItemRoot.height).x;
-                            if (Config.barPosition === "right")
-                                return Math.max(8, trayItemRoot.mapToItem(null, -256, 0).x);
-                            return Math.min(Screen.width - 256, trayItemRoot.mapToItem(null, trayItemRoot.width + 6, 0).x);
-                        }
-                        y: {
-                            if (!root.isVertical)
-                                return trayItemRoot.mapToItem(null, 0, trayItemRoot.height).y;
-                            var targetY = trayItemRoot.mapToItem(null, 0, 0).y;
-                            return Math.max(8, Math.min(Screen.height - 300, targetY));
-                        }
                         onOpened: {
                             root.appMenuOpen = true;
                             root.hovered = true;
@@ -177,7 +171,7 @@ Item {
                                     if (trayMenu.visible)
                                         trayMenu.close();
                                     else
-                                        trayMenu.open();
+                                        trayItemRoot.openContextMenuAt(mouse.x, mouse.y);
                                 }
                                 return;
                             }
@@ -186,7 +180,7 @@ Item {
                                 return;
                             }
                             if (trayItemRoot.modelData.onlyMenu && trayItemRoot.modelData.hasMenu)
-                                trayMenu.open();
+                                trayItemRoot.openContextMenuAt(mouse.x, mouse.y);
                             else
                                 trayItemRoot.modelData.activate();
                         }

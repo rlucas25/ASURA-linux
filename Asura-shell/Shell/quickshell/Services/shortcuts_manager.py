@@ -60,7 +60,7 @@ SYSTEM_CATALOG = [
         "category": "windows",
         "label": "Move Window (Drag)",
         "hint": "Hold modifier and drag window with left mouse button",
-        "default": "SUPER + Z",
+        "default": "SUPER + M",
         "var": "kbMoveWindow"
     },
     {
