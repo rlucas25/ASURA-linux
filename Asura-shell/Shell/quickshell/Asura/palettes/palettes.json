@@ -2046,28 +2046,6 @@
       "base0E": "#ba8baf",
       "base0F": "#a16946"
     },
-    "digital-rain": {
-      "id": "digital-rain",
-      "name": "Digital Rain",
-      "type": "dark",
-      "category": "blue",
-      "base00": "#000000",
-      "base01": "#4A806C",
-      "base02": "#4A8D7E",
-      "base03": "#7C8D7C",
-      "base04": "#919893",
-      "base05": "#00FF00",
-      "base06": "#C4CEC4",
-      "base07": "#D8E2DC",
-      "base08": "#C85A46",
-      "base09": "#C86428",
-      "base0A": "#A67A50",
-      "base0B": "#64C83C",
-      "base0C": "#468C78",
-      "base0D": "#5482AF",
-      "base0E": "#9472B4",
-      "base0F": "#B37C5E"
-    },
     "dirtysea": {
       "id": "dirtysea",
       "name": "Dirtysea",
@@ -3849,28 +3827,6 @@
       "base0D": "#3FC6DE",
       "base0E": "#be95ff",
       "base0F": "#8b8da9"
-    },
-    "jellybeans": {
-      "id": "jellybeans",
-      "name": "Jellybeans",
-      "type": "dark",
-      "category": "blue",
-      "base00": "#121212",
-      "base01": "#929292",
-      "base02": "#bdbdbd",
-      "base03": "#c5c5c5",
-      "base04": "#cdcdcd",
-      "base05": "#d5d5d5",
-      "base06": "#dedede",
-      "base07": "#ffffff",
-      "base08": "#ffa1a1",
-      "base09": "#ffba7b",
-      "base0A": "#ffdca0",
-      "base0B": "#bddeab",
-      "base0C": "#1ab2a8",
-      "base0D": "#b1d8f6",
-      "base0E": "#fbdaff",
-      "base0F": "#713939"
     },
     "kanagawa": {
       "id": "kanagawa",
@@ -6291,28 +6247,6 @@
       "base0D": "#03aeff",
       "base0E": "#ea5ce2",
       "base0F": "#cd6320"
-    },
-    "tango": {
-      "id": "tango",
-      "name": "Tango",
-      "type": "dark",
-      "category": "blue",
-      "base00": "#2e3436",
-      "base01": "#8ae234",
-      "base02": "#fce94f",
-      "base03": "#555753",
-      "base04": "#729fcf",
-      "base05": "#d3d7cf",
-      "base06": "#ad7fa8",
-      "base07": "#eeeeec",
-      "base08": "#cc0000",
-      "base09": "#ef2929",
-      "base0A": "#c4a000",
-      "base0B": "#4e9a06",
-      "base0C": "#06989a",
-      "base0D": "#3465a4",
-      "base0E": "#75507b",
-      "base0F": "#34e2e2"
     },
     "tarot": {
       "id": "tarot",
@@ -9895,33 +9829,6 @@
         }
       },
       {
-        "id": "digital-rain",
-        "name": "Digital Rain",
-        "type": "dark",
-        "category": "blue",
-        "color": "#5482AF",
-        "bg": "#000000",
-        "fg": "#00FF00",
-        "colors": {
-          "base00": "#000000",
-          "base01": "#4A806C",
-          "base02": "#4A8D7E",
-          "base03": "#7C8D7C",
-          "base04": "#919893",
-          "base05": "#00FF00",
-          "base06": "#C4CEC4",
-          "base07": "#D8E2DC",
-          "base08": "#C85A46",
-          "base09": "#C86428",
-          "base0A": "#A67A50",
-          "base0B": "#64C83C",
-          "base0C": "#468C78",
-          "base0D": "#5482AF",
-          "base0E": "#9472B4",
-          "base0F": "#B37C5E"
-        }
-      },
-      {
         "id": "dirtysea",
         "name": "Dirtysea",
         "type": "light",
@@ -12106,33 +12013,6 @@
           "base0D": "#3FC6DE",
           "base0E": "#be95ff",
           "base0F": "#8b8da9"
-        }
-      },
-      {
-        "id": "jellybeans",
-        "name": "Jellybeans",
-        "type": "dark",
-        "category": "blue",
-        "color": "#b1d8f6",
-        "bg": "#121212",
-        "fg": "#d5d5d5",
-        "colors": {
-          "base00": "#121212",
-          "base01": "#929292",
-          "base02": "#bdbdbd",
-          "base03": "#c5c5c5",
-          "base04": "#cdcdcd",
-          "base05": "#d5d5d5",
-          "base06": "#dedede",
-          "base07": "#ffffff",
-          "base08": "#ffa1a1",
-          "base09": "#ffba7b",
-          "base0A": "#ffdca0",
-          "base0B": "#bddeab",
-          "base0C": "#1ab2a8",
-          "base0D": "#b1d8f6",
-          "base0E": "#fbdaff",
-          "base0F": "#713939"
         }
       },
       {
@@ -15106,33 +14986,6 @@
         }
       },
       {
-        "id": "tango",
-        "name": "Tango",
-        "type": "dark",
-        "category": "blue",
-        "color": "#3465a4",
-        "bg": "#2e3436",
-        "fg": "#d3d7cf",
-        "colors": {
-          "base00": "#2e3436",
-          "base01": "#8ae234",
-          "base02": "#fce94f",
-          "base03": "#555753",
-          "base04": "#729fcf",
-          "base05": "#d3d7cf",
-          "base06": "#ad7fa8",
-          "base07": "#eeeeec",
-          "base08": "#cc0000",
-          "base09": "#ef2929",
-          "base0A": "#c4a000",
-          "base0B": "#4e9a06",
-          "base0C": "#06989a",
-          "base0D": "#3465a4",
-          "base0E": "#75507b",
-          "base0F": "#34e2e2"
-        }
-      },
-      {
         "id": "tarot",
         "name": "Tarot",
         "type": "dark",
@@ -17916,33 +17769,6 @@
         }
       },
       {
-        "id": "digital-rain",
-        "name": "Digital Rain",
-        "type": "dark",
-        "category": "blue",
-        "color": "#5482AF",
-        "bg": "#000000",
-        "fg": "#00FF00",
-        "colors": {
-          "base00": "#000000",
-          "base01": "#4A806C",
-          "base02": "#4A8D7E",
-          "base03": "#7C8D7C",
-          "base04": "#919893",
-          "base05": "#00FF00",
-          "base06": "#C4CEC4",
-          "base07": "#D8E2DC",
-          "base08": "#C85A46",
-          "base09": "#C86428",
-          "base0A": "#A67A50",
-          "base0B": "#64C83C",
-          "base0C": "#468C78",
-          "base0D": "#5482AF",
-          "base0E": "#9472B4",
-          "base0F": "#B37C5E"
-        }
-      },
-      {
         "id": "dracula",
         "name": "Dracula",
         "type": "dark",
@@ -18669,33 +18495,6 @@
           "base0D": "#0066ff",
           "base0E": "#cc00ff",
           "base0F": "#3300ff"
-        }
-      },
-      {
-        "id": "jellybeans",
-        "name": "Jellybeans",
-        "type": "dark",
-        "category": "blue",
-        "color": "#b1d8f6",
-        "bg": "#121212",
-        "fg": "#d5d5d5",
-        "colors": {
-          "base00": "#121212",
-          "base01": "#929292",
-          "base02": "#bdbdbd",
-          "base03": "#c5c5c5",
-          "base04": "#cdcdcd",
-          "base05": "#d5d5d5",
-          "base06": "#dedede",
-          "base07": "#ffffff",
-          "base08": "#ffa1a1",
-          "base09": "#ffba7b",
-          "base0A": "#ffdca0",
-          "base0B": "#bddeab",
-          "base0C": "#1ab2a8",
-          "base0D": "#b1d8f6",
-          "base0E": "#fbdaff",
-          "base0F": "#713939"
         }
       },
       {
@@ -20721,33 +20520,6 @@
           "base0D": "#3777E6",
           "base0E": "#AD00A1",
           "base0F": "#CC6633"
-        }
-      },
-      {
-        "id": "tango",
-        "name": "Tango",
-        "type": "dark",
-        "category": "blue",
-        "color": "#3465a4",
-        "bg": "#2e3436",
-        "fg": "#d3d7cf",
-        "colors": {
-          "base00": "#2e3436",
-          "base01": "#8ae234",
-          "base02": "#fce94f",
-          "base03": "#555753",
-          "base04": "#729fcf",
-          "base05": "#d3d7cf",
-          "base06": "#ad7fa8",
-          "base07": "#eeeeec",
-          "base08": "#cc0000",
-          "base09": "#ef2929",
-          "base0A": "#c4a000",
-          "base0B": "#4e9a06",
-          "base0C": "#06989a",
-          "base0D": "#3465a4",
-          "base0E": "#75507b",
-          "base0F": "#34e2e2"
         }
       },
       {
@@ -28130,45 +27902,6 @@
       }
     },
     {
-      "id": "digital-rain",
-      "name": "Digital Rain",
-      "type": "dark",
-      "bg": [
-        0,
-        0,
-        0
-      ],
-      "fg": [
-        0,
-        255,
-        0
-      ],
-      "accent": [
-        84,
-        130,
-        175
-      ],
-      "color": "#5482AF",
-      "colors": {
-        "base00": "#000000",
-        "base01": "#4A806C",
-        "base02": "#4A8D7E",
-        "base03": "#7C8D7C",
-        "base04": "#919893",
-        "base05": "#00FF00",
-        "base06": "#C4CEC4",
-        "base07": "#D8E2DC",
-        "base08": "#C85A46",
-        "base09": "#C86428",
-        "base0A": "#A67A50",
-        "base0B": "#64C83C",
-        "base0C": "#468C78",
-        "base0D": "#5482AF",
-        "base0E": "#9472B4",
-        "base0F": "#B37C5E"
-      }
-    },
-    {
       "id": "dracula",
       "name": "Dracula",
       "type": "dark",
@@ -30194,45 +29927,6 @@
         "base0D": "#3FC6DE",
         "base0E": "#be95ff",
         "base0F": "#8b8da9"
-      }
-    },
-    {
-      "id": "jellybeans",
-      "name": "Jellybeans",
-      "type": "dark",
-      "bg": [
-        18,
-        18,
-        18
-      ],
-      "fg": [
-        213,
-        213,
-        213
-      ],
-      "accent": [
-        177,
-        216,
-        246
-      ],
-      "color": "#b1d8f6",
-      "colors": {
-        "base00": "#121212",
-        "base01": "#929292",
-        "base02": "#bdbdbd",
-        "base03": "#c5c5c5",
-        "base04": "#cdcdcd",
-        "base05": "#d5d5d5",
-        "base06": "#dedede",
-        "base07": "#ffffff",
-        "base08": "#ffa1a1",
-        "base09": "#ffba7b",
-        "base0A": "#ffdca0",
-        "base0B": "#bddeab",
-        "base0C": "#1ab2a8",
-        "base0D": "#b1d8f6",
-        "base0E": "#fbdaff",
-        "base0F": "#713939"
       }
     },
     {
@@ -33236,45 +32930,6 @@
         "base0D": "#03aeff",
         "base0E": "#ea5ce2",
         "base0F": "#cd6320"
-      }
-    },
-    {
-      "id": "tango",
-      "name": "Tango",
-      "type": "dark",
-      "bg": [
-        46,
-        52,
-        54
-      ],
-      "fg": [
-        211,
-        215,
-        207
-      ],
-      "accent": [
-        52,
-        101,
-        164
-      ],
-      "color": "#3465a4",
-      "colors": {
-        "base00": "#2e3436",
-        "base01": "#8ae234",
-        "base02": "#fce94f",
-        "base03": "#555753",
-        "base04": "#729fcf",
-        "base05": "#d3d7cf",
-        "base06": "#ad7fa8",
-        "base07": "#eeeeec",
-        "base08": "#cc0000",
-        "base09": "#ef2929",
-        "base0A": "#c4a000",
-        "base0B": "#4e9a06",
-        "base0C": "#06989a",
-        "base0D": "#3465a4",
-        "base0E": "#75507b",
-        "base0F": "#34e2e2"
       }
     },
     {

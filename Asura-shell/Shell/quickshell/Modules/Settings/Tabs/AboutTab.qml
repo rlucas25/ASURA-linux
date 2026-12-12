@@ -640,43 +640,107 @@ ColumnLayout {
             }
 
             Rectangle {
+                id: releaseNotesCard
+
+                property bool expanded: false
+
                 visible: UpdateService.releaseNotes.trim().length > 0
                 Layout.fillWidth: true
-                implicitHeight: releaseNotesCol.implicitHeight + 24
+                implicitHeight: releaseNotesCol.implicitHeight + 20
                 radius: 12
-                color: Qt.alpha(Colors.cfg.surfaceContainer, 0.55)
-                border.color: Qt.alpha(Colors.cfg.primary, 0.25)
+                color: releaseNotesHeaderHover.hovered
+                    ? Qt.alpha(Colors.cfg.surfaceContainer, 0.8)
+                    : Qt.alpha(Colors.cfg.surfaceContainer, 0.55)
+                border.color: (expanded || releaseNotesHeaderHover.hovered)
+                    ? Qt.alpha(Colors.cfg.primary, 0.45)
+                    : Qt.alpha(Colors.cfg.primary, 0.25)
                 border.width: 1
+                clip: true
+
+                Behavior on color {
+                    ColorAnimation { duration: 150 }
+                }
+
+                Behavior on border.color {
+                    ColorAnimation { duration: 150 }
+                }
 
                 ColumnLayout {
                     id: releaseNotesCol
-                    anchors.fill: parent
-                    anchors.margins: 12
-                    spacing: 6
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 10
+                    spacing: releaseNotesCard.expanded ? 10 : 0
 
-                    RowLayout {
-                        spacing: 6
-                        Text {
-                            text: "new_releases"
-                            font.family: "Material Symbols Rounded"
-                            font.pixelSize: 16
-                            color: Colors.cfg.primary
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: 24
+
+                        RowLayout {
+                            anchors.fill: parent
+                            spacing: 6
+
+                            Text {
+                                text: "new_releases"
+                                font.family: "Material Symbols Rounded"
+                                font.pixelSize: 16
+                                color: Colors.cfg.primary
+                            }
+
+                            Text {
+                                text: qsTr("What's New in %1").arg(UpdateService.latestVersion)
+                                font.family: "Google Sans"
+                                font.pixelSize: 12
+                                font.bold: true
+                                color: root.textBright
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Text {
+                                text: releaseNotesCard.expanded ? qsTr("Hide") : qsTr("Show")
+                                font.family: "Google Sans"
+                                font.pixelSize: 11
+                                color: Colors.cfg.textSecondary
+                            }
+
+                            Text {
+                                text: "expand_more"
+                                font.family: "Material Symbols Rounded"
+                                font.pixelSize: 18
+                                color: Colors.cfg.textSecondary
+                                rotation: releaseNotesCard.expanded ? 180 : 0
+
+                                Behavior on rotation {
+                                    NumberAnimation {
+                                        duration: 180
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
+                            }
                         }
-                        Text {
-                            text: qsTr("What's New in %1").arg(UpdateService.latestVersion)
-                            font.family: "Google Sans"
-                            font.pixelSize: 12
-                            font.bold: true
-                            color: root.textBright
+
+                        HoverHandler {
+                            id: releaseNotesHeaderHover
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                releaseNotesCard.expanded = !releaseNotesCard.expanded;
+                            }
                         }
                     }
 
                     Text {
+                        visible: releaseNotesCard.expanded
                         Layout.fillWidth: true
                         text: UpdateService.releaseNotes
                         font.family: "Google Sans"
                         font.pixelSize: 11
-                        lineHeight: 1.35
+                        lineHeight: 1.4
                         color: Colors.cfg.textSecondary
                         wrapMode: Text.Wrap
                     }

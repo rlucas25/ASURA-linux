@@ -272,10 +272,7 @@ def extract_changelog_section(markdown_text: str, version: str = "") -> str:
     if chosen_lines is None:
         chosen_lines = sections[0][1]
 
-    text = "\n".join(chosen_lines).strip()
-    if len(text) > 800:
-        text = text[:797].rstrip() + "..."
-    return text
+    return "\n".join(chosen_lines).strip()
 
 
 def fetch_latest_changelog(version: str = "", branch: str = DEFAULT_BRANCH) -> str:

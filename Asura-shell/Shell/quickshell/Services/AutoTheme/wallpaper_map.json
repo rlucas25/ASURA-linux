@@ -200,7 +200,7 @@
     "light": "classic-light"
   },
   "equilibrium-gray-dark_02.png": {
-    "dark": "jellybeans",
+    "dark": "equilibrium-gray-dark",
     "light": "summerfruit-light"
   },
   "embers-light_01.jpg": {
@@ -208,7 +208,7 @@
     "light": "charcoal-light"
   },
   "darkviolet_01.png": {
-    "dark": "digital-rain",
+    "dark": "darkviolet",
     "light": "summerfruit-light"
   },
   "da-one-paper_01.png": {
