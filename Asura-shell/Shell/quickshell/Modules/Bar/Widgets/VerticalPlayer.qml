@@ -53,6 +53,10 @@ Item {
             return Math.round(32 * Config.barIconScale);
         }
         if (root.viewMode === "timer") {
+            if (TimerService.isAnyRinging)
+                return 126;
+            if (TimerService.activeMode === "alarm")
+                return 108;
             var timerHasHours = (TimerService.activeMode === "pomodoro" ? TimerService.pomodoroSecondsLeft : (TimerService.activeMode === "timer" ? TimerService.timerSecondsLeft : TimerService.stopwatchSeconds)) >= 3600;
             if (TimerService.activeMode === "pomodoro")
                 return timerHasHours ? 160 : 138;
@@ -420,10 +424,34 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
 
                     Icon {
+                        id: vTimerTopIcon
+
                         anchors.centerIn: parent
-                        name: TimerService.activeIcon
+                        name: TimerService.isAnyRinging ? "alarm" : TimerService.activeIcon
                         size: 18
-                        color: root.textColor
+                        color: TimerService.isAnyRinging ? Colors.cfg.error : root.textColor
+
+                        SequentialAnimation on scale {
+                            running: TimerService.isAnyRinging
+                            loops: Animation.Infinite
+                            onRunningChanged: {
+                                if (!running)
+                                    vTimerTopIcon.scale = 1;
+                            }
+
+                            NumberAnimation {
+                                to: 1.2
+                                duration: 400
+                                easing.type: Easing.InOutQuad
+                            }
+
+                            NumberAnimation {
+                                to: 1.0
+                                duration: 400
+                                easing.type: Easing.InOutQuad
+                            }
+
+                        }
                     }
 
                 }
@@ -467,15 +495,23 @@ Item {
                         font.weight: 700
                         font.family: "Google Sans"
                         lineHeight: 0.92
-                        color: root.textColor
+                        color: TimerService.isAnyRinging ? Colors.cfg.error : root.textColor
                         text: {
                             var tStr = "";
-                            if (TimerService.activeMode === "pomodoro")
+                            if (AlarmService.isRinging) {
+                                var al = AlarmService.activeRingingAlarm;
+                                tStr = al ? AlarmService.formatTime(al.hour, al.minute) : "00:00";
+                            } else if (TimerService.timerRinging) {
+                                tStr = "00:00";
+                            } else if (TimerService.activeMode === "pomodoro") {
                                 tStr = TimerService.formatSeconds(TimerService.pomodoroSecondsLeft);
-                            else if (TimerService.activeMode === "timer")
+                            } else if (TimerService.activeMode === "timer") {
                                 tStr = TimerService.formatSeconds(TimerService.timerSecondsLeft);
-                            else
+                            } else if (TimerService.activeMode === "alarm") {
+                                tStr = AlarmService.nextAlarmCountdown || "--:--";
+                            } else {
                                 tStr = TimerService.formatSeconds(TimerService.stopwatchSeconds);
+                            }
                             return root.formatVerticalTime(tStr);
                         }
                     }
@@ -483,31 +519,54 @@ Item {
                 }
 
                 Rectangle {
-                    width: 18
-                    height: 18
-                    radius: 9
-                    color: root.primary
+                    id: vTimerActionBtn
+
+                    visible: TimerService.isAnyRinging || TimerService.activeMode !== "alarm"
+                    width: TimerService.isAnyRinging ? 20 : 18
+                    height: TimerService.isAnyRinging ? 20 : 18
+                    radius: height / 2
+                    color: TimerService.isAnyRinging
+                        ? (vTimerBtnH.hovered ? Qt.lighter(Colors.cfg.error, 1.12) : Colors.cfg.error)
+                        : (vTimerBtnH.hovered ? Qt.lighter(root.primary, 1.12) : root.primary)
+                    scale: vTimerBtnMa.pressed ? 0.92 : (vTimerBtnH.hovered ? 1.08 : 1.0)
                     anchors.horizontalCenter: parent.horizontalCenter
 
                     Text {
                         anchors.centerIn: parent
-                        text: (TimerService.pomodoroRunning || TimerService.timerRunning || TimerService.stopwatchRunning) ? "pause" : "play_arrow"
+                        text: TimerService.isAnyRinging ? "close" : (TimerService.activeIsRunning ? "pause" : "play_arrow")
                         font.family: "Material Symbols Rounded"
                         font.pixelSize: 14
-                        color: root.on_primary
+                        color: TimerService.isAnyRinging ? Colors.cfg.background : root.on_primary
+                    }
+
+                    HoverHandler {
+                        id: vTimerBtnH
                     }
 
                     MouseArea {
+                        id: vTimerBtnMa
+
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: (mouse) => {
                             mouse.accepted = true;
-                            if (TimerService.activeMode === "pomodoro")
-                                TimerService.togglePomodoro();
-                            else if (TimerService.activeMode === "timer")
-                                TimerService.toggleTimer();
+                            if (TimerService.isAnyRinging)
+                                TimerService.dismissRinging();
                             else
-                                TimerService.toggleStopwatch();
+                                TimerService.toggleActive();
+                        }
+                    }
+
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: 140
+                        }
+                    }
+
+                    Behavior on scale {
+                        NumberAnimation {
+                            duration: 100
+                            easing.type: Easing.OutCubic
                         }
                     }
 

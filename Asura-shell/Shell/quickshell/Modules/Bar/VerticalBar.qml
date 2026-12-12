@@ -49,6 +49,7 @@ PanelWindow {
     property bool presetSelectorOpen: activeMenuName === "presets"
     property bool playerMenuOpen: activeMenuName === "player"
     property string centerViewMode: "player"
+    property string _preRingViewMode: ""
     property string rightMenuType: activeMenuZone === "right" ? activeMenuName : lastMenuName
     property string lastRightMenuType: lastMenuName
     property bool trayMenuOpen: false
@@ -739,6 +740,22 @@ PanelWindow {
         target: RecorderService
     }
 
+    Connections {
+        function onIsAnyRingingChanged() {
+            if (TimerService.isAnyRinging) {
+                if (root._preRingViewMode === "")
+                    root._preRingViewMode = root.centerViewMode;
+                root.centerViewMode = "timer";
+            } else if (root._preRingViewMode !== "") {
+                if (root.centerViewMode === "timer")
+                    root.centerViewMode = root._preRingViewMode;
+                root._preRingViewMode = "";
+            }
+        }
+
+        target: TimerService
+    }
+
     anchors {
         top: true
         bottom: true
@@ -937,13 +954,6 @@ PanelWindow {
                     ? Config.effectiveBarCapsuleRadius : 0
                 bottomLeftRadius: (root.barPosition === "right" && mode === 2)
                     ? Config.effectiveBarCapsuleRadius : 0
-
-                Behavior on height {
-                    Anim {
-                        type: "emphasized"
-                        duration: 300
-                    }
-                }
             }
 
             Rectangle {
@@ -1868,17 +1878,14 @@ PanelWindow {
             }
         }
 
-        GridLayout {
+        Column {
             id: leftElementsLayout
 
             visible: mode !== 2 || root.hasLeftWidgets
-            columns: 1
-            rows: -1
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.topMargin: Config.effectiveBarEdgeSpacing
-            rowSpacing: Config.effectiveBarWidgetSpacing
-            columnSpacing: Config.effectiveBarWidgetSpacing
+            spacing: Config.effectiveBarWidgetSpacing
 
             Behavior on anchors.topMargin {
                 NumberAnimation {
@@ -1887,7 +1894,7 @@ PanelWindow {
                 }
             }
 
-            Behavior on rowSpacing {
+            Behavior on spacing {
                 NumberAnimation {
                     duration: 180
                     easing.type: Easing.OutCubic
@@ -1905,17 +1912,14 @@ PanelWindow {
 
         }
 
-        GridLayout {
+        Column {
             id: centerElementsLayout
 
             visible: mode !== 2 || root.hasCenterWidgets
-            columns: 1
-            rows: -1
             anchors.centerIn: parent
-            rowSpacing: Config.effectiveBarWidgetSpacing
-            columnSpacing: Config.effectiveBarWidgetSpacing
+            spacing: Config.effectiveBarWidgetSpacing
 
-            Behavior on rowSpacing {
+            Behavior on spacing {
                 NumberAnimation {
                     duration: 180
                     easing.type: Easing.OutCubic
@@ -1933,17 +1937,14 @@ PanelWindow {
 
         }
 
-        GridLayout {
+        Column {
             id: rightElementsLayout
 
             visible: mode !== 2 || root.hasRightWidgets
-            columns: 1
-            rows: -1
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottomMargin: Config.effectiveBarEdgeSpacing
-            rowSpacing: Config.effectiveBarWidgetSpacing
-            columnSpacing: Config.effectiveBarWidgetSpacing
+            spacing: Config.effectiveBarWidgetSpacing
 
             Behavior on anchors.bottomMargin {
                 NumberAnimation {
@@ -1952,7 +1953,7 @@ PanelWindow {
                 }
             }
 
-            Behavior on rowSpacing {
+            Behavior on spacing {
                 NumberAnimation {
                     duration: 180
                     easing.type: Easing.OutCubic
@@ -2397,9 +2398,7 @@ PanelWindow {
         implicitHeight: isGroup ? (groupRow.implicitHeight + (capsuleVerticalPadding * 2)) : singleLoader.implicitHeight
         width: implicitWidth
         height: implicitHeight
-        Layout.preferredWidth: implicitWidth
-        Layout.preferredHeight: implicitHeight
-        Layout.alignment: Qt.AlignHCenter
+        anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
 
         Item {
             id: groupItem
@@ -2418,16 +2417,13 @@ PanelWindow {
                 radius: Config.barInnerRadius(Math.min(width, height))
             }
 
-            GridLayout {
+            Column {
                 id: groupRow
 
                 anchors.centerIn: parent
-                columns: 1
-                rows: -1
-                rowSpacing: Config.effectiveBarCapsuleWidgetSpacing
-                columnSpacing: Config.effectiveBarCapsuleWidgetSpacing
+                spacing: Config.effectiveBarCapsuleWidgetSpacing
 
-                Behavior on rowSpacing {
+                Behavior on spacing {
                     NumberAnimation {
                         duration: 180
                         easing.type: Easing.OutCubic
@@ -2439,6 +2435,7 @@ PanelWindow {
 
                     delegate: SingleWidgetLoader {
                         zone: wgd.zone
+                        anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
                     }
 
                 }

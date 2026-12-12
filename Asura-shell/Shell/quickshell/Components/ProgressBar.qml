@@ -139,7 +139,9 @@ Item {
 
         anchors.centerIn: parent
         text: root.text
-        font: root.font
+        font.family: root.hasBar ? root.font.family : "GeistMono Nerd Font Propo"
+        font.pixelSize: root.font.pixelSize
+        font.bold: root.font.bold
         color: root.hasBar ? root.textColor : Colors.cfg.text
         visible: root.text.length > 0
 
@@ -149,14 +151,6 @@ Item {
                 easing.type: Easing.OutCubic
             }
 
-        }
-
-    }
-
-    Behavior on implicitWidth {
-        NumberAnimation {
-            duration: 250
-            easing.type: Easing.OutCubic
         }
 
     }

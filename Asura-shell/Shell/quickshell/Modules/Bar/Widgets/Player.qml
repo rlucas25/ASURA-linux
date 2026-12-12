@@ -594,11 +594,33 @@ Item {
                     spacing: 8
 
                     Icon {
-                        text: TimerService.activeIcon
+                        text: TimerService.isAnyRinging ? "alarm" : TimerService.activeIcon
                         fill: 0
                         weight: 300
                         font.pixelSize: 22
-                        color: root.textColor
+                        color: TimerService.isAnyRinging ? Colors.cfg.error : root.textColor
+
+                        SequentialAnimation on scale {
+                            running: TimerService.isAnyRinging
+                            loops: Animation.Infinite
+                            onRunningChanged: {
+                                if (!running)
+                                    parent.scale = 1;
+                            }
+
+                            NumberAnimation {
+                                to: 1.2
+                                duration: 400
+                                easing.type: Easing.InOutQuad
+                            }
+
+                            NumberAnimation {
+                                to: 1.0
+                                duration: 400
+                                easing.type: Easing.InOutQuad
+                            }
+
+                        }
                     }
 
                     PieProgress {
@@ -642,7 +664,7 @@ Item {
                     ProgressBar {
                         id: timerProgressBar
 
-                        visible: !root.isVertical
+                        visible: !root.isVertical && !AlarmService.isRinging
                         height: 15
                         hasBar: TimerService.activeMode === "timer" || TimerService.activeMode === "pomodoro"
                         value: TimerService.activeProgress
@@ -653,7 +675,70 @@ Item {
                     }
 
                     Rectangle {
-                        visible: !root.isVertical
+                        id: dismissBarBtn
+
+                        visible: !root.isVertical && TimerService.isAnyRinging
+                        z: 15
+                        implicitWidth: dismissBarBtnRow.implicitWidth + 14
+                        implicitHeight: 22
+                        radius: height / 2
+                        color: dismissBarBtnH.hovered ? Qt.lighter(Colors.cfg.error, 1.12) : Colors.cfg.error
+                        scale: dismissBarBtnMa.pressed ? 0.94 : 1.0
+
+                        RowLayout {
+                            id: dismissBarBtnRow
+
+                            anchors.centerIn: parent
+                            spacing: 4
+
+                            Text {
+                                text: "close"
+                                font.family: "Material Symbols Rounded"
+                                font.pixelSize: 13
+                                color: Colors.cfg.background
+                            }
+
+                            Text {
+                                text: qsTr("Dismiss")
+                                font.family: "Google Sans"
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: Colors.cfg.background
+                            }
+
+                        }
+
+                        HoverHandler {
+                            id: dismissBarBtnH
+                        }
+
+                        MouseArea {
+                            id: dismissBarBtnMa
+
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                TimerService.dismissRinging();
+                            }
+                        }
+
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: 140
+                            }
+                        }
+
+                        Behavior on scale {
+                            NumberAnimation {
+                                duration: 100
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+
+                    }
+
+                    Rectangle {
+                        visible: !root.isVertical && !TimerService.isAnyRinging && TimerService.activeMode !== "alarm"
                         z: 15
                         implicitWidth: 24
                         implicitHeight: 24

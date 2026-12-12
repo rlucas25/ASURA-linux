@@ -46,6 +46,7 @@ PanelWindow {
     property bool presetSelectorOpen: activeMenuName === "presets"
     property bool playerMenuOpen: activeMenuName === "player"
     property string centerViewMode: "player"
+    property string _preRingViewMode: ""
     property string rightMenuType: activeMenuZone === "right" ? activeMenuName : lastMenuName
     property string lastRightMenuType: lastMenuName
     property bool trayMenuOpen: false
@@ -707,6 +708,22 @@ PanelWindow {
         }
 
         target: RecorderService
+    }
+
+    Connections {
+        function onIsAnyRingingChanged() {
+            if (TimerService.isAnyRinging) {
+                if (root._preRingViewMode === "")
+                    root._preRingViewMode = root.centerViewMode;
+                root.centerViewMode = "timer";
+            } else if (root._preRingViewMode !== "") {
+                if (root.centerViewMode === "timer")
+                    root.centerViewMode = root._preRingViewMode;
+                root._preRingViewMode = "";
+            }
+        }
+
+        target: TimerService
     }
 
     anchors {
@@ -1744,17 +1761,14 @@ PanelWindow {
             }
         }
 
-        GridLayout {
+        Row {
             id: leftElementsLayout
 
             visible: mode !== 2 || root.hasLeftWidgets
-            columns: -1
-            rows: 1
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             anchors.leftMargin: Config.effectiveBarEdgeSpacing
-            rowSpacing: Config.effectiveBarWidgetSpacing
-            columnSpacing: Config.effectiveBarWidgetSpacing
+            spacing: Config.effectiveBarWidgetSpacing
 
             Repeater {
                 model: BarWidgetService.getGroupedWidgets(BarWidgetService.leftWidgets)
@@ -1773,7 +1787,7 @@ PanelWindow {
 
             }
 
-            Behavior on columnSpacing {
+            Behavior on spacing {
                 NumberAnimation {
                     duration: 180
                     easing.type: Easing.OutCubic
@@ -1783,15 +1797,12 @@ PanelWindow {
 
         }
 
-        GridLayout {
+        Row {
             id: centerElementsLayout
 
             visible: mode !== 2 || root.hasCenterWidgets
-            columns: -1
-            rows: 1
             anchors.centerIn: parent
-            rowSpacing: Config.effectiveBarWidgetSpacing
-            columnSpacing: Config.effectiveBarWidgetSpacing
+            spacing: Config.effectiveBarWidgetSpacing
 
             Repeater {
                 model: BarWidgetService.getGroupedWidgets(BarWidgetService.centerWidgets)
@@ -1802,7 +1813,7 @@ PanelWindow {
 
             }
 
-            Behavior on columnSpacing {
+            Behavior on spacing {
                 NumberAnimation {
                     duration: 180
                     easing.type: Easing.OutCubic
@@ -1812,17 +1823,14 @@ PanelWindow {
 
         }
 
-        GridLayout {
+        Row {
             id: rightElementsLayout
 
             visible: mode !== 2 || root.hasRightWidgets
-            columns: -1
-            rows: 1
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             anchors.rightMargin: Config.effectiveBarEdgeSpacing
-            rowSpacing: Config.effectiveBarWidgetSpacing
-            columnSpacing: Config.effectiveBarWidgetSpacing
+            spacing: Config.effectiveBarWidgetSpacing
 
             Repeater {
                 model: BarWidgetService.getGroupedWidgets(BarWidgetService.rightWidgets)
@@ -1841,7 +1849,7 @@ PanelWindow {
 
             }
 
-            Behavior on columnSpacing {
+            Behavior on spacing {
                 NumberAnimation {
                     duration: 180
                     easing.type: Easing.OutCubic
@@ -2293,9 +2301,7 @@ PanelWindow {
         implicitHeight: isGroup ? capsuleHeight : singleLoader.implicitHeight
         width: implicitWidth
         height: implicitHeight
-        Layout.preferredWidth: implicitWidth
-        Layout.preferredHeight: implicitHeight
-        Layout.alignment: Qt.AlignCenter
+        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
 
         Item {
             id: groupItem
@@ -2314,25 +2320,23 @@ PanelWindow {
                 radius: Config.barInnerRadius(Math.min(width, height))
             }
 
-            GridLayout {
+            Row {
                 id: groupRow
 
                 anchors.centerIn: parent
-                columns: -1
-                rows: 1
-                rowSpacing: Config.effectiveBarCapsuleWidgetSpacing
-                columnSpacing: Config.effectiveBarCapsuleWidgetSpacing
+                spacing: Config.effectiveBarCapsuleWidgetSpacing
 
                 Repeater {
                     model: (wgd.modelData && wgd.modelData.isGroup) ? wgd.modelData.items : []
 
                     delegate: SingleWidgetLoader {
                         zone: wgd.zone
+                        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                     }
 
                 }
 
-                Behavior on columnSpacing {
+                Behavior on spacing {
                     NumberAnimation {
                         duration: 180
                         easing.type: Easing.OutCubic

@@ -107,6 +107,33 @@ Singleton {
     property int timerSecondsLeft: 300
     property bool timerRunning: false
     property bool timerRinging: false
+    property string _preRingActiveMode: ""
+
+    onTimerRingingChanged: {
+        if (timerRinging) {
+            if (_preRingActiveMode === "")
+                _preRingActiveMode = activeMode;
+            activeMode = "timer";
+        }
+    }
+
+    onIsAnyRingingChanged: {
+        if (!isAnyRinging && _preRingActiveMode !== "") {
+            activeMode = _preRingActiveMode;
+            _preRingActiveMode = "";
+        }
+    }
+
+    Connections {
+        target: AlarmService
+        function onIsRingingChanged() {
+            if (AlarmService.isRinging) {
+                if (root._preRingActiveMode === "")
+                    root._preRingActiveMode = root.activeMode;
+                root.activeMode = "alarm";
+            }
+        }
+    }
 
     function startTimer() {
         if (timerSecondsLeft <= 0)
@@ -233,6 +260,7 @@ Singleton {
         }
     }
 
+    readonly property bool isAnyRinging: timerRinging || AlarmService.isRinging
     readonly property bool isAnyActive: pomodoroRunning || timerRunning || timerRinging || stopwatchRunning || (pomodoroSecondsLeft < (workMinutes * 60) && pomodoroSecondsLeft > 0) || (timerSecondsLeft < timerTotalSeconds && timerSecondsLeft > 0) || stopwatchSeconds > 0 || AlarmService.isRinging
  readonly property string activeIcon: {
         if (activeMode === "pomodoro") {
@@ -280,11 +308,25 @@ Singleton {
         return 0;
     }
 
+    function dismissRinging() {
+        if (AlarmService.isRinging)
+            AlarmService.dismissAlarm();
+        if (timerRinging) {
+            stopAlarmLoop();
+            timerRinging = false;
+            timerRunning = false;
+            timerSecondsLeft = timerTotalSeconds;
+        }
+    }
+
     function toggleActive() {
+        if (isAnyRinging) {
+            dismissRinging();
+            return;
+        }
         if (activeMode === "pomodoro") togglePomodoro();
         else if (activeMode === "timer") toggleTimer();
         else if (activeMode === "stopwatch") toggleStopwatch();
-        else if (AlarmService.isRinging) AlarmService.dismissAlarm();
     }
 }
 
