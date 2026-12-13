@@ -72,7 +72,10 @@ Item {
         root.selectedName = name;
     }
 
-    function applyMonitor(name, mode, position, scale, transform, vrr) {
+    function applyMonitor(name, mode, position, scale, transform, vrr, mirror) {
+        var mirrorStr = (mirror && String(mirror).trim() !== "" && String(mirror).toLowerCase() !== "none" && String(mirror).trim() !== String(name))
+            ? String(mirror).trim()
+            : "";
         var cmd = [
             "python3",
             root.scriptPath,
@@ -82,7 +85,8 @@ Item {
             String(position || "auto"),
             String((scale !== undefined && scale !== null) ? scale : 1.0),
             String(transform || 0),
-            vrr ? "true" : "false"
+            vrr ? "true" : "false",
+            mirrorStr
         ];
 
         if (typeof Quickshell.execDetached === "function") {
@@ -95,6 +99,7 @@ Item {
                     root.monitors[i].scale = scale;
                     root.monitors[i].transform = transform;
                     root.monitors[i].vrr = vrr;
+                    root.monitors[i].mirrorOf = mirrorStr ? mirrorStr : "none";
                     if (mode && mode !== "preferred") {
                         var parts = mode.split("@");
                         if (parts.length > 0) {
@@ -154,6 +159,10 @@ Item {
                         if (updateItem.scale !== undefined) root.monitors[i].scale = updateItem.scale;
                         if (updateItem.transform !== undefined) root.monitors[i].transform = updateItem.transform;
                         if (updateItem.vrr !== undefined) root.monitors[i].vrr = updateItem.vrr;
+                        if (updateItem.mirror !== undefined) {
+                            var mVal = String(updateItem.mirror || "").trim();
+                            root.monitors[i].mirrorOf = (mVal && mVal.toLowerCase() !== "none" && mVal !== updateItem.name) ? mVal : "none";
+                        }
                         if (updateItem.mode && updateItem.mode !== "preferred") {
                             var mparts = updateItem.mode.split("@");
                             if (mparts.length > 0) {

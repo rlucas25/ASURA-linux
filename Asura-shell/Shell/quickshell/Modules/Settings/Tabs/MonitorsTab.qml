@@ -20,6 +20,28 @@ ColumnLayout {
     property int stagedTransform: 0
     property string stagedPosition: "auto"
     property bool stagedVrr: false
+    property string stagedMirror: ""
+    readonly property bool isAnyMirrored: {
+        var mons = MonitorService.monitors;
+        if (!mons || mons.length < 2) return false;
+        for (var i = 0; i < mons.length; i++) {
+            var m = mons[i].mirrorOf;
+            if (m && m !== "none" && m !== "") return true;
+        }
+        return false;
+    }
+    readonly property var mirrorSourceOptions: {
+        var opts = [{ "label": qsTr("Extended (Off)"), "val": "" }];
+        var mons = MonitorService.monitors;
+        if (!mons || !tabRoot.activeMon) return opts;
+        for (var i = 0; i < mons.length; i++) {
+            var m = mons[i];
+            if (m.name && m.name !== tabRoot.activeMon.name) {
+                opts.push({ "label": qsTr("Mirror %1").arg(m.name), "val": m.name });
+            }
+        }
+        return opts;
+    }
     property string lastAppliedNotification: ""
     property bool confirmationActive: false
     property int revertCountdown: 15
@@ -214,13 +236,15 @@ ColumnLayout {
             var m = mons[i];
             var mMode = (m.width && m.height) ? (m.width + "x" + m.height + "@" + tabRoot.formatRateValue(m.refreshRate)) : "preferred";
             var mPos = (m.x !== undefined && m.y !== undefined) ? (m.x + "x" + m.y) : "auto";
+            var mMirror = (m.mirrorOf && m.mirrorOf !== "none") ? m.mirrorOf : "";
             snap.push({
                 "name": m.name,
                 "mode": mMode,
                 "position": mPos,
                 "scale": (m.scale !== undefined && m.scale !== null) ? m.scale : 1.0,
                 "transform": m.transform || 0,
-                "vrr": m.vrr || false
+                "vrr": m.vrr || false,
+                "mirror": mMirror
             });
         }
         return snap;
@@ -263,6 +287,7 @@ ColumnLayout {
                 tabRoot.stagedScale = snap[i].scale;
                 tabRoot.stagedTransform = snap[i].transform;
                 tabRoot.stagedVrr = snap[i].vrr;
+                tabRoot.stagedMirror = snap[i].mirror || "";
                 break;
             }
         }
@@ -304,6 +329,7 @@ ColumnLayout {
         stagedTransform = activeMon.transform || 0;
         stagedPosition = (activeMon.x !== undefined && activeMon.y !== undefined) ? (activeMon.x + "x" + activeMon.y) : "auto";
         stagedVrr = activeMon.vrr || false;
+        stagedMirror = (activeMon.mirrorOf && activeMon.mirrorOf !== "none") ? activeMon.mirrorOf : "";
     }
 
     function layoutCanvasTiles() {
@@ -547,19 +573,95 @@ ColumnLayout {
     }
 
     // Apply specific property immediately to Hyprland with zero latency
-    function applyPropertyChange(newMode, newPos, newScale, newTransform, newVrr) {
+    function applyPropertyChange(newMode, newPos, newScale, newTransform, newVrr, newMirror) {
         if (!activeMon)
             return ;
 
+        var effectiveMirror = (newMirror !== undefined && newMirror !== null) ? String(newMirror) : tabRoot.stagedMirror;
         startConfirmationCountdown();
         stagedMode = newMode;
         stagedPosition = newPos;
         stagedScale = newScale;
         stagedTransform = newTransform;
         stagedVrr = newVrr;
-        MonitorService.applyMonitor(activeMon.name, newMode, newPos, newScale, newTransform, newVrr);
+        stagedMirror = effectiveMirror;
+        MonitorService.applyMonitor(activeMon.name, newMode, newPos, newScale, newTransform, newVrr, effectiveMirror);
         lastAppliedNotification = qsTr("Applied %1 (%2) - Confirm in %3s").arg(activeMon.name).arg(newMode).arg(revertCountdown);
         notifTimer.restart();
+    }
+
+    function applyMirrorAll(sourceName) {
+        var mons = MonitorService.monitors;
+        if (!mons || mons.length < 2)
+            return ;
+
+        var src = sourceName || (activeMon ? activeMon.name : mons[0].name);
+        startConfirmationCountdown();
+        var payload = [];
+        for (var i = 0; i < mons.length; i++) {
+            var m = mons[i];
+            var mMode = (m.width && m.height) ? (m.width + "x" + m.height + "@" + tabRoot.formatRateValue(m.refreshRate)) : "preferred";
+            var isSource = (m.name === src);
+            payload.push({
+                "name": m.name,
+                "mode": mMode,
+                "position": isSource ? "0x0" : "auto",
+                "scale": m.scale || 1,
+                "transform": m.transform || 0,
+                "vrr": m.vrr || false,
+                "mirror": isSource ? "" : src
+            });
+        }
+        stagedMirror = (activeMon && activeMon.name === src) ? "" : src;
+        MonitorService.applyAll(payload);
+        lastAppliedNotification = qsTr("Mirroring all displays to %1 - Confirm in %2s").arg(src).arg(revertCountdown);
+        notifTimer.restart();
+    }
+
+    function applySingleMirror(targetSource) {
+        if (!activeMon)
+            return ;
+
+        var cleanTarget = (targetSource && targetSource !== "none" && targetSource !== activeMon.name) ? String(targetSource) : "";
+        var mons = MonitorService.monitors;
+        var targetWasMirroringUs = false;
+        if (cleanTarget && mons) {
+            for (var i = 0; i < mons.length; i++) {
+                if (mons[i].name === cleanTarget && mons[i].mirrorOf === activeMon.name) {
+                    targetWasMirroringUs = true;
+                    break;
+                }
+            }
+        }
+
+        if (targetWasMirroringUs && mons) {
+            startConfirmationCountdown();
+            var payload = [];
+            for (var j = 0; j < mons.length; j++) {
+                var m = mons[j];
+                var mMode = (m.width && m.height) ? (m.width + "x" + m.height + "@" + tabRoot.formatRateValue(m.refreshRate)) : "preferred";
+                var mMirror = (m.mirrorOf && m.mirrorOf !== "none") ? m.mirrorOf : "";
+                if (m.name === cleanTarget) mMirror = "";
+                else if (m.name === activeMon.name) mMirror = cleanTarget;
+                payload.push({
+                    "name": m.name,
+                    "mode": mMode,
+                    "position": (m.name === cleanTarget) ? "0x0" : "auto",
+                    "scale": m.scale || 1,
+                    "transform": m.transform || 0,
+                    "vrr": m.vrr || false,
+                    "mirror": mMirror
+                });
+            }
+            stagedMirror = cleanTarget;
+            MonitorService.applyAll(payload);
+            lastAppliedNotification = qsTr("%1 now mirrors %2 - Confirm in %3s").arg(activeMon.name).arg(cleanTarget).arg(revertCountdown);
+            notifTimer.restart();
+            return ;
+        }
+
+        var nextPos = (!cleanTarget && tabRoot.stagedMirror !== "") ? "auto" : tabRoot.stagedPosition;
+        applyPropertyChange(tabRoot.stagedMode, nextPos, tabRoot.stagedScale, tabRoot.stagedTransform, tabRoot.stagedVrr, cleanTarget);
     }
 
     function arrangePresets(mode) {
@@ -584,7 +686,8 @@ ColumnLayout {
                 "position": (mode === "vertical" ? ("0x" + curY) : (curX + "x0")),
                 "scale": m.scale || 1,
                 "transform": m.transform || 0,
-                "vrr": m.vrr || false
+                "vrr": m.vrr || false,
+                "mirror": ""
             });
             if (mode === "vertical")
                 curY += lh;
@@ -768,14 +871,16 @@ ColumnLayout {
                 "position": logXA + "x" + logYA,
                 "scale": tA.monData.scale || 1,
                 "transform": tA.monData.transform || 0,
-                "vrr": tA.monData.vrr || false
+                "vrr": tA.monData.vrr || false,
+                "mirror": ""
             }, {
                 "name": tB.monData.name,
                 "mode": modeB,
                 "position": logXB + "x" + logYB,
                 "scale": tB.monData.scale || 1,
                 "transform": tB.monData.transform || 0,
-                "vrr": tB.monData.vrr || false
+                "vrr": tB.monData.vrr || false,
+                "mirror": ""
             }];
             MonitorService.applyAll(payload);
             lastAppliedNotification = qsTr("Display arrangement updated");
@@ -803,7 +908,8 @@ ColumnLayout {
                 "position": Math.max(0, lX) + "x" + Math.max(0, lY),
                 "scale": tn.monData.scale || 1,
                 "transform": tn.monData.transform || 0,
-                "vrr": tn.monData.vrr || false
+                "vrr": tn.monData.vrr || false,
+                "mirror": ""
             });
         }
         MonitorService.applyAll(payloadN);
@@ -837,6 +943,7 @@ ColumnLayout {
                 stagedScale = activeMon.scale || 1;
                 stagedTransform = activeMon.transform || 0;
                 stagedVrr = activeMon.vrr || false;
+                stagedMirror = (activeMon.mirrorOf && activeMon.mirrorOf !== "none") ? activeMon.mirrorOf : "";
                 stagedPosition = (activeMon.x !== undefined && activeMon.y !== undefined) ? (activeMon.x + "x" + activeMon.y) : "auto";
                 if (activeMon.width && activeMon.height)
                     stagedMode = activeMon.width + "x" + activeMon.height + "@" + tabRoot.formatRateValue(activeMon.refreshRate);
@@ -1160,6 +1267,57 @@ ColumnLayout {
 
                 }
 
+                Rectangle {
+                    visible: tabRoot.monitorCount >= 2
+                    implicitWidth: mirrorBtnRow.implicitWidth + 14
+                    implicitHeight: 26
+                    radius: 13
+                    color: tabRoot.isAnyMirrored
+                        ? (mirrorPresetHover.hovered ? Qt.lighter(root.color1, 1.1) : root.color1)
+                        : (mirrorPresetHover.hovered ? Qt.alpha(root.color1, 0.18) : root.surfaceContainer)
+                    border.color: tabRoot.isAnyMirrored ? root.color1 : Qt.alpha(root.color1, 0.25)
+                    border.width: 1
+
+                    RowLayout {
+                        id: mirrorBtnRow
+
+                        anchors.centerIn: parent
+                        spacing: 4
+
+                        Text {
+                            text: "content_copy"
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 14
+                            color: tabRoot.isAnyMirrored ? root.foreground : root.color1
+                        }
+
+                        Text {
+                            text: tabRoot.isAnyMirrored ? qsTr("Mirrored") : qsTr("Mirror")
+                            font.family: "Google Sans"
+                            font.pixelSize: 10
+                            font.bold: true
+                            color: tabRoot.isAnyMirrored ? root.foreground : root.textBright
+                        }
+
+                    }
+
+                    HoverHandler {
+                        id: mirrorPresetHover
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (tabRoot.isAnyMirrored)
+                                tabRoot.arrangePresets("horizontal");
+                            else
+                                tabRoot.applyMirrorAll();
+                        }
+                    }
+
+                }
+
             }
 
             Rectangle {
@@ -1437,6 +1595,25 @@ ColumnLayout {
 
                                 }
 
+                                Rectangle {
+                                    visible: !!(draggableTile.modelData.mirrorOf && draggableTile.modelData.mirrorOf !== "none")
+                                    implicitHeight: tabRoot.monitorCount <= 1 ? 20 : 16
+                                    implicitWidth: mirrorTileTxt.implicitWidth + (tabRoot.monitorCount <= 1 ? 12 : 8)
+                                    radius: height / 2
+                                    color: Qt.alpha(root.color1, 0.25)
+
+                                    Text {
+                                        id: mirrorTileTxt
+                                        anchors.centerIn: parent
+                                        text: qsTr("Mirrors %1").arg(draggableTile.modelData.mirrorOf || "")
+                                        font.family: "Google Sans"
+                                        font.pixelSize: tabRoot.monitorCount <= 1 ? 10 : 8
+                                        color: root.color1
+                                        font.bold: true
+                                    }
+
+                                }
+
                             }
 
                         }
@@ -1661,6 +1838,65 @@ ColumnLayout {
                     }
                 }
 
+            }
+
+        }
+
+    }
+
+    Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: mirrorCardCol.implicitHeight + 28
+        radius: 14
+        color: root.surface
+        visible: tabRoot.activeMon !== null && tabRoot.monitorCount >= 2
+
+        ColumnLayout {
+            id: mirrorCardCol
+
+            anchors.fill: parent
+            anchors.margins: 14
+            spacing: 8
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Text {
+                    text: "content_copy"
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 16
+                    color: root.color1
+                }
+
+                Text {
+                    text: qsTr("Screen Mirroring")
+                    font.family: "Google Sans"
+                    font.pixelSize: 13
+                    font.bold: true
+                    color: root.textBright
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Text {
+                    text: tabRoot.stagedMirror !== ""
+                        ? qsTr("Mirroring %1 (cursor confined)").arg(tabRoot.stagedMirror)
+                        : qsTr("Independent extended workspace")
+                    font.family: "Google Sans"
+                    font.pixelSize: 10
+                    color: tabRoot.stagedMirror !== "" ? root.color1 : root.textMuted
+                }
+
+            }
+
+            SettingPills {
+                model: tabRoot.mirrorSourceOptions
+                currentValue: tabRoot.stagedMirror
+                fillWidth: true
+                onSelected: (val) => {
+                    tabRoot.applySingleMirror(val);
+                }
             }
 
         }
