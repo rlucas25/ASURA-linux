@@ -18,7 +18,7 @@ Singleton {
     readonly property bool effectiveBarMeltEnabled: (adapter.barMeltEnabled !== undefined) ? adapter.barMeltEnabled : true
     readonly property int effectiveBarMeltRadius: (adapter.barMeltRadius !== undefined && adapter.barMeltRadius > 0) ? adapter.barMeltRadius : 16
     readonly property string effectiveBarMeltStyle: (adapter.barMeltStyle !== undefined) ? adapter.barMeltStyle : "organic"
-    readonly property int effectiveGeneralRadius: (adapter.generalRadius !== undefined && adapter.generalRadius >= 0) ? adapter.generalRadius : 36
+    readonly property int effectiveGeneralRadius: (adapter.generalRadius !== undefined && adapter.generalRadius >= 0) ? adapter.generalRadius : 20
     readonly property real effectiveGeneralRadiusRatio: Math.max(0, Math.min(1, effectiveGeneralRadius / 36.0))
     readonly property int effectiveMenuRadius: Math.round(effectiveGeneralRadius * 0.75)
     readonly property int effectiveCardRadius: Math.round(effectiveGeneralRadius * 0.7)
@@ -204,7 +204,7 @@ Singleton {
             property bool barMeltEnabled: true
             property int barMeltRadius: 16
             property string barMeltStyle: "organic"
-            property int generalRadius: 36
+            property int generalRadius: 20
             property bool barFollowsGeneralRadius: true
             property int barCapsuleRadius: 24
             property bool barWidgetCapsuleFollowsBarRadius: true
@@ -261,6 +261,11 @@ Singleton {
             property bool ecoMode: false
             property bool nightLightEnabled: false
             property int nightLightTemp: 3500
+            property bool nightLightScheduleEnabled: false
+            property int nightLightStartHour: 19
+            property int nightLightStartMinute: 0
+            property int nightLightEndHour: 6
+            property int nightLightEndMinute: 0
             property bool autoPowerSaverEnabled: false
             property int autoPowerSaverThreshold: 20
             property bool autoUpdate: true
