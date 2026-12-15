@@ -11,14 +11,14 @@ import qs.Animations
 Item {
     id: root
 
-    implicitWidth: 360
-    implicitHeight: 480
+    implicitWidth: 376
+    implicitHeight: 492
 
     MenuEntrance {
         id: clipEntrance
         active: root.visible
-        duration: 320
-        startOffsetY: 14
+        duration: 280
+        startOffsetY: 12
     }
 
     property color primary: Colors.cfg.primary
@@ -119,377 +119,503 @@ Item {
         event.accepted = true;
     }
 
-    ColumnLayout {
+    Rectangle {
+        id: surfaceBg
         anchors.fill: parent
-        anchors.margins: 16
-        spacing: 12
-        opacity: clipEntrance.opacity
-        transform: Translate {
-            y: clipEntrance.offsetY
-        }
+        radius: Config.m3ContainerRadius
+        color: Qt.alpha(Colors.m3SurfaceContainerLow, Math.max(0.95, Config.effectiveGeneralOpacity))
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-
-            Text {
-                text: "Clipboard"
-                font.pixelSize: 18
-                font.bold: true
-                color: root.textColor
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 18
+            spacing: 12
+            opacity: clipEntrance.opacity
+            transform: Translate {
+                y: clipEntrance.offsetY
             }
-
-            Rectangle {
-                implicitHeight: 20
-                implicitWidth: countText.implicitWidth + 12
-                radius: 100
-                color: Qt.alpha(root.color1, 0.2)
-
-                Text {
-                    id: countText
-                    anchors.centerIn: parent
-                    text: root.filteredItems.length
-                    font.pixelSize: 9
-                    font.bold: true
-                    color: root.color1
-                }
-            }
-
-            Item { Layout.fillWidth: true }
-
-            Rectangle {
-                implicitWidth: clearRow.implicitWidth + 14
-                implicitHeight: 30
-                radius: 10
-                color: clearMouse.hovered ? Qt.alpha(root.error, 0.2) : Qt.alpha(root.textColor, 0.05)
-                border.color: clearMouse.hovered ? Qt.alpha(root.error, 0.4) : Qt.alpha(root.textColor, 0.1)
-                border.width: 1
-                visible: root.allItems.length > 0
-
-                RowLayout {
-                    id: clearRow
-                    anchors.centerIn: parent
-                    spacing: 4
-
-                    Text {
-                        text: "Clear"
-                        font.pixelSize: 10
-                        font.bold: true
-                        color: clearMouse.hovered ? root.error : root.textMuted
-                    }
-                }
-
-                MouseArea {
-                    id: clearMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        ClipboardService.clearAll();
-                    }
-                }
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 32
-            radius: 30
-            color: root.surfaceContainer
-            border.color: searchInput.activeFocus ? root.color1 : Qt.alpha(root.textColor, 0.1)
-            border.width: 1
 
             RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 10
+                Layout.fillWidth: true
                 spacing: 8
 
                 Text {
-                    text: "󰍉"
-                    font.pixelSize: 13
-                    font.family: "GeistMono Nerd Font Propo"
-                    color: searchInput.activeFocus ? root.color1 : root.textMuted
+                    text: qsTr("Clipboard")
+                    font.family: "Google Sans"
+                    font.pixelSize: 18
+                    font.bold: true
+                    color: Colors.cfg.textBright
                 }
 
-                TextInput {
-                    id: searchInput
-                    Layout.fillWidth: true
-                    font.pixelSize: 11
-                    color: root.textColor
-                    clip: true
-                    selectByMouse: true
-                    activeFocusOnTab: true
-                    text: root.searchQuery
-                    onTextChanged: {
-                        root.searchQuery = text;
-                        root.selectedIndex = 0;
-                    }
+                Rectangle {
+                    implicitHeight: 22
+                    implicitWidth: countText.implicitWidth + 14
+                    radius: Config.m3PillRadius(height)
+                    color: Colors.m3SecondaryContainer
 
                     Text {
-                        anchors.fill: parent
-                        text: "Search"
+                        id: countText
+                        anchors.centerIn: parent
+                        text: root.filteredItems.length.toString()
+                        font.family: "Google Sans"
                         font.pixelSize: 11
-                        color: Qt.alpha(root.textMuted, 0.6)
-                        visible: !searchInput.text && !searchInput.activeFocus
+                        font.bold: true
+                        color: Colors.m3OnSecondaryContainer
                     }
+                }
 
-                    Keys.onDownPressed: event => {
-                        if (root.filteredItems.length > 0) {
-                            root.selectedIndex = (root.selectedIndex + 1) % root.filteredItems.length;
-                            clipList.positionViewAtIndex(root.selectedIndex, ListView.Contain);
+                Item { Layout.fillWidth: true }
+
+                Rectangle {
+                    id: clearBtn
+                    implicitWidth: clearRow.implicitWidth + 20
+                    implicitHeight: 30
+                    radius: Config.m3PillRadius(height)
+                    color: clearMouse.containsMouse
+                        ? Qt.alpha(root.error, 0.22)
+                        : Colors.m3SurfaceContainerHigh
+                    visible: root.allItems.length > 0
+
+                    Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
+
+                    RowLayout {
+                        id: clearRow
+                        anchors.centerIn: parent
+                        spacing: 5
+
+                        Text {
+                            text: "delete_sweep"
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 15
+                            color: clearMouse.containsMouse ? root.error : Colors.cfg.textBright
                         }
-                        event.accepted = true;
-                    }
 
-                    Keys.onUpPressed: event => {
-                        if (root.filteredItems.length > 0) {
-                            root.selectedIndex = (root.selectedIndex - 1 + root.filteredItems.length) % root.filteredItems.length;
-                            clipList.positionViewAtIndex(root.selectedIndex, ListView.Contain);
+                        Text {
+                            text: qsTr("Clear")
+                            font.family: "Google Sans"
+                            font.pixelSize: 11
+                            font.bold: true
+                            color: clearMouse.containsMouse ? root.error : Colors.cfg.textBright
                         }
-                        event.accepted = true;
-                    }
-
-                    Keys.onReturnPressed: event => {
-                        root.selectAndPaste(root.selectedIndex);
-                        event.accepted = true;
-                    }
-
-                    Keys.onEnterPressed: event => {
-                        root.selectAndPaste(root.selectedIndex);
-                        event.accepted = true;
-                    }
-
-                    Keys.onEscapePressed: event => {
-                        root.hideMenu();
-                        event.accepted = true;
-                    }
-                }
-
-                Text {
-                    text: "󰅖"
-                    font.pixelSize: 12
-                    font.family: "GeistMono Nerd Font Propo"
-                    color: root.textMuted
-                    visible: root.searchQuery.length > 0
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            searchInput.text = "";
-                            root.searchQuery = "";
-                        }
-                    }
-                }
-            }
-        }
-
-        Item {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-
-            ColumnLayout {
-                anchors.centerIn: parent
-                spacing: 8
-                visible: root.filteredItems.length === 0
-
-                Text {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: root.allItems.length === 0 ? "󰅍" : "󰍉"
-                    font.pixelSize: 32
-                    font.family: "GeistMono Nerd Font Propo"
-                    color: Qt.alpha(root.textMuted, 0.4)
-                }
-
-                Text {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: root.allItems.length === 0 ? "Clipboard is empty" : "No matching items found"
-                    font.pixelSize: 12
-                    font.bold: true
-                    color: root.textMuted
-                }
-
-                Text {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: root.allItems.length === 0 ? "Copy text or images to see them here" : "Try searching with different keywords"
-                    font.pixelSize: 10
-                    color: Qt.alpha(root.textMuted, 0.7)
-                }
-            }
-
-            ListView {
-                id: clipList
-                anchors.fill: parent
-                visible: root.filteredItems.length > 0
-                clip: true
-                spacing: 6
-                model: root.filteredItems
-                boundsBehavior: Flickable.StopAtBounds
-
-                delegate: Rectangle {
-                    id: delegateItem
-                    required property var modelData
-                    required property int index
-
-                    readonly property bool isSelected: root.selectedIndex === index
-                    readonly property bool isImage: modelData.type === "image"
-
-                    width: clipList.width
-                    implicitHeight: isImage ? 126 : Math.min(80, Math.max(54, textPreviewCol.implicitHeight + 16))
-                    radius: 10
-                    color: isSelected ? Qt.alpha(root.color1, 0.15) : (itemMouse.hovered ? root.surfaceContainer : Qt.alpha(root.surfaceContainer, 0.6))
-
-                    Behavior on color {
-                        ColorAnimation { duration: 150 }
                     }
 
                     MouseArea {
-                        id: itemMouse
+                        id: clearMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            root.selectedIndex = delegateItem.index;
-                            root.selectAndPaste(delegateItem.index);
+                            ClipboardService.clearAll();
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 38
+                radius: Config.m3PillRadius(height)
+                color: searchInput.activeFocus
+                    ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.06)
+                    : Colors.m3SurfaceContainerHigh
+
+                Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 12
+                    spacing: 8
+
+                    Text {
+                        text: "search"
+                        font.family: "Material Symbols Rounded"
+                        font.pixelSize: 17
+                        color: searchInput.activeFocus ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
+                    }
+
+                    TextInput {
+                        id: searchInput
+                        Layout.fillWidth: true
+                        font.family: "Google Sans"
+                        font.pixelSize: 12
+                        color: Colors.cfg.textBright
+                        selectionColor: Colors.m3SecondaryContainer
+                        selectedTextColor: Colors.m3OnSecondaryContainer
+                        clip: true
+                        selectByMouse: true
+                        activeFocusOnTab: true
+                        text: root.searchQuery
+                        onTextChanged: {
+                            root.searchQuery = text;
+                            root.selectedIndex = 0;
+                        }
+
+                        Text {
+                            anchors.fill: parent
+                            verticalAlignment: Text.AlignVCenter
+                            text: qsTr("Search clipboard...")
+                            font.family: "Google Sans"
+                            font.pixelSize: 12
+                            color: Qt.alpha(Colors.cfg.textSecondary, 0.72)
+                            visible: !searchInput.text
+                        }
+
+                        Keys.onDownPressed: event => {
+                            if (root.filteredItems.length > 0) {
+                                root.selectedIndex = (root.selectedIndex + 1) % root.filteredItems.length;
+                                clipList.positionViewAtIndex(root.selectedIndex, ListView.Contain);
+                            }
+                            event.accepted = true;
+                        }
+
+                        Keys.onUpPressed: event => {
+                            if (root.filteredItems.length > 0) {
+                                root.selectedIndex = (root.selectedIndex - 1 + root.filteredItems.length) % root.filteredItems.length;
+                                clipList.positionViewAtIndex(root.selectedIndex, ListView.Contain);
+                            }
+                            event.accepted = true;
+                        }
+
+                        Keys.onReturnPressed: event => {
+                            root.selectAndPaste(root.selectedIndex);
+                            event.accepted = true;
+                        }
+
+                        Keys.onEnterPressed: event => {
+                            root.selectAndPaste(root.selectedIndex);
+                            event.accepted = true;
+                        }
+
+                        Keys.onEscapePressed: event => {
+                            root.hideMenu();
+                            event.accepted = true;
                         }
                     }
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 10
+                    Rectangle {
+                        visible: root.searchQuery.length > 0
+                        implicitWidth: 22
+                        implicitHeight: 22
+                        radius: Config.m3PillRadius(width)
+                        color: clearSearchMa.containsMouse ? Colors.m3SecondaryContainer : "transparent"
 
-                        Rectangle {
-                            Layout.preferredWidth: 3
-                            Layout.preferredHeight: 30
-                            radius: 7
-                            color: delegateItem.isImage ? root.secondary : root.color1
+                        Text {
+                            anchors.centerIn: parent
+                            text: "close"
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 14
+                            color: clearSearchMa.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                         }
 
-                        Rectangle {
-                            visible: delegateItem.isImage
-                            Layout.preferredWidth: 100
-                            Layout.preferredHeight: 100
-                            radius: 10
-                            color: Qt.alpha(root.textColor, 0)
-                            clip: true
-
-                            Image {
-                                id: image
-                                anchors.fill: parent
-                                anchors.centerIn: parent
-                                source: delegateItem.isImage && delegateItem.modelData.content ? "file://" + delegateItem.modelData.content : ""
-                                fillMode: Image.PreserveAspectFit
-                                asynchronous: true
-                                smooth: true
+                        MouseArea {
+                            id: clearSearchMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                searchInput.text = "";
+                                root.searchQuery = "";
                             }
                         }
+                    }
+                }
+            }
 
-                        ColumnLayout {
-                            id: textPreviewCol
-                            Layout.fillWidth: true
-                            spacing: 3
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
 
-                            Text {
-                                visible: !delegateItem.isImage
-                                Layout.fillWidth: true
-                                textFormat: Text.PlainText
-                                text:  (delegateItem.modelData.preview || "")
-                                font.pixelSize: 11
-                                font.bold: delegateItem.isImage
-                                font.family: delegateItem.isImage ? "Inter" : "GeistMono Nerd Font Propo"
-                                color: root.textColor
-                                wrapMode: Text.WrapAnywhere
-                                maximumLineCount: 2
-                                elide: Text.ElideRight
-                            }
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    spacing: 8
+                    visible: root.filteredItems.length === 0
 
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 8
+                    Rectangle {
+                        Layout.alignment: Qt.AlignHCenter
+                        implicitWidth: 52
+                        implicitHeight: 52
+                        radius: Config.m3PillRadius(width)
+                        color: Colors.m3SurfaceContainer
 
-                                Text {
-                                    text: delegateItem.modelData.size || ""
-                                    font.pixelSize: 9
-                                    font.bold: true
-                                    color: root.textMuted
-                                }
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.allItems.length === 0 ? "content_paste_off" : "search_off"
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 24
+                            color: Colors.cfg.textSecondary
+                        }
+                    }
 
-                                Text {
-                                    text: "•"
-                                    font.pixelSize: 9
-                                    color: Qt.alpha(root.textMuted, 0.5)
-                                }
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: root.allItems.length === 0 ? qsTr("Clipboard is empty") : qsTr("No matching items found")
+                        font.family: "Google Sans"
+                        font.pixelSize: 13
+                        font.bold: true
+                        color: Colors.cfg.textBright
+                    }
 
-                                Text {
-                                    text: {
-                                        if (delegateItem.modelData && delegateItem.modelData.timestamp) {
-                                            var is24 = (Config.cfg && Config.cfg.clock24h !== undefined) ? Config.cfg.clock24h : false;
-                                            return Qt.formatTime(new Date(delegateItem.modelData.timestamp * 1000), is24 ? "HH:mm" : "hh:mm AP");
-                                        }
-                                        return (delegateItem.modelData && delegateItem.modelData.time) ? delegateItem.modelData.time : "";
-                                    }
-                                    font.pixelSize: 9
-                                    color: root.textMuted
-                                }
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: root.allItems.length === 0 ? qsTr("Copy text or images to see them here") : qsTr("Try searching with different keywords")
+                        font.family: "Google Sans"
+                        font.pixelSize: 11
+                        color: Colors.cfg.textSecondary
+                    }
+                }
 
-                                Item { Layout.fillWidth: true }
-                            }
+                ListView {
+                    id: clipList
+                    anchors.fill: parent
+                    visible: root.filteredItems.length > 0
+                    clip: true
+                    spacing: 8
+                    model: root.filteredItems
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                        width: 4
+                        contentItem: Rectangle {
+                            radius: 2
+                            color: Qt.alpha(Colors.cfg.textSecondary, 0.35)
+                        }
+                        background: Item {}
+                    }
+
+                    delegate: Rectangle {
+                        id: delegateItem
+                        required property var modelData
+                        required property int index
+
+                        readonly property bool isSelected: root.selectedIndex === index
+                        readonly property bool isImage: modelData.type === "image"
+                        readonly property bool isCardHovered: cardHover.hovered || copyBtnMouse.containsMouse || delBtnMouse.containsMouse
+
+                        width: clipList.width
+                        implicitHeight: isImage ? 94 : Math.min(86, Math.max(58, textPreviewCol.implicitHeight + 20))
+                        radius: Config.m3ItemRadius
+                        color: isSelected
+                            ? Colors.m3SecondaryContainer
+                            : (isCardHovered ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer)
+
+                        Behavior on color {
+                            ColorAnimation { duration: 140; easing.type: Easing.OutCubic }
+                        }
+
+                        HoverHandler {
+                            id: cardHover
                         }
 
                         RowLayout {
-                            spacing: 4
-                            z: 5
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 10
+                            anchors.topMargin: 10
+                            anchors.bottomMargin: 10
+                            spacing: 10
 
-                            Rectangle {
-                                implicitWidth: 30
-                                implicitHeight: 30
-                                radius: 10
-                                color: copyBtnMouse.hovered ? Qt.alpha(root.color1, 0.25) : Qt.alpha(root.textColor, 0.06)
-                                border.color: copyBtnMouse.hovered ? root.color1 : "transparent"
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "󰆏"
-                                    font.pixelSize: 12
-                                    font.family: "GeistMono Nerd Font Propo"
-                                    color: copyBtnMouse.hovered ? root.color1 : root.textMuted
-                                }
+                            Item {
+                                id: cardClickableArea
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
 
                                 MouseArea {
-                                    id: copyBtnMouse
+                                    id: itemMouse
                                     anchors.fill: parent
-                                    hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        ClipboardService.copyItem(delegateItem.modelData.id);
-                                        root.hideMenu();
+                                        root.selectedIndex = delegateItem.index;
+                                        root.selectAndPaste(delegateItem.index);
+                                    }
+                                }
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    spacing: 10
+
+                                    Rectangle {
+                                        Layout.preferredWidth: 3
+                                        Layout.preferredHeight: delegateItem.isImage ? 44 : 28
+                                        Layout.alignment: Qt.AlignVCenter
+                                        radius: 2
+                                        color: delegateItem.isSelected
+                                            ? Colors.m3OnSecondaryContainer
+                                            : (delegateItem.isImage ? Colors.cfg.secondary : Colors.cfg.primary)
+                                    }
+
+                                    Item {
+                                        id: imgThumbContainer
+                                        visible: delegateItem.isImage
+                                        Layout.preferredWidth: 108
+                                        Layout.preferredHeight: 72
+                                        Layout.alignment: Qt.AlignVCenter
+
+                                        Rectangle {
+                                            id: imgThumbBg
+                                            anchors.fill: parent
+                                            radius: Math.min(12, Config.m3ItemRadius)
+                                            color: Colors.m3SurfaceContainerHigh
+                                        }
+
+                                        Image {
+                                            id: image
+                                            anchors.fill: parent
+                                            source: delegateItem.isImage && delegateItem.modelData.content ? "file://" + delegateItem.modelData.content : ""
+                                            fillMode: Image.PreserveAspectCrop
+                                            asynchronous: true
+                                            smooth: true
+                                            layer.enabled: true
+                                            layer.effect: OpacityMask {
+                                                maskSource: Rectangle {
+                                                    width: imgThumbContainer.width
+                                                    height: imgThumbContainer.height
+                                                    radius: Math.min(12, Config.m3ItemRadius)
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        id: textPreviewCol
+                                        Layout.fillWidth: true
+                                        Layout.alignment: Qt.AlignVCenter
+                                        spacing: 4
+
+                                        Text {
+                                            visible: !delegateItem.isImage
+                                            Layout.fillWidth: true
+                                            textFormat: Text.PlainText
+                                            text: (delegateItem.modelData.preview || "")
+                                            font.family: "Google Sans"
+                                            font.pixelSize: 12
+                                            color: delegateItem.isSelected ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
+                                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                            maximumLineCount: 2
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Text {
+                                            visible: delegateItem.isImage
+                                            Layout.fillWidth: true
+                                            text: qsTr("Image")
+                                            font.family: "Google Sans"
+                                            font.pixelSize: 12
+                                            font.bold: true
+                                            color: delegateItem.isSelected ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
+                                            elide: Text.ElideRight
+                                        }
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 6
+
+                                            Text {
+                                                text: delegateItem.modelData.size || ""
+                                                font.family: "Google Sans"
+                                                font.pixelSize: 10
+                                                font.weight: Font.Medium
+                                                color: delegateItem.isSelected
+                                                    ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.78)
+                                                    : Colors.cfg.textSecondary
+                                                elide: Text.ElideRight
+                                            }
+
+                                            Text {
+                                                text: "•"
+                                                font.family: "Google Sans"
+                                                font.pixelSize: 10
+                                                color: delegateItem.isSelected
+                                                    ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.5)
+                                                    : Qt.alpha(Colors.cfg.textSecondary, 0.55)
+                                            }
+
+                                            Text {
+                                                text: {
+                                                    if (delegateItem.modelData && delegateItem.modelData.timestamp) {
+                                                        var is24 = (Config.cfg && Config.cfg.clock24h !== undefined) ? Config.cfg.clock24h : false;
+                                                        return Qt.formatTime(new Date(delegateItem.modelData.timestamp * 1000), is24 ? "HH:mm" : "hh:mm AP");
+                                                    }
+                                                    return (delegateItem.modelData && delegateItem.modelData.time) ? delegateItem.modelData.time : "";
+                                                }
+                                                font.family: "Google Sans"
+                                                font.pixelSize: 10
+                                                color: delegateItem.isSelected
+                                                    ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.78)
+                                                    : Colors.cfg.textSecondary
+                                            }
+
+                                            Item { Layout.fillWidth: true }
+                                        }
                                     }
                                 }
                             }
 
-                            Rectangle {
-                                implicitWidth: 30
-                                implicitHeight: 30
-                                radius: 10
-                                color: delBtnMouse.hovered ? Qt.alpha(root.error, 0.25) : Qt.alpha(root.textColor, 0.06)
-                                border.color: delBtnMouse.hovered ? root.error : "transparent"
+                            RowLayout {
+                                spacing: 4
+                                Layout.alignment: Qt.AlignVCenter
+                                visible: delegateItem.isCardHovered
 
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "󰆴"
-                                    font.pixelSize: 12
-                                    font.family: "GeistMono Nerd Font Propo"
-                                    color: delBtnMouse.hovered ? root.error : root.textMuted
+                                Rectangle {
+                                    implicitWidth: 28
+                                    implicitHeight: 28
+                                    radius: Config.m3PillRadius(width)
+                                    color: copyBtnMouse.containsMouse
+                                        ? Colors.m3SecondaryContainer
+                                        : (delegateItem.isSelected ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.14) : Colors.m3SurfaceContainer)
+
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "content_copy"
+                                        font.family: "Material Symbols Rounded"
+                                        font.pixelSize: 15
+                                        color: copyBtnMouse.containsMouse
+                                            ? Colors.m3OnSecondaryContainer
+                                            : (delegateItem.isSelected ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright)
+                                    }
+
+                                    MouseArea {
+                                        id: copyBtnMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            ClipboardService.copyItem(delegateItem.modelData.id);
+                                            root.hideMenu();
+                                        }
+                                    }
                                 }
 
-                                MouseArea {
-                                    id: delBtnMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        ClipboardService.deleteItem(delegateItem.modelData.id);
+                                Rectangle {
+                                    implicitWidth: 28
+                                    implicitHeight: 28
+                                    radius: Config.m3PillRadius(width)
+                                    color: delBtnMouse.containsMouse
+                                        ? Qt.alpha(root.error, 0.24)
+                                        : (delegateItem.isSelected ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.14) : Colors.m3SurfaceContainer)
+
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "delete"
+                                        font.family: "Material Symbols Rounded"
+                                        font.pixelSize: 15
+                                        color: delBtnMouse.containsMouse
+                                            ? root.error
+                                            : (delegateItem.isSelected ? Colors.m3OnSecondaryContainer : Qt.alpha(root.error, 0.85))
+                                    }
+
+                                    MouseArea {
+                                        id: delBtnMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            ClipboardService.deleteItem(delegateItem.modelData.id);
+                                        }
                                     }
                                 }
                             }
@@ -497,18 +623,28 @@ Item {
                     }
                 }
             }
-        }
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
 
-            Text {
-                text: "󰌌 ↑ / ↓ navigate • Enter / Click to paste • Esc to close"
-                font.family: "GeistMono Nerd Font Propo"
-                font.pixelSize: 9
-                color: Qt.alpha(root.textMuted, 0.6)
-                Layout.alignment: Qt.AlignHCenter
+                Item { Layout.fillWidth: true }
+
+                Text {
+                    text: "keyboard"
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 13
+                    color: Qt.alpha(Colors.cfg.textSecondary, 0.65)
+                }
+
+                Text {
+                    text: qsTr("↑ / ↓ navigate • Enter / Click to paste • Esc to close")
+                    font.family: "Google Sans"
+                    font.pixelSize: 10
+                    color: Qt.alpha(Colors.cfg.textSecondary, 0.68)
+                }
+
+                Item { Layout.fillWidth: true }
             }
         }
     }

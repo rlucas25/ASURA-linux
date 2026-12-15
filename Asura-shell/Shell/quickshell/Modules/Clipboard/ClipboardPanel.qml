@@ -71,14 +71,10 @@ PanelWindow {
         }
     }
 
-    Rectangle {
+    Item {
         width: 500
         height: 600
         anchors.centerIn: parent
-        radius: Config.effectiveMenuRadius
-        color: Qt.alpha(Colors.cfg.background, Config.effectiveGeneralOpacity)
-        border.color: Qt.alpha(Colors.cfg.primary, 0.25)
-        border.width: 1
 
         MouseArea {
             anchors.fill: parent
