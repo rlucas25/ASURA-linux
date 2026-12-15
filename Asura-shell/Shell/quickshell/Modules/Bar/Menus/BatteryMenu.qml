@@ -14,8 +14,8 @@ Item {
 
     property color primary: Colors.cfg.primary
     property color secondary: Colors.cfg.secondary
-    property color background: Colors.cfg.background
-    property color surfaceContainer: Colors.cfg.surfaceContainer
+    property color background: Colors.m3Surface
+    property color surfaceContainer: Colors.m3SurfaceContainer
     property color on_primary: Colors.cfg.on_primary
     property color text: Colors.cfg.text
 
@@ -118,218 +118,241 @@ Item {
         Text {
             text: "Power Profile"
             font.family: "Google Sans"
-            font.pixelSize: 14
+            font.pixelSize: 13
             font.bold: true
-            color: root.textColor
+            color: Colors.cfg.textSecondary
         }
 
-        Rectangle {
+        ColumnLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 65
-            radius: 12
-            color: root.currentEnergyMode === "performance" ? Qt.alpha(root.color1, 0.2) : (perfItemH.hovered ? Qt.alpha(root.textColor, 0.08) : Qt.alpha(root.textColor, 0.03))
-            border.color: root.currentEnergyMode === "performance" ? root.color1 : Qt.alpha(root.textColor, 0.08)
-            border.width: root.currentEnergyMode === "performance" ? 2 : 1
+            spacing: 3
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: 10
-                spacing: 12
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 64
+                topLeftRadius: Config.m3ClampedCardRadius(height)
+                topRightRadius: Config.m3ClampedCardRadius(height)
+                bottomLeftRadius: Config.m3SegmentInnerRadius
+                bottomRightRadius: Config.m3SegmentInnerRadius
+                color: root.currentEnergyMode === "performance"
+                    ? Colors.m3SecondaryContainer
+                    : (perfItemH.hovered ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer)
 
-                Rectangle {
-                    Layout.preferredWidth: 45
-                    Layout.preferredHeight: 45
-                    Layout.alignment: Qt.AlignVCenter
-                    color: root.currentEnergyMode === "performance" ? root.color1 : Qt.alpha(root.textColor, 0.08)
-                    radius: root.currentEnergyMode === "performance" ? 30 : 12
+                Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
-                    Behavior on radius {
-                        NumberAnimation {
-                            duration: 200
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    spacing: 12
+
+                    Rectangle {
+                        Layout.preferredWidth: 40
+                        Layout.preferredHeight: 40
+                        Layout.alignment: Qt.AlignVCenter
+                        color: root.currentEnergyMode === "performance" ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.16) : Colors.m3SurfaceContainerHigh
+                        radius: 20
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "rocket_launch"
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 20
+                            color: root.currentEnergyMode === "performance" ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 1
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Performance Mode"
+                            font.pixelSize: 13
+                            font.family: "Google Sans"
+                            font.bold: true
+                            color: root.currentEnergyMode === "performance" ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Maximum performance of CPU/GPU"
+                            font.family: "Google Sans"
+                            font.pixelSize: 10
+                            color: root.currentEnergyMode === "performance" ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.78) : Colors.cfg.textSecondary
                         }
                     }
 
                     Text {
-                        anchors.centerIn: parent
-                        text: "rocket_launch"
+                        text: root.currentEnergyMode === "performance" ? "radio_button_checked" : "radio_button_unchecked"
                         font.family: "Material Symbols Rounded"
-                        font.pixelSize: 22
-                        color: root.currentEnergyMode === "performance" ? root.foreground : root.color1
+                        font.pixelSize: 20
+                        color: root.currentEnergyMode === "performance" ? Colors.cfg.primary : Colors.cfg.textSecondary
                     }
                 }
 
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: 1
+                HoverHandler {
+                    id: perfItemH
+                }
 
-                    Text {
-                        Layout.fillWidth: true
-                        text: "Performance Mode"
-                        font.pixelSize: 14
-                        font.family: "Google Sans"
-                        font.bold: true
-                        color: root.textColor
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: "Maximum performance of CPU/GPU"
-                        font.family: "Google Sans"
-                        font.pixelSize: 9
-                        color: Qt.alpha(root.textColor, 0.5)
-                    }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.setEnergyMode("performance")
                 }
             }
 
-            HoverHandler {
-                id: perfItemH
-            }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 64
+                radius: Config.m3SegmentInnerRadius
+                color: root.currentEnergyMode === "balanced"
+                    ? Colors.m3SecondaryContainer
+                    : (balItemH.hovered ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer)
 
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.setEnergyMode("performance")
-            }
-        }
+                Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 65
-            radius: 12
-            color: root.currentEnergyMode === "balanced" ? Qt.alpha(root.color1, 0.2) : (balItemH.hovered ? Qt.alpha(root.textColor, 0.08) : Qt.alpha(root.textColor, 0.03))
-            border.color: root.currentEnergyMode === "balanced" ? root.color1 : Qt.alpha(root.textColor, 0.08)
-            border.width: root.currentEnergyMode === "balanced" ? 2 : 1
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    spacing: 12
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: 10
-                spacing: 12
+                    Rectangle {
+                        Layout.preferredWidth: 40
+                        Layout.preferredHeight: 40
+                        Layout.alignment: Qt.AlignVCenter
+                        color: root.currentEnergyMode === "balanced" ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.16) : Colors.m3SurfaceContainerHigh
+                        radius: 20
 
-                Rectangle {
-                    Layout.preferredWidth: 45
-                    Layout.preferredHeight: 45
-                    Layout.alignment: Qt.AlignVCenter
-                    color: root.currentEnergyMode === "balanced" ? root.color1 : Qt.alpha(root.textColor, 0.08)
-                    radius: root.currentEnergyMode === "balanced" ? 30 : 12
+                        Text {
+                            anchors.centerIn: parent
+                            text: "balance"
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 20
+                            color: root.currentEnergyMode === "balanced" ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
+                        }
+                    }
 
-                    Behavior on radius {
-                        NumberAnimation {
-                            duration: 200
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 1
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Balanced Mode"
+                            font.pixelSize: 13
+                            font.family: "Google Sans"
+                            font.bold: true
+                            color: root.currentEnergyMode === "balanced" ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Dynamic and intelligent consumption"
+                            font.pixelSize: 10
+                            font.family: "Google Sans"
+                            color: root.currentEnergyMode === "balanced" ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.78) : Colors.cfg.textSecondary
                         }
                     }
 
                     Text {
-                        anchors.centerIn: parent
-                        text: "balance"
+                        text: root.currentEnergyMode === "balanced" ? "radio_button_checked" : "radio_button_unchecked"
                         font.family: "Material Symbols Rounded"
-                        font.pixelSize: 22
-                        color: root.currentEnergyMode === "balanced" ? root.foreground : root.color1
+                        font.pixelSize: 20
+                        color: root.currentEnergyMode === "balanced" ? Colors.cfg.primary : Colors.cfg.textSecondary
                     }
                 }
 
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: 1
+                HoverHandler {
+                    id: balItemH
+                }
 
-                    Text {
-                        Layout.fillWidth: true
-                        text: "Balanced Mode"
-                        font.pixelSize: 14
-                        font.family: "Google Sans"
-                        font.bold: true
-                        color: root.textColor
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: "Dynamic and intelligent consumption (Default)"
-                        font.pixelSize: 9
-                        font.family: "Google Sans"
-                        color: Qt.alpha(root.textColor, 0.5)
-                    }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.setEnergyMode("balanced")
                 }
             }
 
-            HoverHandler {
-                id: balItemH
-            }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 64
+                topLeftRadius: Config.m3SegmentInnerRadius
+                topRightRadius: Config.m3SegmentInnerRadius
+                bottomLeftRadius: Config.m3ClampedCardRadius(height)
+                bottomRightRadius: Config.m3ClampedCardRadius(height)
+                color: root.currentEnergyMode === "power-saver"
+                    ? Colors.m3SecondaryContainer
+                    : (savItemH.hovered ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer)
 
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.setEnergyMode("balanced")
-            }
-        }
+                Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 65
-            radius: 12
-            color: root.currentEnergyMode === "power-saver" ? Qt.alpha(Colors.cfg.secondary, 0.2) : (savItemH.hovered ? Qt.alpha(root.textColor, 0.08) : Qt.alpha(root.textColor, 0.03))
-            border.color: root.currentEnergyMode === "power-saver" ? Colors.cfg.secondary : Qt.alpha(root.textColor, 0.08)
-            border.width: root.currentEnergyMode === "power-saver" ? 2 : 1
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    spacing: 12
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: 10
-                spacing: 12
+                    Rectangle {
+                        Layout.preferredWidth: 40
+                        Layout.preferredHeight: 40
+                        Layout.alignment: Qt.AlignVCenter
+                        color: root.currentEnergyMode === "power-saver" ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.16) : Colors.m3SurfaceContainerHigh
+                        radius: 20
 
-                Rectangle {
-                    Layout.preferredWidth: 45
-                    Layout.preferredHeight: 45
-                    Layout.alignment: Qt.AlignVCenter
-                    color: root.currentEnergyMode === "power-saver" ? Colors.cfg.secondary : Qt.alpha(root.textColor, 0.08)
-                    radius: root.currentEnergyMode === "power-saver" ? 30 : 12
+                        Text {
+                            anchors.centerIn: parent
+                            text: "energy_savings_leaf"
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 20
+                            color: root.currentEnergyMode === "power-saver" ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
+                        }
+                    }
 
-                    Behavior on radius {
-                        NumberAnimation {
-                            duration: 200
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 1
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Power Saver Mode"
+                            font.pixelSize: 13
+                            font.family: "Google Sans"
+                            font.bold: true
+                            color: root.currentEnergyMode === "power-saver" ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Reduces consumption for maximum autonomy"
+                            font.pixelSize: 10
+                            font.family: "Google Sans"
+                            color: root.currentEnergyMode === "power-saver" ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.78) : Colors.cfg.textSecondary
                         }
                     }
 
                     Text {
-                        anchors.centerIn: parent
-                        text: "energy_savings_leaf"
+                        text: root.currentEnergyMode === "power-saver" ? "radio_button_checked" : "radio_button_unchecked"
                         font.family: "Material Symbols Rounded"
-                        font.pixelSize: 22
-                        color: root.currentEnergyMode === "power-saver" ? root.foreground : Colors.cfg.secondary
+                        font.pixelSize: 20
+                        color: root.currentEnergyMode === "power-saver" ? Colors.cfg.primary : Colors.cfg.textSecondary
                     }
                 }
 
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: 1
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: "Power Saver Mode"
-                        font.pixelSize: 14
-                        font.family: "Google Sans"
-                        font.bold: true
-                        color: root.textColor
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: "Reduces consumption for maximum autonomy"
-                        font.pixelSize: 9
-                        font.family: "Google Sans"
-                        color: Qt.alpha(root.textColor, 0.5)
-                    }
+                HoverHandler {
+                    id: savItemH
                 }
-            }
 
-            HoverHandler {
-                id: savItemH
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.setEnergyMode("power-saver")
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.setEnergyMode("power-saver")
+                }
             }
         }
 

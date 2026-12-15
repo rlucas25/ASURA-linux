@@ -11,8 +11,8 @@ import qs.Services
 Item {
     id: root
 
-    property color background: Colors.cfg.background
-    property color surfaceContainer: Colors.cfg.surfaceContainer
+    property color background: Colors.m3Surface
+    property color surfaceContainer: Colors.m3SurfaceContainer
     property color primary: Colors.cfg.primary
     property color on_primary: Colors.cfg.on_primary
     property color textColor: Colors.cfg.text

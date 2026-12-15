@@ -11,8 +11,8 @@ import qs.Animations
 Item {
     id: root
 
-    property color background: Colors.cfg.background
-    property color surfaceContainer: Colors.cfg.surfaceContainer
+    property color background: Colors.m3Surface
+    property color surfaceContainer: Colors.m3SurfaceContainer
     property color primary: Colors.cfg.primary
     property color on_primary: Colors.cfg.on_primary
     property color textColor: Colors.cfg.text
@@ -60,21 +60,13 @@ Item {
 
         Layout.fillWidth: true
         Layout.fillHeight: true
-        radius: 14
+        radius: Config.m3CardRadius
         clip: true
         scale: popScale
 
-        color: btnHover.hovered ? Qt.alpha(accentColor, 0.15) : Qt.alpha(root.textColor, 0.04)
-        border.color: btnHover.hovered ? Qt.alpha(accentColor, 0.4) : Qt.alpha(root.textColor, 0.08)
-        border.width: 1
+        color: btnHover.hovered ? Qt.alpha(accentColor, 0.16) : Colors.m3SurfaceContainer
 
         Behavior on color {
-            ColorAnimation {
-                duration: 150
-            }
-        }
-
-        Behavior on border.color {
             ColorAnimation {
                 duration: 150
             }

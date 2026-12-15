@@ -9,8 +9,8 @@ import qs.Services
 Item {
     id: root
 
-    property color background: Colors.cfg.background
-    property color surfaceContainer: Colors.cfg.surfaceContainer
+    property color background: Colors.m3Surface
+    property color surfaceContainer: Colors.m3SurfaceContainer
     property color primary: Colors.cfg.primary
     property color on_primary: Colors.cfg.on_primary
     property color textColor: Colors.cfg.text
@@ -290,9 +290,7 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 46
                                 radius: 8
-                                color: Qt.alpha(root.primary, 0.12)
-                                border.color: Qt.alpha(root.primary, 0.3)
-                                border.width: 1
+                                color: Colors.m3SecondaryContainer
 
                                 RowLayout {
                                     anchors.fill: parent

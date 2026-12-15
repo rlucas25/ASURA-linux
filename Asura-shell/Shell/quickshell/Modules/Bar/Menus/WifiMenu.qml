@@ -16,8 +16,8 @@ Item {
         startOffsetY: 14
     }
 
-    property color background: Colors.cfg.background
-    property color surfaceContainer: Colors.cfg.background
+    property color background: Colors.m3Surface
+    property color surfaceContainer: Colors.m3SurfaceContainer
     property color primary: Colors.cfg.primary
     property color on_primary: Colors.cfg.on_primary
     property color textColor: Colors.cfg.text
@@ -188,9 +188,7 @@ Item {
             Layout.preferredHeight: ethCardCol.implicitHeight + 16
             visible: WifiService.ethernetConnected
             radius: 14
-            color: Qt.alpha(root.primary, 0.12)
-            border.color: Qt.alpha(root.primary, 0.35)
-            border.width: 1
+            color: Colors.m3SecondaryContainer
 
             ColumnLayout {
                 id: ethCardCol
@@ -281,9 +279,7 @@ Item {
             Layout.preferredHeight: activeCardCol.implicitHeight + 16
             visible: WifiService.wifiEnabled && WifiService.connected
             radius: 14
-            color: Qt.alpha(root.surfaceContainer, 0.7)
-            border.color: Qt.alpha(root.primary, 0.3)
-            border.width: 1
+            color: Colors.m3SurfaceContainer
 
             ColumnLayout {
                 id: activeCardCol
@@ -545,8 +541,8 @@ Item {
                                 return Qt.alpha(root.surfaceContainer, 0.9);
                             return Qt.alpha(root.surfaceContainer, 0.45);
                         }
-                        border.color: modelData.active ? Qt.alpha(root.primary, 0.4) : (root.expandingSsid === modelData.ssid ? Qt.alpha(root.primary, 0.3) : "transparent")
-                        border.width: 1
+                        border.color: "transparent"
+                        border.width: 0
 
                         Behavior on color {
                             ColorAnimation {
@@ -736,9 +732,7 @@ Item {
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 32
                                         radius: 8
-                                        color: Qt.alpha(root.surfaceContainer, 0.9)
-                                        border.color: pwdInput.activeFocus ? root.primary : Qt.alpha(root.primary, 0.3)
-                                        border.width: 1
+                                        color: Colors.m3SurfaceContainerHigh
 
                                         RowLayout {
                                             anchors.fill: parent
@@ -881,9 +875,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: hiddenCol.implicitHeight + 12
                     radius: 12
-                    color: Qt.alpha(root.surfaceContainer, 0.4)
-                    border.color: root.showHiddenConnect ? Qt.alpha(root.primary, 0.3) : "transparent"
-                    border.width: 1
+                    color: Colors.m3SurfaceContainer
 
                     ColumnLayout {
                         id: hiddenCol
@@ -954,9 +946,7 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 30
                                 radius: 6
-                                color: Qt.alpha(root.surfaceContainer, 0.9)
-                                border.color: hiddenSsidInput.activeFocus ? root.primary : Qt.alpha(root.primary, 0.3)
-                                border.width: 1
+                                color: Colors.m3SurfaceContainerHigh
 
                                 TextInput {
                                     id: hiddenSsidInput
@@ -988,9 +978,7 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 30
                                 radius: 6
-                                color: Qt.alpha(root.surfaceContainer, 0.9)
-                                border.color: hiddenPassInput.activeFocus ? root.primary : Qt.alpha(root.primary, 0.3)
-                                border.width: 1
+                                color: Colors.m3SurfaceContainerHigh
 
                                 TextInput {
                                     id: hiddenPassInput

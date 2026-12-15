@@ -16,9 +16,9 @@ Popup {
     readonly property real viewportHeight: (root.parentWindow && root.parentWindow.height > 0) ? root.parentWindow.height : (Overlay.overlay ? Overlay.overlay.height : Screen.height)
     readonly property real effectiveHeight: Math.max(root.height, root.implicitHeight, 48)
     readonly property int edgePadding: 8
-    readonly property color backgroundColor: Qt.alpha(Colors.cfg.background, 0.97)
-    readonly property color borderColor: Qt.alpha(Colors.cfg.primary, 0.3)
-    readonly property color hoverColor: Qt.alpha(Colors.cfg.primary, 0.16)
+    readonly property color backgroundColor: Qt.alpha(Colors.m3SurfaceContainer, 0.98)
+    readonly property color borderColor: "transparent"
+    readonly property color hoverColor: Colors.m3SecondaryContainer
     readonly property color textColor: Colors.cfg.text
     readonly property color mutedColor: Qt.alpha(Colors.cfg.foreground, 0.55)
     readonly property color accentColor: Colors.cfg.primary
@@ -85,10 +85,8 @@ Popup {
     }
 
     background: Rectangle {
-        radius: 12
+        radius: Config.m3ItemRadius
         color: root.backgroundColor
-        border.width: 1
-        border.color: root.borderColor
 
         Rectangle {
             anchors.fill: parent

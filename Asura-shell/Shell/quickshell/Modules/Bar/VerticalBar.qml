@@ -75,10 +75,10 @@ PanelWindow {
     property color primary: Colors.cfg.primary
     property color secondary: Colors.cfg.secondary
     property color tertiary: Colors.cfg.tertiary
-    property color background: Colors.cfg.background
-    property color surface: Colors.cfg.surface
-    property color surfaceContainer: Colors.cfg.surfaceContainer
-    property color surfaceVariant: Colors.cfg.surfaceVariant
+    property color background: Colors.m3Surface
+    property color surface: Colors.m3SurfaceContainer
+    property color surfaceContainer: Colors.m3SurfaceContainerHigh
+    property color surfaceVariant: Colors.m3SurfaceContainerHigh
     property color borderCol: Colors.cfg.border
     property color on_primary: Colors.cfg.on_primary
     property color text: Colors.cfg.text
@@ -1175,8 +1175,8 @@ PanelWindow {
             topRightRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : Config.effectiveMenuRadius
             bottomLeftRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? (root.controlPanelOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : Config.effectiveMenuRadius
             bottomRightRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? (root.controlPanelOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : Config.effectiveMenuRadius
-            border.color: root.borderCol
-            border.width: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : 1
+            border.color: "transparent"
+            border.width: 0
             clip: true
 
             MouseArea {
@@ -1298,8 +1298,8 @@ PanelWindow {
             topRightRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? (verticalLauncherHost.isLauncherOrWallpaperOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : Config.effectiveMenuRadius
             bottomLeftRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : Config.effectiveMenuRadius
             bottomRightRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : Config.effectiveMenuRadius
-            border.color: root.borderCol
-            border.width: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : 1
+            border.color: "transparent"
+            border.width: 0
             clip: true
 
             MouseArea {
@@ -1492,8 +1492,8 @@ PanelWindow {
             bottomLeftRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? (root.barPosition === "right" ? (root.isPopoutDockedToBottom ? 0 : Math.round(Config.effectiveBarCapsuleRadius * 1.33)) : 0) : Config.effectiveMenuRadius
             topRightRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? (root.barPosition === "left" ? (root.isPopoutDockedToTop ? 0 : Math.round(Config.effectiveBarCapsuleRadius * 1.33)) : 0) : Config.effectiveMenuRadius
             bottomRightRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? (root.barPosition === "left" ? (root.isPopoutDockedToBottom ? 0 : Math.round(Config.effectiveBarCapsuleRadius * 1.33)) : 0) : Config.effectiveMenuRadius
-            border.color: root.borderCol
-            border.width: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : 1
+            border.color: "transparent"
+            border.width: 0
             clip: true
 
             MouseArea {

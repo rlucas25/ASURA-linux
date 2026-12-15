@@ -21,7 +21,7 @@ GridLayout {
 
     property color primary: Colors.cfg.primary
     property color secondary: Colors.cfg.secondary
-    property color surfaceContainer: Colors.cfg.surfaceContainer
+    property color surfaceContainer: Colors.m3SurfaceContainer
 
     property alias color1: root.primary
     property alias color2: root.secondary
@@ -171,8 +171,8 @@ GridLayout {
             color: workspaceNode.isActive
                 ? (root.isSpecialActive ? root.secondary : root.color1)
                 : (workspaceNode.isExpanded
-                    ? Qt.alpha(root.color1, 0.7)
-                    : (workspaceNode.ws ? Qt.alpha(root.color1, 0.5) : Qt.alpha(Colors.cfg.text, 0.25)))
+                    ? Colors.m3SecondaryContainer
+                    : (workspaceNode.ws ? Qt.alpha(root.color1, 0.45) : Qt.alpha(Colors.cfg.textSecondary, 0.28)))
 
             Behavior on color {
                 ColorAnimation {
@@ -188,7 +188,7 @@ GridLayout {
                 font.pixelSize: (workspaceNode.isActive || workspaceNode.isExpanded) ? Math.round(11 * root.scaleFactor) : 0
                 font.family: "GeistMono Nerd Font Propo"
                 font.bold: true
-                color: root.base
+                color: workspaceNode.isActive ? Colors.cfg.on_primary : Colors.m3OnSecondaryContainer
             }
 
             Behavior on Layout.preferredWidth {

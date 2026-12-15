@@ -177,28 +177,36 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: 3
 
             Repeater {
                 model: [25, 50, 75, 100]
 
                 delegate: Rectangle {
                     required property int modelData
+                    required property int index
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 32
-                    radius: 8
+                    Layout.preferredHeight: 34
+                    topLeftRadius: index === 0 ? Config.m3PillRadius(height) : Config.m3SegmentHorizontalInnerRadius
+                    bottomLeftRadius: index === 0 ? Config.m3PillRadius(height) : Config.m3SegmentHorizontalInnerRadius
+                    topRightRadius: index === 3 ? Config.m3PillRadius(height) : Config.m3SegmentHorizontalInnerRadius
+                    bottomRightRadius: index === 3 ? Config.m3PillRadius(height) : Config.m3SegmentHorizontalInnerRadius
 
                     readonly property bool isSelected: Math.abs(BrightnessService.brightness - modelData) <= 5
-                    color: isSelected ? Qt.alpha(root.primary, 0.25) : Qt.alpha(root.textColor, 0.05)
-                    border.color: isSelected ? root.primary : Qt.alpha(root.textColor, 0.1)
-                    border.width: 1
+                    color: isSelected
+                        ? Colors.m3SecondaryContainer
+                        : (briPresetH.hovered ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer)
+
+                    Behavior on color { ColorAnimation { duration: 150 } }
+
+                    HoverHandler { id: briPresetH }
 
                     Text {
                         anchors.centerIn: parent
                         text: modelData + "%"
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         font.bold: isSelected
-                        color: isSelected ? root.primary : root.textColor
+                        color: isSelected ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
                     }
 
                     MouseArea {
