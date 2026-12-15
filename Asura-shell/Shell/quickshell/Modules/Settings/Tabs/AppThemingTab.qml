@@ -15,7 +15,6 @@ ColumnLayout {
     readonly property var root: settingsRoot
     Layout.fillWidth: true
     spacing: 14
-    visible: root.currentTab === "apptheming"
 
     SettingSectionHeader {
         icon: "format_paint"
@@ -115,7 +114,7 @@ ColumnLayout {
             radius: 10
             color: root.surface
             border.color: tplSearchInput.activeFocus ? root.color1 : Qt.alpha(root.borderCol, 0.35)
-            border.width: 1
+            border.width: 0
 
             RowLayout {
                 anchors.fill: parent
@@ -202,7 +201,7 @@ ColumnLayout {
                     radius: 8
                     color: isSelected ? root.color1 : (catPillH.hovered ? Qt.alpha(root.surface, 0.95) : root.surface)
                     border.color: isSelected ? root.color1 : Qt.alpha(root.borderCol, 0.3)
-                    border.width: 1
+                    border.width: 0
 
                     HoverHandler { id: catPillH }
 
@@ -248,7 +247,7 @@ ColumnLayout {
             radius: 12
             color: root.surface
             border.color: Qt.alpha(root.borderCol, 0.3)
-            border.width: 1
+            border.width: 0
 
             ColumnLayout {
                 anchors.centerIn: parent
@@ -291,7 +290,7 @@ ColumnLayout {
                 border.color: tplCardMa.containsMouse
                     ? (isTplActive ? Qt.alpha(root.color1, 0.45) : Qt.alpha(root.borderCol, 0.4))
                     : "transparent"
-                border.width: tplCardMa.containsMouse ? 1 : 0
+                border.width: 0
                 opacity: !Config.cfg.appThemingEnabled ? 0.6 : 1
 
                 RowLayout {
@@ -368,7 +367,7 @@ ColumnLayout {
                         radius: 12
                         color: !tplCard.isTplDisabled ? root.color1 : root.surfaceContainer
                         border.color: !tplCard.isTplDisabled ? root.color1 : root.borderCol
-                        border.width: 1
+                        border.width: 0
                         opacity: Config.cfg.appThemingEnabled ? 1 : 0.45
 
                         Rectangle {

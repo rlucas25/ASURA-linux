@@ -23,10 +23,10 @@ RowLayout {
 
     Rectangle {
         visible: pillsRoot.icon !== ""
-        implicitWidth: 36
-        implicitHeight: 36
-        radius: 10
-        color: Qt.alpha(Colors.cfg.base03, 0.3)
+        implicitWidth: 38
+        implicitHeight: 38
+        radius: Config.m3PillRadius(width)
+        color: Colors.m3IconContainer
 
         Text {
             anchors.centerIn: parent
@@ -58,12 +58,10 @@ RowLayout {
 
             Rectangle {
                 visible: pillsRoot.hint !== ""
-                implicitWidth: 18
-                implicitHeight: 18
-                radius: 9
-                color: hintMa.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.22) : Qt.alpha(Colors.cfg.base03, 0.3)
-                border.color: hintMa.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.5) : "transparent"
-                border.width: 1
+                implicitWidth: 20
+                implicitHeight: 20
+                radius: 10
+                color: hintMa.containsMouse ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh
                 ToolTip.visible: hintMa.containsMouse
                 ToolTip.text: pillsRoot.hint
                 ToolTip.delay: 200
@@ -73,7 +71,7 @@ RowLayout {
                     text: pillsRoot.hintIcon
                     font.pixelSize: 12
                     font.family: "Material Symbols Rounded"
-                    color: hintMa.containsMouse ? Colors.cfg.primary : Colors.cfg.textSecondary
+                    color: hintMa.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                 }
 
                 MouseArea {
@@ -131,14 +129,14 @@ RowLayout {
                 readonly property bool showLabel: !pillsRoot.textOnlyWhenActive || pillRect.pillIcon === "" || pillRect.isSelected || pillMa.containsMouse
 
                 Layout.fillWidth: pillsRoot.fillWidth
-                implicitWidth: pillsRoot.fillWidth ? 0 : (pillContentRow.implicitWidth + 22)
-                implicitHeight: 30
-                radius: 15
+                implicitWidth: pillsRoot.fillWidth ? 0 : (pillContentRow.implicitWidth + 24)
+                implicitHeight: 32
+                radius: Config.m3PillRadius(height)
                 clip: true
-                color: isSelected ? Qt.alpha(Colors.cfg.primary, pillMa.containsMouse ? 0.32 : 0.22) : (pillMa.containsMouse ? Qt.alpha(Colors.cfg.base03, 0.5) : Colors.cfg.base02)
-                border.color: isSelected ? Colors.cfg.primary : (pillMa.containsMouse ? Qt.alpha(Colors.cfg.base04, 0.45) : Qt.alpha(Colors.cfg.base03, 0.3))
-                border.width: 1
-                scale: pillMa.pressed ? 0.94 : (pillMa.containsMouse ? 1.04 : 1)
+                color: isSelected
+                    ? Colors.m3SecondaryContainer
+                    : (pillMa.containsMouse ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.08) : Colors.m3SurfaceContainerHigh)
+                scale: pillMa.pressed ? 0.95 : 1.0
                 ToolTip.visible: pillsRoot.textOnlyWhenActive && !pillRect.showLabel && pillMa.containsMouse
                 ToolTip.text: pillRect.pillLabel
                 ToolTip.delay: 250
@@ -154,7 +152,7 @@ RowLayout {
                         text: pillRect.pillIcon
                         font.pixelSize: 15
                         font.family: "Material Symbols Rounded"
-                        color: pillRect.isSelected ? Colors.cfg.primary : (pillMa.containsMouse ? Colors.cfg.base05 : Colors.cfg.base04)
+                        color: pillRect.isSelected ? Colors.m3OnSecondaryContainer : (pillMa.containsMouse ? Colors.cfg.textBright : Colors.cfg.textSecondary)
                     }
 
                     Item {
@@ -172,7 +170,7 @@ RowLayout {
                             font.bold: pillRect.isSelected
                             font.family: "Google Sans"
                             opacity: pillRect.showLabel ? 1 : 0
-                            color: pillRect.isSelected ? Colors.cfg.primary : (pillMa.containsMouse ? Colors.cfg.base05 : Colors.cfg.base04)
+                            color: pillRect.isSelected ? Colors.m3OnSecondaryContainer : (pillMa.containsMouse ? Colors.cfg.textBright : Colors.cfg.textSecondary)
 
                             Behavior on opacity {
                                 NumberAnimation {

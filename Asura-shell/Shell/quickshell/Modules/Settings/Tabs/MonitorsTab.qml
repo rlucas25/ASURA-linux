@@ -919,7 +919,7 @@ ColumnLayout {
 
     Layout.fillWidth: true
     spacing: 16
-    visible: root.currentTab === "monitors"
+    visible: root.activePageId === "monitors"
     onActiveMonChanged: {
         syncFromActiveMonitor();
     }
@@ -999,7 +999,7 @@ ColumnLayout {
         radius: 12
         color: (tabRoot.revertCountdown <= 5) ? Qt.alpha(Colors.cfg.error, 0.16) : Qt.alpha(root.color1, 0.16)
         border.color: (tabRoot.revertCountdown <= 5) ? Colors.cfg.error : Qt.alpha(root.color1, 0.5)
-        border.width: 1.5
+        border.width: 0
         visible: tabRoot.confirmationActive
         clip: true
 
@@ -1036,7 +1036,7 @@ ColumnLayout {
                 radius: 17
                 color: (tabRoot.revertCountdown <= 5) ? Qt.alpha(Colors.cfg.error, 0.25) : Qt.alpha(root.color1, 0.25)
                 border.color: (tabRoot.revertCountdown <= 5) ? Colors.cfg.error : root.color1
-                border.width: 1
+                border.width: 0
 
                 Text {
                     anchors.centerIn: parent
@@ -1109,7 +1109,7 @@ ColumnLayout {
         radius: 8
         color: Qt.alpha(root.color1, 0.15)
         border.color: Qt.alpha(root.color1, 0.4)
-        border.width: 1
+        border.width: 0
         visible: tabRoot.lastAppliedNotification !== ""
         clip: true
 
@@ -1151,7 +1151,7 @@ ColumnLayout {
         radius: 18
         color: root.surface
         border.color: Qt.alpha(root.borderCol, 0.35)
-        border.width: 1
+        border.width: 0
         clip: true
 
         ColumnLayout {
@@ -1186,7 +1186,7 @@ ColumnLayout {
                     radius: 13
                     color: sideHover.hovered ? Qt.alpha(root.color1, 0.18) : root.surfaceContainer
                     border.color: Qt.alpha(root.color1, 0.25)
-                    border.width: 1
+                    border.width: 0
 
                     RowLayout {
                         id: sideBtnRow
@@ -1230,7 +1230,7 @@ ColumnLayout {
                     radius: 13
                     color: stackHover.hovered ? Qt.alpha(root.color1, 0.18) : root.surfaceContainer
                     border.color: Qt.alpha(root.color1, 0.25)
-                    border.width: 1
+                    border.width: 0
 
                     RowLayout {
                         id: stackBtnRow
@@ -1276,7 +1276,7 @@ ColumnLayout {
                         ? (mirrorPresetHover.hovered ? Qt.lighter(root.color1, 1.1) : root.color1)
                         : (mirrorPresetHover.hovered ? Qt.alpha(root.color1, 0.18) : root.surfaceContainer)
                     border.color: tabRoot.isAnyMirrored ? root.color1 : Qt.alpha(root.color1, 0.25)
-                    border.width: 1
+                    border.width: 0
 
                     RowLayout {
                         id: mirrorBtnRow
@@ -1328,7 +1328,7 @@ ColumnLayout {
                 radius: 12
                 color: root.surfaceContainer
                 border.color: Qt.alpha(root.borderCol, 0.25)
-                border.width: 1
+                border.width: 0
                 clip: true
                 onWidthChanged: {
                     if (width > 0 && !tabRoot.isUserDragging)
@@ -1429,7 +1429,7 @@ ColumnLayout {
                     radius: 12
                     color: Qt.alpha(root.surface, 0.94)
                     border.color: root.color1
-                    border.width: 1
+                    border.width: 0
                     z: 45
 
                     RowLayout {
@@ -1736,7 +1736,7 @@ ColumnLayout {
                 radius: 10
                 color: Qt.alpha(root.color1, 0.15)
                 border.color: Qt.alpha(root.color1, 0.25)
-                border.width: 1
+                border.width: 0
 
                 Text {
                     anchors.centerIn: parent
@@ -1801,7 +1801,7 @@ ColumnLayout {
                 radius: 16
                 color: dpmsBtnH.hovered ? Qt.alpha(root.color1, 0.25) : root.surfaceContainer
                 border.color: Qt.alpha(root.color1, 0.3)
-                border.width: 1
+                border.width: 0
 
                 RowLayout {
                     anchors.centerIn: parent

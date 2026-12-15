@@ -19,21 +19,21 @@ RowLayout {
 
     Rectangle {
         visible: toggleRoot.icon !== ""
-        implicitWidth: 36
-        implicitHeight: 36
-        radius: 10
-        color: toggleRoot.checked ? Qt.alpha(Colors.cfg.primary, 0.22) : Qt.alpha(Colors.cfg.base03, 0.35)
-        border.color: toggleRoot.checked ? Qt.alpha(Colors.cfg.primary, 0.45) : "transparent"
-        border.width: 1
+        implicitWidth: 38
+        implicitHeight: 38
+        radius: Config.m3PillRadius(width)
+        color: toggleRoot.checked ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh
 
         Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
         Text {
             anchors.centerIn: parent
             text: toggleRoot.icon
-            font.pixelSize: 18
+            font.pixelSize: 19
             font.family: "Material Symbols Rounded"
-            color: toggleRoot.checked ? Colors.cfg.primary : Colors.cfg.textSecondary
+            color: toggleRoot.checked ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
+
+            Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
         }
     }
 
@@ -55,12 +55,10 @@ RowLayout {
 
             Rectangle {
                 visible: toggleRoot.hint !== ""
-                implicitWidth: 18
-                implicitHeight: 18
-                radius: 9
-                color: hintMa.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.22) : Qt.alpha(Colors.cfg.base03, 0.3)
-                border.color: hintMa.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.5) : "transparent"
-                border.width: 1
+                implicitWidth: 20
+                implicitHeight: 20
+                radius: 10
+                color: hintMa.containsMouse ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh
 
                 Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -69,7 +67,7 @@ RowLayout {
                     text: toggleRoot.hintIcon
                     font.pixelSize: 12
                     font.family: "Material Symbols Rounded"
-                    color: hintMa.containsMouse ? Colors.cfg.primary : Colors.cfg.textSecondary
+                    color: hintMa.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                 }
 
                 MouseArea {
@@ -98,58 +96,66 @@ RowLayout {
         }
     }
 
+    // Material Design 3 Switch
     Rectangle {
         id: switchTrack
 
-        implicitWidth: 50
-        implicitHeight: 28
-        radius: 14
-        color: toggleRoot.checked ? Colors.cfg.primary : (toggleMa.containsMouse ? Qt.alpha(Colors.cfg.base03, 0.45) : Colors.cfg.surfaceContainer)
-        border.color: toggleRoot.checked ? Colors.cfg.primary : (toggleMa.containsMouse ? Colors.cfg.base05 : Colors.cfg.base03)
-        border.width: 1
-        scale: toggleMa.pressed ? 0.95 : (toggleMa.containsMouse ? 1.02 : 1.0)
+        implicitWidth: 52
+        implicitHeight: 32
+        radius: Config.m3PillRadius(height)
+        color: toggleRoot.checked
+            ? Colors.cfg.primary
+            : (toggleMa.containsMouse ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.08) : Colors.m3SurfaceContainerHigh)
+        border.color: toggleRoot.checked
+            ? "transparent"
+            : (toggleMa.containsMouse ? Colors.cfg.text : Qt.alpha(Colors.cfg.textSecondary, 0.55))
+        border.width: toggleRoot.checked ? 0 : 2
+        scale: toggleMa.pressed ? 0.96 : 1.0
 
         Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.OutCubic } }
         Behavior on border.color { ColorAnimation { duration: 200; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
 
         Rectangle {
             anchors.centerIn: thumb
-            width: 34
-            height: 34
-            radius: 17
+            width: 38
+            height: 38
+            radius: 19
             color: toggleRoot.checked ? Colors.cfg.primary : Colors.cfg.text
-            opacity: toggleMa.pressed ? 0.20 : (toggleMa.containsMouse ? 0.08 : 0.0)
-            scale: toggleMa.pressed ? 1.08 : (toggleMa.containsMouse ? 1.0 : 0.6)
+            opacity: toggleMa.pressed ? 0.16 : (toggleMa.containsMouse ? 0.08 : 0.0)
+            scale: toggleMa.pressed ? 1.05 : (toggleMa.containsMouse ? 1.0 : 0.6)
 
-            Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         }
 
         Rectangle {
             id: thumb
 
-            readonly property real finalWidth: toggleMa.pressed ? 24 : (toggleRoot.checked ? 22 : 18)
+            readonly property real targetSize: toggleMa.pressed
+                ? 26
+                : (toggleRoot.checked ? 24 : (toggleMa.containsMouse ? 18 : 16))
 
             anchors.verticalCenter: parent.verticalCenter
-            width: finalWidth
-            height: toggleRoot.checked ? 22 : 18
-            radius: height / 2
+            width: targetSize
+            height: targetSize
+            radius: Config.m3PillRadius(height)
             x: toggleRoot.checked
-                ? (parent.width - finalWidth - (toggleMa.pressed ? 2 : 3))
-                : (toggleMa.pressed ? 2 : 3)
-            color: toggleRoot.checked ? Colors.cfg.on_primary : (toggleMa.containsMouse ? Colors.cfg.textBright : Colors.cfg.text)
+                ? (parent.width - targetSize - 4)
+                : ((32 - targetSize) / 2)
+            color: toggleRoot.checked
+                ? Colors.cfg.on_primary
+                : (toggleMa.containsMouse ? Colors.cfg.textBright : Colors.cfg.textSecondary)
 
             Behavior on x {
                 NumberAnimation {
-                    duration: 240
-                    easing.type: Easing.OutBack
-                    easing.overshoot: 1.15
+                    duration: 220
+                    easing.type: Easing.OutCubic
                 }
             }
             Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-            Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
         }
 
         MouseArea {

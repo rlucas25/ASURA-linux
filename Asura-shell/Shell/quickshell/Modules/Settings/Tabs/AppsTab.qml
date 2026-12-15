@@ -15,7 +15,6 @@ ColumnLayout {
     readonly property var root: settingsRoot
     Layout.fillWidth: true
     spacing: 16
-    visible: root.currentTab === "defaultapps"
 
     property string statusMessage: ""
     property string activeLaunchKey: ""
@@ -99,7 +98,7 @@ ColumnLayout {
             radius: 13
             color: Qt.alpha(Colors.cfg.primary, 0.12)
             border.color: Qt.alpha(Colors.cfg.primary, 0.3)
-            border.width: 1
+            border.width: 0
 
             RowLayout {
                 id: syncBadgeRow
@@ -131,7 +130,7 @@ ColumnLayout {
         visible: defaultAppsTabCol.statusMessage !== ""
         color: Qt.alpha(root.color1, 0.18)
         border.color: Qt.alpha(root.color1, 0.4)
-        border.width: 1
+        border.width: 0
 
         RowLayout {
             anchors.fill: parent
@@ -198,7 +197,7 @@ ColumnLayout {
             radius: 12
             color: cardHover.hovered ? Qt.alpha(root.color1, 0.08) : root.surfaceContainer
             border.color: cardHover.hovered ? Qt.alpha(root.color1, 0.4) : "transparent"
-            border.width: cardHover.hovered ? 1 : 0
+            border.width: 0
 
             Behavior on color { ColorAnimation { duration: 120 } }
             Behavior on border.color { ColorAnimation { duration: 120 } }
@@ -221,7 +220,7 @@ ColumnLayout {
                         radius: 8
                         color: Qt.alpha(root.color1, 0.12)
                         border.color: Qt.alpha(root.color1, 0.25)
-                        border.width: 1
+                        border.width: 0
 
                         Text {
                             anchors.centerIn: parent
@@ -533,7 +532,7 @@ ColumnLayout {
                                 radius: 8
                                 color: hiddenChipMa.containsMouse ? Qt.alpha(root.color1, 0.16) : Qt.alpha(root.surface, 0.8)
                                 border.color: hiddenChipMa.containsMouse ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-                                border.width: 1
+                                border.width: 0
 
                                 RowLayout {
                                     id: hiddenChipRow
@@ -815,7 +814,7 @@ ColumnLayout {
                                 radius: 6
                                 color: appHidden ? Qt.alpha(root.textColor, 0.08) : Qt.alpha(root.color1, 0.15)
                                 border.color: appHidden ? Qt.alpha(root.borderCol, 0.4) : Qt.alpha(root.color1, 0.35)
-                                border.width: 1
+                                border.width: 0
 
                                 RowLayout {
                                     id: toggleBadgeRow

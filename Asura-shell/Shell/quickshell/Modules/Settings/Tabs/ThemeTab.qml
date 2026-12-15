@@ -16,105 +16,11 @@ ColumnLayout {
 
     Layout.fillWidth: true
     spacing: 16
-    visible: root.currentTab === "theme"
 
     SettingSectionHeader {
-        icon: "palette"
-        title: qsTr("Theme Appearance")
-        description: qsTr("Personalize color schemes, theme modes, and manage base16 presets")
-    }
-
-    RowLayout {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 74
-        spacing: 12
-
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            radius: 14
-            color: !Config.cfg.isDarkMode ? root.primary : root.surface
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (Config.cfg.isDarkMode) {
-                        Config.cfg.isDarkMode = false;
-                        Config.save();
-                        if (Config.cfg.colorsAutoGenerate && Config.cfg.wallpaper)
-                            Colors.generateDynamicColors(Config.cfg.wallpaper, false, Config.cfg.scheme);
-
-                    }
-                }
-            }
-
-            RowLayout {
-                anchors.centerIn: parent
-                spacing: 8
-
-                Text {
-                    text: "light_mode"
-                    font.family: "Material Symbols Rounded"
-                    font.pixelSize: 22
-                    color: !Config.cfg.isDarkMode ? root.surfaceContainer : root.textColor
-                }
-
-                Text {
-                    text: qsTr("Light Mode")
-                    font.family: "Google Sans"
-                    font.pixelSize: 13
-                    font.bold: true
-                    color: !Config.cfg.isDarkMode ? root.surfaceContainer : root.textColor
-                }
-
-            }
-
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            radius: 14
-            color: Config.cfg.isDarkMode ? root.primary : root.surfaceContainer
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (!Config.cfg.isDarkMode) {
-                        Config.cfg.isDarkMode = true;
-                        Config.save();
-                        if (Config.cfg.colorsAutoGenerate && Config.cfg.wallpaper)
-                            Colors.generateDynamicColors(Config.cfg.wallpaper, true, Config.cfg.scheme);
-
-                    }
-                }
-            }
-
-            RowLayout {
-                anchors.centerIn: parent
-                spacing: 8
-
-                Text {
-                    text: "dark_mode"
-                    font.family: "Material Symbols Rounded"
-                    font.pixelSize: 22
-                    color: Config.cfg.isDarkMode ? root.surfaceContainer : root.textColor
-                }
-
-                Text {
-                    text: qsTr("Dark Mode")
-                    font.family: "Google Sans"
-                    font.pixelSize: 13
-                    font.bold: true
-                    color: Config.cfg.isDarkMode ? root.surfaceContainer : root.textColor
-                }
-
-            }
-
-        }
-
+        icon: "color_lens"
+        title: qsTr("Colors")
+        description: qsTr("Personalize color schemes, dynamic wallpaper palettes, and base16 presets")
     }
 
     ColumnLayout {
@@ -168,7 +74,7 @@ ColumnLayout {
                         implicitWidth: schemeCurrentText.implicitWidth + 18
                         radius: 11
                         color: Qt.alpha(root.color1, 0.16)
-                        border.width: 1
+                        border.width: 0
                         border.color: Qt.alpha(root.color1, 0.35)
 
                         Text {
@@ -206,7 +112,7 @@ ColumnLayout {
                             radius: 15
                             color: isSelected ? root.color1 : (schemeMouse.containsMouse ? root.surfaceContainer : root.surface)
                             border.color: isSelected ? root.color1 : Qt.alpha(root.textColor, 0.1)
-                            border.width: isSelected ? 0 : 1
+                            border.width: isSelected ? 0 : 0
                             scale: schemeMouse.pressed ? 0.95 : 1
 
                             Text {
@@ -331,7 +237,7 @@ ColumnLayout {
                         radius: 16
                         color: swatchMa.containsMouse ? root.surfaceContainer : root.surface
                         border.color: swatchMa.containsMouse ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-                        border.width: 1
+                        border.width: 0
                         scale: swatchMa.pressed ? 0.94 : (swatchMa.containsMouse ? 1.03 : 1.0)
 
                         RowLayout {
@@ -345,7 +251,7 @@ ColumnLayout {
                                 radius: 8
                                 color: swatchPill.modelData.color
                                 border.color: Qt.alpha(root.textColor, 0.2)
-                                border.width: 1
+                                border.width: 0
                             }
 
                             Text {
@@ -491,7 +397,7 @@ ColumnLayout {
             radius: 12
             color: headerMa.containsMouse ? root.surfaceContainer : "transparent"
             border.color: Qt.alpha(root.textColor, 0.05)
-            border.width: 1
+            border.width: 0
 
             RowLayout {
                 anchors.fill: parent
@@ -629,7 +535,7 @@ ColumnLayout {
                         radius: 14
                         color: isSelected ? root.color1 : (catMa.containsMouse ? root.surfaceContainer : root.surface)
                         border.color: isSelected ? root.color1 : Qt.alpha(root.textColor, 0.1)
-                        border.width: 1
+                        border.width: 0
                         scale: catMa.pressed ? 0.95 : 1
 
                         Text {
@@ -742,7 +648,7 @@ ColumnLayout {
                     radius: 12
                     color: isCurrentTheme ? Qt.alpha(modelData.color, 0.18) : root.surface
                     border.color: isCurrentTheme ? modelData.color : (palCardH.hovered ? Qt.alpha(modelData.color, 0.5) : Qt.alpha(root.textColor, 0.08))
-                    border.width: isCurrentTheme ? 2 : 1
+                    border.width: isCurrentTheme ? 2 : 0
 
                     Row {
                         anchors.fill: parent
@@ -834,7 +740,7 @@ ColumnLayout {
                             anchors.verticalCenter: parent.verticalCenter
                             color: palCard.isCardPinned ? Qt.alpha(root.color1, 0.2) : (pinH.hovered ? root.surfaceContainer : "transparent")
                             border.color: palCard.isCardPinned ? Qt.alpha(root.color1, 0.5) : "transparent"
-                            border.width: 1
+                            border.width: 0
 
                             Text {
                                 anchors.centerIn: parent

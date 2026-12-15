@@ -6,7 +6,7 @@ Rectangle {
     id: cardRoot
 
     default property alias content: contentLayout.data
-    property int margins: 14
+    property int margins: 20
     property alias spacing: contentLayout.spacing
     property alias cardColor: cardRoot.color
     property alias cardRadius: cardRoot.radius
@@ -21,11 +21,11 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: contentLayout.implicitHeight + (cardRoot.margins * 2)
-    radius: 14
-    color: Colors.cfg.surface
+    radius: Config.m3CardRadius
+    color: Colors.m3SurfaceContainer
     border.color: cardRoot.flashTint > 0 ? Qt.rgba(Colors.cfg.primary.r, Colors.cfg.primary.g, Colors.cfg.primary.b, Math.max(0.3, cardRoot.flashTint)) : "transparent"
     border.width: cardRoot.flashTint > 0 ? 2 : 0
-    scale: cardRoot.flashTint > 0 ? (1.0 + (0.015 * cardRoot.flashTint)) : 1.0
+    scale: cardRoot.flashTint > 0 ? (1.0 + (0.012 * cardRoot.flashTint)) : 1.0
 
     Behavior on scale {
         NumberAnimation {
@@ -60,6 +60,6 @@ Rectangle {
         id: contentLayout
         anchors.fill: parent
         anchors.margins: cardRoot.margins
-        spacing: 12
+        spacing: 16
     }
 }

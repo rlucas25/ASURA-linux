@@ -41,7 +41,7 @@ Item {
         radius: 18
         color: root.surface
         border.color: Qt.alpha(root.color1, 0.45)
-        border.width: 1.5
+        border.width: 0
         clip: true
         scale: root.showWallpaperPickerModal ? 1 : 0.95
 
@@ -70,7 +70,7 @@ Item {
                     radius: 10
                     color: Qt.alpha(root.color1, 0.15)
                     border.color: Qt.alpha(root.color1, 0.35)
-                    border.width: 1
+                    border.width: 0
 
                     Text {
                         anchors.centerIn: parent

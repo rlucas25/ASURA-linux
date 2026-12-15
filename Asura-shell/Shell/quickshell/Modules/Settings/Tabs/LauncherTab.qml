@@ -17,7 +17,6 @@ ColumnLayout {
 
     Layout.fillWidth: true
     spacing: 16
-    visible: root.currentTab === "launcher"
 
     SettingSectionHeader {
         icon: "rocket_launch"
@@ -109,14 +108,14 @@ ColumnLayout {
         radius: 16
         color: root.surface
         border.color: Qt.alpha(root.borderCol, 0.3)
-        border.width: 1
+        border.width: 0
         clip: true
 
         Timer {
             id: animTimer
 
             interval: 110
-            running: tabRoot.visible && tabRoot.root.currentTab === "launcher"
+            running: tabRoot.visible && tabRoot.root.activePageId === "launcher"
             repeat: true
             onTriggered: {
                 var target = previewCard.currentScenario.query;
@@ -140,7 +139,7 @@ ColumnLayout {
 
         Timer {
             interval: 450
-            running: tabRoot.visible && tabRoot.root.currentTab === "launcher"
+            running: tabRoot.visible && tabRoot.root.activePageId === "launcher"
             repeat: true
             onTriggered: {
                 previewCard.cursorVisible = !previewCard.cursorVisible;
@@ -204,7 +203,7 @@ ColumnLayout {
                     radius: 10
                     color: Qt.alpha(root.color1, 0.15)
                     border.color: Qt.alpha(root.color1, 0.3)
-                    border.width: 1
+                    border.width: 0
 
                     RowLayout {
                         id: positionBadgeRow
@@ -253,7 +252,7 @@ ColumnLayout {
                     radius: 10
                     color: (Config.cfg && Config.cfg.launcherCommandsNoPrefix) ? Qt.alpha(root.color1, 0.12) : Qt.alpha(root.textColor, 0.08)
                     border.color: (Config.cfg && Config.cfg.launcherCommandsNoPrefix) ? Qt.alpha(root.color1, 0.28) : Qt.alpha(root.borderCol, 0.3)
-                    border.width: 1
+                    border.width: 0
 
                     Text {
                         font.family: "Google Sans"
@@ -274,7 +273,7 @@ ColumnLayout {
                     radius: 10
                     color: (Config.cfg && Config.cfg.launcherCalculatorNoPrefix) ? Qt.alpha(root.color1, 0.12) : Qt.alpha(root.textColor, 0.08)
                     border.color: (Config.cfg && Config.cfg.launcherCalculatorNoPrefix) ? Qt.alpha(root.color1, 0.28) : Qt.alpha(root.borderCol, 0.3)
-                    border.width: 1
+                    border.width: 0
 
                     Text {
                         font.family: "Google Sans"
@@ -295,7 +294,7 @@ ColumnLayout {
                     radius: 10
                     color: (Config.cfg && Config.cfg.launcherWebSearchNoPrefix) ? Qt.alpha(root.color1, 0.12) : Qt.alpha(root.textColor, 0.08)
                     border.color: (Config.cfg && Config.cfg.launcherWebSearchNoPrefix) ? Qt.alpha(root.color1, 0.28) : Qt.alpha(root.borderCol, 0.3)
-                    border.width: 1
+                    border.width: 0
 
                     Text {
                         font.family: "Google Sans"
@@ -320,7 +319,7 @@ ColumnLayout {
                 radius: 10
                 color: root.surfaceContainer
                 border.color: Qt.alpha(root.borderCol, 0.25)
-                border.width: 1
+                border.width: 0
                 clip: true
 
                 Rectangle {
@@ -365,7 +364,7 @@ ColumnLayout {
                     radius: 9
                     color: launcherMockupContainer.isBarAttached ? Qt.alpha(root.surface, 0.96) : Qt.alpha(root.surface, 0.92)
                     border.color: Qt.alpha(root.borderCol, 0.25)
-                    border.width: 1
+                    border.width: 0
                     z: 5
 
                     RowLayout {
@@ -529,7 +528,7 @@ ColumnLayout {
                             bottomRightRadius: launcherMockupContainer.isZen ? 14 : (launcherMockupContainer.isCenter ? 14 : 12)
                             color: launcherMockupContainer.isZen ? Qt.alpha(root.surfaceContainer, 0.96) : (launcherMockupContainer.isBarAttached ? miniTopBar.color : Qt.alpha(root.surface, 0.95))
                             border.color: launcherMockupContainer.isBarAttached ? miniTopBar.border.color : (launcherMockupContainer.isCenter ? Qt.alpha(root.color1, 0.45) : Qt.alpha(root.color1, 0.3))
-                            border.width: 1
+                            border.width: 0
                             clip: true
 
                             Rectangle {
@@ -561,7 +560,7 @@ ColumnLayout {
                                         radius: 6
                                         color: Qt.alpha(root.color1, 0.18)
                                         border.color: Qt.alpha(root.color1, 0.35)
-                                        border.width: 1
+                                        border.width: 0
 
                                         Text {
                                             anchors.centerIn: parent
@@ -595,7 +594,7 @@ ColumnLayout {
                                         radius: 4
                                         color: Qt.alpha(root.color1, 0.2)
                                         border.color: Qt.alpha(root.color1, 0.4)
-                                        border.width: 1
+                                        border.width: 0
 
                                         Text {
                                             font.family: "Google Sans"
@@ -674,7 +673,7 @@ ColumnLayout {
                                         radius: 8
                                         color: Qt.alpha(root.surface, 0.8)
                                         border.color: Qt.alpha(root.color1, 0.2)
-                                        border.width: 1
+                                        border.width: 0
                                         clip: true
 
                                         ColumnLayout {
@@ -801,7 +800,7 @@ ColumnLayout {
                                                 radius: 4
                                                 color: Qt.alpha(root.textColor, 0.06)
                                                 border.color: Qt.alpha(root.borderCol, 0.2)
-                                                border.width: 1
+                                                border.width: 0
 
                                                 RowLayout {
                                                     anchors.centerIn: parent
@@ -863,7 +862,7 @@ ColumnLayout {
                                                     radius: 5
                                                     color: Qt.alpha(root.surface, 0.7)
                                                     border.color: Qt.alpha(root.color1, 0.15)
-                                                    border.width: 1
+                                                    border.width: 0
 
                                                     RowLayout {
                                                         anchors.fill: parent
@@ -939,7 +938,7 @@ ColumnLayout {
                                         radius: 6
                                         color: Qt.alpha(root.color1, 0.18)
                                         border.color: Qt.alpha(root.color1, 0.42)
-                                        border.width: 1
+                                        border.width: 0
 
                                         RowLayout {
                                             anchors.fill: parent
@@ -1137,7 +1136,7 @@ ColumnLayout {
                                     radius: 13
                                     color: Qt.alpha(root.textColor, 0.06)
                                     border.color: launcherMockupContainer.isCenter ? root.color1 : Qt.alpha(root.color1, 0.4)
-                                    border.width: 1
+                                    border.width: 0
 
                                     RowLayout {
                                         anchors.fill: parent
@@ -1195,7 +1194,7 @@ ColumnLayout {
                                     radius: 7
                                     color: Qt.alpha(root.color1, 0.16)
                                     border.color: Qt.alpha(root.color1, 0.42)
-                                    border.width: 1
+                                    border.width: 0
 
                                     RowLayout {
                                         anchors.fill: parent
@@ -1534,7 +1533,7 @@ ColumnLayout {
                     radius: 12
                     color: isSelected ? Qt.alpha(root.color1, 0.12) : root.surfaceContainer
                     border.color: isSelected ? root.color1 : Qt.alpha(root.borderCol, 0.25)
-                    border.width: isSelected ? 2 : 1
+                    border.width: isSelected ? 2 : 0
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1588,7 +1587,7 @@ ColumnLayout {
                                 bottomRightRadius: 4
                                 color: parent.parent.parent.isSelected ? Qt.alpha(root.color1, 0.25) : Qt.alpha(root.surface, 0.95)
                                 border.color: parent.parent.parent.isSelected ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-                                border.width: 1
+                                border.width: 0
 
                                 Rectangle {
                                     anchors.top: parent.top
@@ -1713,7 +1712,7 @@ ColumnLayout {
                     radius: 12
                     color: isSelected ? Qt.alpha(root.color1, 0.12) : root.surfaceContainer
                     border.color: isSelected ? root.color1 : Qt.alpha(root.borderCol, 0.25)
-                    border.width: isSelected ? 2 : 1
+                    border.width: isSelected ? 2 : 0
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1734,7 +1733,7 @@ ColumnLayout {
                                 radius: 5
                                 color: parent.parent.parent.isSelected ? Qt.alpha(root.color1, 0.25) : Qt.alpha(root.surface, 0.95)
                                 border.color: parent.parent.parent.isSelected ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-                                border.width: 1
+                                border.width: 0
 
                                 Column {
                                     anchors.fill: parent
@@ -1834,7 +1833,7 @@ ColumnLayout {
                     radius: 12
                     color: isSelected ? Qt.alpha(root.color1, 0.12) : root.surfaceContainer
                     border.color: isSelected ? root.color1 : Qt.alpha(root.borderCol, 0.25)
-                    border.width: isSelected ? 2 : 1
+                    border.width: isSelected ? 2 : 0
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1857,7 +1856,7 @@ ColumnLayout {
                                 radius: 5
                                 color: parent.parent.parent.isSelected ? Qt.alpha(root.color1, 0.25) : Qt.alpha(root.surface, 0.95)
                                 border.color: parent.parent.parent.isSelected ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-                                border.width: 1
+                                border.width: 0
 
                                 Column {
                                     anchors.fill: parent

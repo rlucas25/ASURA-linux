@@ -16,7 +16,6 @@ ColumnLayout {
     readonly property var root: settingsRoot
     Layout.fillWidth: true
     spacing: 16
-    visible: root.currentTab === "shortcuts"
 
     property string activeSubSection: "all"
     property string searchQuery: ""
@@ -89,11 +88,9 @@ ColumnLayout {
 
     Rectangle {
         Layout.fillWidth: true
-        implicitHeight: 42
-        radius: 10
-        color: Qt.alpha(Colors.cfg.surfaceContainer, 0.5)
-        border.color: Qt.alpha(Colors.cfg.border, 0.3)
-        border.width: 1
+        implicitHeight: 48
+        radius: Config.m3ClampedCardRadius(height)
+        color: Colors.m3SurfaceContainer
 
         RowLayout {
             anchors.fill: parent
@@ -176,17 +173,15 @@ ColumnLayout {
 
             Rectangle {
                 Layout.alignment: Qt.AlignVCenter
-                implicitWidth: 220
-                implicitHeight: 28
-                radius: 7
-                color: Qt.alpha(Colors.cfg.surfaceContainerHigh, 0.6)
-                border.color: searchInput.activeFocus ? Colors.cfg.primary : Qt.alpha(Colors.cfg.border, 0.3)
-                border.width: 1
+                implicitWidth: 230
+                implicitHeight: 34
+                radius: Config.m3PillRadius(height)
+                color: Colors.m3SurfaceContainerHigh
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 8
-                    anchors.rightMargin: 8
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
                     spacing: 6
 
                     Text {
@@ -225,16 +220,14 @@ ColumnLayout {
 
     Rectangle {
         Layout.fillWidth: true
-        implicitHeight: 38
-        radius: 10
-        color: Qt.alpha(Colors.cfg.surfaceContainer, 0.4)
-        border.color: Qt.alpha(Colors.cfg.border, 0.25)
-        border.width: 1
+        implicitHeight: 44
+        radius: Config.m3PillRadius(height)
+        color: Colors.m3SurfaceContainer
 
         RowLayout {
             anchors.fill: parent
             anchors.margins: 4
-            spacing: 6
+            spacing: 4
 
             Repeater {
                 model: [
@@ -249,10 +242,10 @@ ColumnLayout {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: 7
-                    color: shortcutsTabCol.activeSubSection === modelData.id ? Qt.alpha(Colors.cfg.primary, 0.18) : "transparent"
-                    border.color: shortcutsTabCol.activeSubSection === modelData.id ? Qt.alpha(Colors.cfg.primary, 0.4) : "transparent"
-                    border.width: 1
+                    radius: Config.m3PillRadius(height)
+                    color: shortcutsTabCol.activeSubSection === modelData.id ? Colors.m3SecondaryContainer : "transparent"
+
+                    Behavior on color { ColorAnimation { duration: 150 } }
 
                     RowLayout {
                         anchors.centerIn: parent
@@ -263,16 +256,16 @@ ColumnLayout {
                             text: modelData.icon
                             font.pixelSize: 16
                             font.family: "Material Symbols Rounded"
-                            color: shortcutsTabCol.activeSubSection === modelData.id ? Colors.cfg.primary : Qt.alpha(Colors.cfg.textSecondary, 0.7)
+                            color: shortcutsTabCol.activeSubSection === modelData.id ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                         }
 
                         Text {
                             Layout.alignment: Qt.AlignVCenter
                             text: modelData.name
                             font.family: "Google Sans"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             font.bold: shortcutsTabCol.activeSubSection === modelData.id
-                            color: shortcutsTabCol.activeSubSection === modelData.id ? Colors.cfg.primary : Colors.cfg.textBright
+                            color: shortcutsTabCol.activeSubSection === modelData.id ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
                         }
                     }
 
@@ -288,18 +281,28 @@ ColumnLayout {
 
     ColumnLayout {
         Layout.fillWidth: true
-        spacing: 8
+        spacing: 3
 
         Repeater {
             model: shortcutsTabCol.filteredShortcuts
 
             Rectangle {
+                required property var modelData
+                required property int index
+                readonly property bool isFirst: index === 0
+                readonly property bool isLast: index === (shortcutsTabCol.filteredShortcuts.length - 1)
+
                 Layout.fillWidth: true
-                implicitHeight: 56
-                radius: 12
-                color: cardHover.hovered ? Qt.alpha(Colors.cfg.surfaceContainerHigh, 0.45) : Qt.alpha(Colors.cfg.surface, 0.8)
-                border.color: modelData.isOverridden ? Qt.alpha(Colors.cfg.primary, 0.35) : "transparent"
-                border.width: modelData.isOverridden ? 1 : 0
+                implicitHeight: 60
+                topLeftRadius: isFirst ? Config.m3ClampedCardRadius(height) : Config.m3SegmentInnerRadius
+                topRightRadius: isFirst ? Config.m3ClampedCardRadius(height) : Config.m3SegmentInnerRadius
+                bottomLeftRadius: isLast ? Config.m3ClampedCardRadius(height) : Config.m3SegmentInnerRadius
+                bottomRightRadius: isLast ? Config.m3ClampedCardRadius(height) : Config.m3SegmentInnerRadius
+                color: cardHover.hovered
+                    ? Colors.m3SurfaceContainerHigh
+                    : (modelData.isOverridden ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainer)
+
+                Behavior on color { ColorAnimation { duration: 140 } }
 
                 HoverHandler { id: cardHover }
 
@@ -447,19 +450,17 @@ ColumnLayout {
 
                         Rectangle {
                             Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: 28
-                            implicitHeight: 28
-                            radius: 6
-                            color: editHover.hovered ? Qt.alpha(Colors.cfg.primary, 0.25) : Qt.alpha(Colors.cfg.surfaceContainerHigh, 0.6)
-                            border.color: Qt.alpha(Colors.cfg.border, 0.3)
-                            border.width: 1
+                            implicitWidth: 32
+                            implicitHeight: 32
+                            radius: 16
+                            color: editHover.hovered ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh
 
                             Text {
                                 anchors.centerIn: parent
                                 text: "edit"
                                 font.family: "Material Symbols Rounded"
                                 font.pixelSize: 16
-                                color: editHover.hovered ? Colors.cfg.primary : Colors.cfg.textBright
+                                color: editHover.hovered ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
                             }
 
                             HoverHandler { id: editHover }
@@ -473,12 +474,10 @@ ColumnLayout {
                         Rectangle {
                             visible: !!modelData.isCustom
                             Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: 28
-                            implicitHeight: 28
-                            radius: 6
-                            color: delHover.hovered ? Qt.alpha(Colors.cfg.error, 0.25) : Qt.alpha(Colors.cfg.surfaceContainerHigh, 0.6)
-                            border.color: Qt.alpha(Colors.cfg.border, 0.3)
-                            border.width: 1
+                            implicitWidth: 32
+                            implicitHeight: 32
+                            radius: 16
+                            color: delHover.hovered ? Qt.alpha(Colors.cfg.error, 0.22) : Colors.m3SurfaceContainerHigh
 
                             Text {
                                 anchors.centerIn: parent

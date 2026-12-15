@@ -15,9 +15,9 @@ FloatingWindow {
     readonly property var settingsWindowRoot: root
     property color primary: Colors.cfg.primary
     property color secondary: Colors.cfg.secondary
-    property color background: Colors.cfg.base00
-    property color surface: Colors.cfg.surface
-    property color surfaceContainer: Colors.cfg.base02
+    property color background: Colors.m3Surface
+    property color surface: Colors.m3SurfaceContainer
+    property color surfaceContainer: Colors.m3SurfaceContainerHigh
     property color borderCol: Colors.cfg.base03
     property color textMuted: Colors.cfg.base04
     property color text: Colors.cfg.base05
@@ -43,113 +43,115 @@ FloatingWindow {
     property real introSidebar: 0
     property real introTabs: 0
     property real introContent: 0
-    readonly property var tabOrder: ["general", "theme", "bar", "windows", "defaultapps", "monitors", "presets", "apptheming", "gtk", "launcher", "notifications", "keyboard", "shortcuts", "about"]
-    property string currentTab: "general"
+    readonly property var tabOrder: ["network", "connected_devices", "appearance", "themes", "display", "power", "keyboard", "apps", "notifications", "shortcuts", "presets", "plugins", "about"]
+    property string currentTab: "network"
+    property var subpageStack: []
+    readonly property string currentSubpage: subpageStack.length > 0 ? subpageStack[subpageStack.length - 1].id : ""
+    readonly property string activePageId: currentSubpage !== "" ? currentSubpage : currentTab
+    readonly property var currentTabMeta: {
+        for (var i = 0; i < allSettingsTabs.length; i++) {
+            if (allSettingsTabs[i].id === currentTab)
+                return allSettingsTabs[i];
+        }
+        return allSettingsTabs[0];
+    }
     property string toastMessage: ""
     property string toastIcon: "check_circle"
     property bool showToastNotification: false
     readonly property var activeAppsTab: (appsTabLoader && appsTabLoader.item) ? appsTabLoader.item : null
     readonly property var activeMonitorsTab: (monitorsTabLoader && monitorsTabLoader.item) ? monitorsTabLoader.item : null
     property string settingsSearchQuery: ""
-    property string selectedTabCategory: "all" // "all" | "appearance" | "desktop" | "system"
     readonly property var allSettingsTabs: [{
-        "id": "general",
-        "category": "appearance",
-        "name": qsTr("General"),
-        "desc": qsTr("Interface, blur & paths"),
-        "icon": "settings",
-        "keywords": "general blur opacity wallpaper background interface paths clock interval transition geometry radius curvature arredondamento papel de parede plano de fundo transparencia pasta diretorio interface cantos desfoque timer slideshow tempo"
+        "id": "network",
+        "block": 1,
+        "name": qsTr("Network"),
+        "desc": qsTr("Wi-Fi, VPN, DNS"),
+        "icon": "wifi",
+        "keywords": "network internet wifi wi-fi wireless airplane mode aviao hotspot tethering vpn wireguard dns ip rede internet sem fio roteador"
     }, {
-        "id": "theme",
-        "category": "appearance",
-        "name": qsTr("Theme"),
-        "desc": qsTr("Colors & themes"),
+        "id": "connected_devices",
+        "block": 1,
+        "name": qsTr("Connected devices"),
+        "desc": qsTr("Bluetooth & share"),
+        "icon": "devices",
+        "keywords": "connected devices bluetooth pairing fone headphone mouse teclado share sync asura share asura sync dispositivos conectados pareamento compartilhar sincronizar"
+    }, {
+        "id": "appearance",
+        "block": 2,
+        "name": qsTr("Appearance"),
+        "desc": qsTr("Wallpaper & style"),
         "icon": "palette",
-        "keywords": "theme colors dark light mode material you dynamic palette auto theme accents cores tema escuro claro paleta esquema base16 cor primaria secundaria matugen"
+        "keywords": "appearance wallpaper background dark light mode colors theme palette base16 matugen app auto theming templates bar widgets melt launcher windows gaps borders shadows opacity blur glassmorphism curvature radius gtk font cursor aparencia papel de parede escuro claro cores barra janelas desfoque transparencia"
     }, {
-        "id": "bar",
-        "category": "desktop",
-        "name": qsTr("Bar"),
-        "desc": qsTr("Layout, widgets & melt"),
-        "icon": "dock",
-        "keywords": "bar widgets layout autohide position cava visualizer capsules spacing melt thickness espessura tamanho size hover text labels tooltip barra esconder ocultar posicao ilha island audio visualizador widgets painel flutuante borda margem"
+        "id": "themes",
+        "block": 2,
+        "name": qsTr("Themes"),
+        "desc": qsTr("Themes & store"),
+        "icon": "auto_awesome",
+        "keywords": "themes my themes theme store presets rices loja temas meus temas aparencias"
     }, {
-        "id": "windows",
-        "category": "desktop",
-        "name": qsTr("Windows"),
-        "desc": qsTr("Gaps, borders & styling"),
-        "icon": "space_dashboard",
-        "keywords": "windows gaps borders rounding shadow opacity single window layout hyprland janelas bordas sombras arredondamento espacamento divisao master dwindle scrolling paperwm gapsin gapsout inteligente smart split"
+        "id": "display",
+        "block": 3,
+        "name": qsTr("Display"),
+        "desc": qsTr("Brightness, monitors"),
+        "icon": "desktop_windows",
+        "keywords": "display screen brightness backlight night light wlsunset warm monitors resolution refresh rate scale vrr mirror tela brilho luz noturna monitor monitores resolucao escala espelho"
     }, {
-        "id": "defaultapps",
-        "category": "system",
+        "id": "power",
+        "block": 3,
+        "name": qsTr("Power"),
+        "desc": qsTr("Battery & modes"),
+        "icon": "battery_charging_full",
+        "keywords": "power battery percentage energy charging discharging performance balanced power saver automatic eco mode energia bateria porcentagem carregamento desempenho economia automatico"
+    }, {
+        "id": "keyboard",
+        "block": 3,
+        "name": qsTr("Mouse & Keyboard"),
+        "desc": qsTr("Input & layouts"),
+        "icon": "keyboard",
+        "keywords": "keyboard mouse touchpad layouts cursor speed acceleration typing mouse teclado sensibilidade pointer touch aceleracao rolagem layout abnt2 idiomas repeticao atraso taxa toque trackpad"
+    }, {
+        "id": "apps",
+        "block": 4,
         "name": qsTr("Apps"),
-        "desc": qsTr("Defaults & hidden apps"),
+        "desc": qsTr("Defaults & hidden"),
         "icon": "apps",
         "keywords": "apps default applications browser terminal file manager hidden launcher aplicativos padrao navegador terminal gerenciador arquivos ocultos programas padroes esconder"
     }, {
-        "id": "monitors",
-        "category": "system",
-        "name": qsTr("Monitors"),
-        "desc": qsTr("Displays, scale & layout"),
-        "icon": "desktop_windows",
-        "keywords": "monitors displays resolution scale refresh rate vrr position canvas monitor tela telas resolucao taxa atualizacao escala hz freesync gsync rotacao transform espelho"
-    }, {
-        "id": "presets",
-        "category": "appearance",
-        "name": qsTr("Presets"),
-        "desc": qsTr("Saved appearance rices"),
-        "icon": "style",
-        "keywords": "presets rices appearances backup restore save load predefinicoes aparencias temas salvos exportar importar backup restaurar rice configuracoes prontas customizacoes"
-    }, {
-        "id": "apptheming",
-        "category": "appearance",
-        "name": qsTr("App Theming"),
-        "desc": qsTr("Template color themes"),
-        "icon": "format_paint",
-        "keywords": "templates app theming kitty terminal vscode btop neovim starship discord sincronizacao editores cores aplicacoes temas programas sincronizar"
-    }, {
-        "id": "gtk",
-        "category": "appearance",
-        "name": qsTr("GTK Style"),
-        "desc": qsTr("Theme & font config"),
-        "icon": "auto_fix_high",
-        "keywords": "gtk font cursor icons style nwg-look fonte cursor icones tema ponteiro tamanho fonte interface aparencia estilo"
-    }, {
-        "id": "launcher",
-        "category": "desktop",
-        "name": qsTr("App Launcher"),
-        "desc": qsTr("Position, apps & commands"),
-        "icon": "rocket_launch",
-        "keywords": "launcher apps search compact zen calculator prefix commands inicializador busca pesquisa calculadora prefixos comandos web atalhos busca aplicativos terminal web google"
-    }, {
         "id": "notifications",
-        "category": "desktop",
+        "block": 4,
         "name": qsTr("Notifications"),
         "desc": qsTr("Sound & toasts"),
         "icon": "notifications",
         "keywords": "notifications toasts sound alerts timeout do not disturb dnd som audio volume notificacoes notificacao alertas campainha silencioso aviso toques efeitos sonoros chime bell"
     }, {
-        "id": "keyboard",
-        "category": "system",
-        "name": qsTr("Mouse & Keyboard"),
-        "desc": qsTr("Pointers, layouts & typing"),
-        "icon": "keyboard",
-        "keywords": "keyboard mouse touchpad layouts cursor speed acceleration typing mouse teclado sensibilidade pointer touch aceleracao rolagem layout abnt2 idiomas repeticao atraso taxa toque trackpad"
-    }, {
         "id": "shortcuts",
-        "category": "system",
+        "block": 4,
         "name": qsTr("Shortcuts"),
-        "desc": qsTr("Hotkeys & custom keybinds"),
+        "desc": qsTr("Custom keybinds"),
         "icon": "keyboard_command_key",
         "keywords": "shortcuts keybinds keys hotkeys hyprland super chords atalhos binds teclas teclado atalho comando binds combinacoes teclas de atalho super mod rebind custom"
     }, {
+        "id": "presets",
+        "block": 5,
+        "name": qsTr("Presets"),
+        "desc": qsTr("Saved rices"),
+        "icon": "style",
+        "keywords": "presets rices appearances backup restore save load predefinicoes aparencias temas salvos exportar importar backup restaurar rice configuracoes prontas customizacoes"
+    }, {
+        "id": "plugins",
+        "block": 5,
+        "name": qsTr("Plugins"),
+        "desc": qsTr("Add-ons & modules"),
+        "icon": "extension",
+        "keywords": "plugins extensions addons modules extensoes modulos complementos"
+    }, {
         "id": "about",
-        "category": "system",
+        "block": 5,
         "name": qsTr("About"),
-        "desc": qsTr("System, specs & shell info"),
+        "desc": qsTr("System & updates"),
         "icon": "info",
-        "keywords": "about system specs hardware cpu gpu memory disk kernel distro uptime quickshell asura version sobre sistema informacoes memoria processador placa video versao especificacoes maquina info informacao"
+        "keywords": "about system specs hardware cpu gpu memory disk kernel distro uptime quickshell asura version update clock 24h recordings folder paths sobre sistema informacoes memoria processador placa video versao atualizacao relogio pastas"
     }]
     readonly property var searchSynonyms: ({
         "som": ["sound", "audio", "chime", "bell", "alert", "volume"],
@@ -199,7 +201,6 @@ FloatingWindow {
     })
     readonly property var visibleSettingsTabs: {
         var q = root.normalizeSearchText(root.settingsSearchQuery.trim());
-        var cat = root.selectedTabCategory;
         return root.allSettingsTabs.filter(function(tab) {
             if (q !== "") {
                 var tabName = root.normalizeSearchText(tab.name || "");
@@ -210,15 +211,29 @@ FloatingWindow {
                     var term = terms[t];
                     if (tabName.indexOf(term) !== -1 || tabDesc.indexOf(term) !== -1 || tabKw.indexOf(term) !== -1)
                         return true;
-
                 }
                 return false;
             }
-            if (cat !== "all" && tab.category !== cat)
-                return false;
-
             return true;
         });
+    }
+    readonly property var visibleSettingsBlocks: {
+        var tabs = root.visibleSettingsTabs;
+        var map = {};
+        var order = [];
+        for (var i = 0; i < tabs.length; i++) {
+            var b = tabs[i].block || 1;
+            if (!map[b]) {
+                map[b] = [];
+                order.push(b);
+            }
+            map[b].push(tabs[i]);
+        }
+        var blocks = [];
+        for (var j = 0; j < order.length; j++) {
+            blocks.push({ "blockId": order[j], "items": map[order[j]] });
+        }
+        return blocks;
     }
     readonly property string configDirPath: Quickshell.env("HOME") + "/.config/asura"
     readonly property string configFilePath: configDirPath
@@ -542,20 +557,20 @@ FloatingWindow {
         var q = root.launcherAppSearchQuery.trim().toLowerCase();
         if (root.launcherAppFilter === "hidden")
             return root.launcherHiddenAppsList.filter(function(app) {
-                if (q === "")
-                    return true;
+            if (q === "")
+                return true;
 
-                if ((app.name || "").toLowerCase().indexOf(q) !== -1)
-                    return true;
+            if ((app.name || "").toLowerCase().indexOf(q) !== -1)
+                return true;
 
-                if (app.genericName && app.genericName.toLowerCase().indexOf(q) !== -1)
-                    return true;
+            if (app.genericName && app.genericName.toLowerCase().indexOf(q) !== -1)
+                return true;
 
-                if (app.id && app.id.toLowerCase().indexOf(q) !== -1)
-                    return true;
+            if (app.id && app.id.toLowerCase().indexOf(q) !== -1)
+                return true;
 
-                return false;
-            });
+            return false;
+        });
 
         return root.launcherAllApps.filter(function(app) {
             var isHidden = root.isAppHidden(app.id);
@@ -775,37 +790,146 @@ FloatingWindow {
     }
 
     function getActiveTabLoader() {
-        switch (root.currentTab) {
-        case "general":
-            return generalTabLoader;
-        case "theme":
+        switch (root.activePageId) {
+        case "network":
+            return networkTabLoader;
+        case "wifi":
+            return wifiSubpageLoader;
+        case "hotspot":
+            return hotspotSubpageLoader;
+        case "vpn":
+            return vpnSubpageLoader;
+        case "dns":
+            return dnsSubpageLoader;
+        case "connected_devices":
+            return connectedDevicesTabLoader;
+        case "bluetooth":
+            return bluetoothSubpageLoader;
+        case "asura_share":
+            return asuraShareSubpageLoader;
+        case "asura_sync":
+            return asuraSyncSubpageLoader;
+        case "appearance":
+            return appearanceTabLoader;
+        case "colors":
             return themeTabLoader;
-        case "bar":
-            return barTabLoader;
-        case "windows":
-            return windowsTabLoader;
-        case "defaultapps":
-            return appsTabLoader;
-        case "monitors":
-            return monitorsTabLoader;
-        case "presets":
-            return presetsTabLoader;
         case "apptheming":
             return appthemingTabLoader;
-        case "gtk":
-            return gtkTabLoader;
+        case "bar":
+            return barTabLoader;
         case "launcher":
             return launcherTabLoader;
-        case "notifications":
-            return notificationsTabLoader;
+        case "windows":
+            return windowsTabLoader;
+        case "appearance_advanced":
+            return appearanceAdvancedSubpageLoader;
+        case "themes":
+            return themesTabLoader;
+        case "my_themes":
+        case "presets":
+            return presetsTabLoader;
+        case "theme_store":
+            return themeStoreSubpageLoader;
+        case "display":
+            return displayTabLoader;
+        case "monitors":
+            return monitorsTabLoader;
+        case "power":
+            return powerTabLoader;
         case "keyboard":
             return keyboardTabLoader;
+        case "apps":
+            return appsTabLoader;
+        case "notifications":
+            return notificationsTabLoader;
         case "shortcuts":
             return shortcutsTabLoader;
+        case "plugins":
+            return pluginsTabLoader;
         case "about":
             return aboutTabLoader;
         default:
             return null;
+        }
+    }
+
+    function playContentTransition() {
+        if (typeof contentFlickable !== "undefined" && contentFlickable) {
+            contentFlickable.contentY = 0;
+            contentFlickable.scrollTargetY = 0;
+        }
+        if (typeof tabSwitchAnim !== "undefined" && tabSwitchAnim)
+            tabSwitchAnim.restart();
+        if (typeof tabSlideAnim !== "undefined" && tabSlideAnim)
+            tabSlideAnim.restart();
+    }
+
+    function selectTab(tabId) {
+        root.subpageStack = [];
+        if (root.currentTab !== tabId) {
+            root.currentTab = tabId;
+        } else {
+            root.playContentTransition();
+        }
+    }
+
+    function pushSubpage(subId, title, icon) {
+        var stack = root.subpageStack.slice();
+        if (stack.length > 0 && stack[stack.length - 1].id === subId)
+            return;
+        stack.push({ "id": subId, "title": title || subId, "icon": icon || "" });
+        root.subpageStack = stack;
+        root.playContentTransition();
+    }
+
+    function popSubpage() {
+        if (root.subpageStack.length === 0)
+            return;
+        var stack = root.subpageStack.slice();
+        stack.pop();
+        root.subpageStack = stack;
+        root.playContentTransition();
+    }
+
+    function popToRoot() {
+        if (root.subpageStack.length === 0)
+            return;
+        root.subpageStack = [];
+        root.playContentTransition();
+    }
+
+    function navigateToRoute(tabName) {
+        if (!tabName || typeof tabName !== "string")
+            return;
+        var key = tabName.trim().toLowerCase();
+        var subRoutes = {
+            "general": { "tab": "appearance", "sub": null },
+            "theme": { "tab": "appearance", "sub": { "id": "colors", "title": qsTr("Colors"), "icon": "color_lens" } },
+            "colors": { "tab": "appearance", "sub": { "id": "colors", "title": qsTr("Colors"), "icon": "color_lens" } },
+            "apptheming": { "tab": "appearance", "sub": { "id": "apptheming", "title": qsTr("App auto theming"), "icon": "format_paint" } },
+            "bar": { "tab": "appearance", "sub": { "id": "bar", "title": qsTr("Bar"), "icon": "space_bar" } },
+            "launcher": { "tab": "appearance", "sub": { "id": "launcher", "title": qsTr("App Launcher"), "icon": "rocket_launch" } },
+            "windows": { "tab": "appearance", "sub": { "id": "windows", "title": qsTr("Windows"), "icon": "space_dashboard" } },
+            "gtk": { "tab": "appearance", "sub": { "id": "appearance_advanced", "title": qsTr("Advanced"), "icon": "tune" } },
+            "appearance_advanced": { "tab": "appearance", "sub": { "id": "appearance_advanced", "title": qsTr("Advanced"), "icon": "tune" } },
+            "monitors": { "tab": "display", "sub": { "id": "monitors", "title": qsTr("Monitors"), "icon": "monitor" } },
+            "wifi": { "tab": "network", "sub": { "id": "wifi", "title": qsTr("Wi-Fi"), "icon": "wifi" } },
+            "hotspot": { "tab": "network", "sub": { "id": "hotspot", "title": qsTr("Hotspot"), "icon": "wifi_tethering" } },
+            "vpn": { "tab": "network", "sub": { "id": "vpn", "title": qsTr("VPN"), "icon": "vpn_lock" } },
+            "dns": { "tab": "network", "sub": { "id": "dns", "title": qsTr("DNS"), "icon": "dns" } },
+            "bluetooth": { "tab": "connected_devices", "sub": { "id": "bluetooth", "title": qsTr("Bluetooth"), "icon": "bluetooth" } },
+            "my_themes": { "tab": "themes", "sub": { "id": "my_themes", "title": qsTr("My themes"), "icon": "style" } },
+            "defaultapps": { "tab": "apps", "sub": null }
+        };
+        if (subRoutes[key]) {
+            var route = subRoutes[key];
+            root.currentTab = route.tab;
+            root.subpageStack = route.sub ? [route.sub] : [];
+            root.playContentTransition();
+            return;
+        }
+        if (root.tabOrder.indexOf(key) !== -1) {
+            root.selectTab(key);
         }
     }
 
@@ -926,7 +1050,7 @@ FloatingWindow {
 
     function openTab(tabName) {
         if (tabName && typeof tabName === "string" && tabName.length > 0)
-            root.currentTab = tabName;
+            root.navigateToRoute(tabName);
 
         openWindow();
     }
@@ -1160,7 +1284,7 @@ FloatingWindow {
                 }
             }
             if (!isCurrentVisible && root.visibleSettingsTabs.length > 0)
-                root.currentTab = root.visibleSettingsTabs[0].id;
+                root.selectTab(root.visibleSettingsTabs[0].id);
 
         }
         flashTabTimer.restart();
@@ -1170,7 +1294,7 @@ FloatingWindow {
     title: "Shell Settings"
     implicitWidth: 1200
     implicitHeight: 700
-    color: Colors.cfg.base00
+    color: Colors.m3Surface
     visible: isOpen
     onClosed: {
         root.isOpen = false;
@@ -1188,7 +1312,7 @@ FloatingWindow {
         root.visible = true;
         SettingsService.activeWindow = root;
         if (SettingsService.currentTab)
-            root.currentTab = SettingsService.currentTab;
+            root.navigateToRoute(SettingsService.currentTab);
 
         if (SettingsService.pendingKeyRecorder) {
             SettingsService.pendingKeyRecorder = false;
@@ -1235,22 +1359,7 @@ FloatingWindow {
         }
     }
     onCurrentTabChanged: {
-        if (typeof contentFlickable !== "undefined" && contentFlickable)
-            contentFlickable.contentY = 0;
-
-        if (typeof tabSwitchAnim !== "undefined" && tabSwitchAnim)
-            tabSwitchAnim.restart();
-
-        if (typeof tabSlideAnim !== "undefined" && tabSlideAnim)
-            tabSlideAnim.restart();
-
-        if (typeof navRailFlickable !== "undefined" && navRailFlickable && typeof activeHighlight !== "undefined" && activeHighlight && activeHighlight.activeIndex >= 0) {
-            var targetItemY = activeHighlight.activeIndex * (52 + tabsCol.spacing);
-            if (targetItemY < navRailFlickable.contentY)
-                navRailFlickable.contentY = targetItemY;
-            else if (targetItemY + 52 > navRailFlickable.contentY + navRailFlickable.height)
-                navRailFlickable.contentY = Math.max(0, targetItemY + 52 - navRailFlickable.height);
-        }
+        root.playContentTransition();
         if (root.settingsSearchQuery.trim() !== "") {
             flashTabTimer.restart();
         } else {
@@ -1258,7 +1367,6 @@ FloatingWindow {
             var activeL = root.getActiveTabLoader();
             if (activeL && activeL.item && activeL.item.searchQuery !== undefined)
                 activeL.item.searchQuery = "";
-
         }
     }
 
@@ -1608,10 +1716,20 @@ FloatingWindow {
                 event.accepted = true;
                 return ;
             }
+            if (root.subpageStack.length > 0) {
+                root.popSubpage();
+                event.accepted = true;
+                return ;
+            }
             root.closeWindow();
             event.accepted = true;
         }
         Keys.onPressed: (event) => {
+            if (event.modifiers === Qt.AltModifier && event.key === Qt.Key_Left && root.subpageStack.length > 0) {
+                root.popSubpage();
+                event.accepted = true;
+                return ;
+            }
             if (root.activeMonitorsTab && root.activeMonitorsTab.confirmationActive) {
                 if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                     root.activeMonitorsTab.confirmChanges();
@@ -1631,10 +1749,10 @@ FloatingWindow {
                     currIdx = 0;
 
                 if (event.key === Qt.Key_PageDown || event.key === Qt.Key_Tab) {
-                    root.currentTab = root.tabOrder[(currIdx + 1) % root.tabOrder.length];
+                    root.selectTab(root.tabOrder[(currIdx + 1) % root.tabOrder.length]);
                     event.accepted = true;
                 } else if (event.key === Qt.Key_PageUp || event.key === Qt.Key_Backtab) {
-                    root.currentTab = root.tabOrder[(currIdx - 1 + root.tabOrder.length) % root.tabOrder.length];
+                    root.selectTab(root.tabOrder[(currIdx - 1 + root.tabOrder.length) % root.tabOrder.length]);
                     event.accepted = true;
                 }
             }
@@ -1642,35 +1760,33 @@ FloatingWindow {
 
         Rectangle {
             anchors.fill: parent
-            color: root.background
+            color: Colors.m3Surface
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 12
-                spacing: 10
+                anchors.margins: 16
+                spacing: 14
 
                 Item {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 44
+                    Layout.preferredHeight: 46
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 6
-                        anchors.rightMargin: 6
+                        anchors.leftMargin: 4
+                        anchors.rightMargin: 4
                         spacing: 12
 
                         Rectangle {
-                            implicitWidth: 36
-                            implicitHeight: 36
-                            radius: 10
-                            color: Qt.alpha(root.color1, 0.15)
-                            border.color: Qt.alpha(root.color1, 0.35)
-                            border.width: 1
+                            implicitWidth: 38
+                            implicitHeight: 38
+                            radius: Config.m3PillRadius(width)
+                            color: Colors.m3IconContainer
 
                             Text {
                                 anchors.centerIn: parent
                                 text: "settings"
-                                font.pixelSize: 22
+                                font.pixelSize: 21
                                 font.family: "Material Symbols Rounded"
                                 color: root.color1
                             }
@@ -1704,18 +1820,16 @@ FloatingWindow {
                         Rectangle {
                             implicitWidth: 36
                             implicitHeight: 36
-                            radius: 18
-                            color: winCloseH.hovered ? Qt.alpha(Colors.cfg.warning, 0.22) : (winCloseMa.pressed ? Qt.alpha(root.textColor, 0.12) : Qt.alpha(root.textColor, 0.06))
-                            border.color: winCloseH.hovered ? Qt.alpha(Colors.cfg.warning, 0.4) : Qt.alpha(root.borderCol, 0.3)
-                            border.width: 1
-                            scale: winCloseMa.pressed ? 0.9 : (winCloseH.hovered ? 1.08 : 1)
+                            radius: Config.m3PillRadius(width)
+                            color: winCloseH.hovered ? Qt.alpha(Colors.cfg.error, 0.20) : (winCloseMa.pressed ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainer)
+                            scale: winCloseMa.pressed ? 0.92 : 1
 
                             Text {
                                 anchors.centerIn: parent
                                 text: "close"
                                 font.family: "Material Symbols Rounded"
                                 font.pixelSize: 18
-                                color: winCloseH.hovered ? Colors.cfg.warning : root.textBright
+                                color: winCloseH.hovered ? Colors.cfg.error : root.textBright
                                 rotation: winCloseH.hovered ? 90 : 0
 
                                 Behavior on color {
@@ -1754,13 +1868,6 @@ FloatingWindow {
 
                             }
 
-                            Behavior on border.color {
-                                ColorAnimation {
-                                    duration: 150
-                                }
-
-                            }
-
                             Behavior on scale {
                                 NumberAnimation {
                                     duration: 150
@@ -1778,24 +1885,18 @@ FloatingWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    spacing: 10
+                    spacing: 18
 
-                    Rectangle {
+                    Item {
                         id: navRailCard
 
                         Layout.fillHeight: true
-                        Layout.preferredWidth: 240
-                        radius: 18
-                        color: root.surface
-                        border.color: Qt.alpha(root.borderCol, 0.35)
-                        border.width: 1
-                        clip: true
+                        Layout.preferredWidth: 262
                         opacity: root.introSidebar
 
                         ColumnLayout {
                             anchors.fill: parent
-                            anchors.margins: 10
-                            spacing: 8
+                            spacing: 12
 
                             Rectangle {
                                 id: fabConfig
@@ -1803,40 +1904,31 @@ FloatingWindow {
                                 property bool justCopied: false
 
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 56
-                                radius: 14
-                                color: fabH.hovered ? Qt.alpha(root.color1, 0.18) : Qt.alpha(root.color1, 0.1)
-                                border.color: fabConfig.justCopied ? Colors.cfg.success : Qt.alpha(root.color1, fabH.hovered ? 0.4 : 0.22)
-                                border.width: 1
-                                scale: fabMa.pressed ? 0.96 : (fabH.hovered ? 1.02 : 1)
+                                Layout.preferredHeight: 58
+                                radius: Config.m3ClampedCardRadius(height)
+                                color: fabConfig.justCopied
+                                    ? Qt.alpha(Colors.cfg.success, 0.16)
+                                    : (fabH.hovered ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer)
+                                scale: fabMa.pressed ? 0.97 : 1
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 12
-                                    anchors.rightMargin: 12
-                                    spacing: 10
+                                    anchors.leftMargin: 14
+                                    anchors.rightMargin: 14
+                                    spacing: 12
 
                                     Rectangle {
                                         implicitWidth: 36
                                         implicitHeight: 36
-                                        radius: 10
-                                        color: root.color1
-                                        scale: fabH.hovered ? 1.08 : 1
+                                        radius: Config.m3PillRadius(width)
+                                        color: fabConfig.justCopied ? Qt.alpha(Colors.cfg.success, 0.22) : Colors.m3SecondaryContainer
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: fabConfig.justCopied ? "check" : "folder"
-                                            font.pixelSize: 20
+                                            font.pixelSize: 19
                                             font.family: "Material Symbols Rounded"
-                                            color: root.foreground
-                                        }
-
-                                        Behavior on scale {
-                                            NumberAnimation {
-                                                duration: 180
-                                                easing.type: Easing.OutCubic
-                                            }
-
+                                            color: fabConfig.justCopied ? Colors.cfg.success : Colors.m3OnSecondaryContainer
                                         }
 
                                     }
@@ -1854,7 +1946,7 @@ FloatingWindow {
                                         }
 
                                         Text {
-                                            text: fabConfig.justCopied ? qsTr("Path in clipboard") : qsTr("Left: open | Right: copy")
+                                            text: fabConfig.justCopied ? qsTr("Copied to clipboard") : qsTr("Open or copy path")
                                             font.pixelSize: 11
                                             font.family: "Google Sans"
                                             color: root.textMuted
@@ -1901,13 +1993,6 @@ FloatingWindow {
 
                                 }
 
-                                Behavior on border.color {
-                                    ColorAnimation {
-                                        duration: 150
-                                    }
-
-                                }
-
                                 Behavior on scale {
                                     NumberAnimation {
                                         duration: 150
@@ -1918,30 +2003,29 @@ FloatingWindow {
 
                             }
 
-                            SettingDivider {
-                            }
-
                             Rectangle {
                                 id: searchBoxRect
 
                                 Layout.fillWidth: true
-                                implicitHeight: 38
-                                radius: 10
-                                color: root.surfaceContainer
-                                border.color: settingsSearchInput.activeFocus ? root.color1 : Qt.alpha(root.borderCol, 0.3)
-                                border.width: 1
+                                implicitHeight: 42
+                                radius: Config.m3PillRadius(height)
+                                color: settingsSearchInput.activeFocus ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.06) : Colors.m3SurfaceContainerHigh
+
+                                Behavior on color {
+                                    ColorAnimation { duration: 150 }
+                                }
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 10
-                                    spacing: 8
+                                    anchors.leftMargin: 14
+                                    anchors.rightMargin: 12
+                                    spacing: 10
 
                                     Text {
                                         text: "search"
                                         font.pixelSize: 18
                                         font.family: "Material Symbols Rounded"
-                                        color: settingsSearchInput.activeFocus ? root.color1 : root.textMuted
+                                        color: settingsSearchInput.activeFocus ? Colors.m3OnSecondaryContainer : root.textMuted
                                     }
 
                                     TextInput {
@@ -1950,23 +2034,23 @@ FloatingWindow {
                                         Layout.fillWidth: true
                                         font.pixelSize: 13
                                         font.family: "Google Sans"
-                                        color: root.textColor
+                                        color: root.textBright
                                         clip: true
                                         selectByMouse: true
                                         text: root.settingsSearchQuery
                                         onTextChanged: root.settingsSearchQuery = text
                                         onAccepted: {
                                             if (root.visibleSettingsTabs.length > 0) {
-                                                root.currentTab = root.visibleSettingsTabs[0].id;
+                                                root.selectTab(root.visibleSettingsTabs[0].id);
                                                 flashTabTimer.restart();
                                             }
                                         }
 
                                         Text {
-                                            text: qsTr("Search settings (Ctrl+F)...")
+                                            text: qsTr("Search settings...")
                                             font.pixelSize: 13
                                             font.family: "Google Sans"
-                                            color: Qt.alpha(root.textMuted, 0.65)
+                                            color: Qt.alpha(root.textMuted, 0.72)
                                             visible: parent.text === "" && !parent.activeFocus
                                             anchors.left: parent.left
                                             anchors.verticalCenter: parent.verticalCenter
@@ -1976,18 +2060,18 @@ FloatingWindow {
 
                                     Rectangle {
                                         visible: root.settingsSearchQuery !== ""
-                                        implicitWidth: 18
-                                        implicitHeight: 18
-                                        radius: 9
-                                        color: searchClearMa.containsMouse ? Qt.alpha(root.textColor, 0.22) : Qt.alpha(root.textColor, 0.12)
-                                        scale: searchClearMa.pressed ? 0.88 : (searchClearMa.containsMouse ? 1.1 : 1)
+                                        implicitWidth: 20
+                                        implicitHeight: 20
+                                        radius: 10
+                                        color: searchClearMa.containsMouse ? Colors.m3SecondaryContainer : Qt.alpha(root.textColor, 0.12)
+                                        scale: searchClearMa.pressed ? 0.88 : 1
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: "close"
                                             font.family: "Material Symbols Rounded"
-                                            font.pixelSize: 12
-                                            color: searchClearMa.containsMouse ? root.textBright : root.textMuted
+                                            font.pixelSize: 13
+                                            color: searchClearMa.containsMouse ? Colors.m3OnSecondaryContainer : root.textMuted
                                         }
 
                                         MouseArea {
@@ -2023,95 +2107,6 @@ FloatingWindow {
 
                             }
 
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 4
-
-                                Repeater {
-                                    model: [{
-                                        "id": "all",
-                                        "label": qsTr("All")
-                                    }, {
-                                        "id": "appearance",
-                                        "label": qsTr("Look")
-                                    }, {
-                                        "id": "desktop",
-                                        "label": qsTr("Desk")
-                                    }, {
-                                        "id": "system",
-                                        "label": qsTr("Sys")
-                                    }]
-
-                                    Rectangle {
-                                        id: catChip
-
-                                        required property var modelData
-                                        readonly property bool isSelected: root.selectedTabCategory === modelData.id
-
-                                        Layout.fillWidth: true
-                                        implicitHeight: 28
-                                        radius: 9
-                                        color: isSelected ? Qt.alpha(root.color1, catChipMa.containsMouse ? 0.3 : 0.22) : (catChipMa.containsMouse ? Qt.alpha(root.textColor, 0.1) : root.surfaceContainer)
-                                        border.color: isSelected ? root.color1 : (catChipMa.containsMouse ? Qt.alpha(root.borderCol, 0.5) : Qt.alpha(root.borderCol, 0.25))
-                                        border.width: 1
-                                        scale: catChipMa.pressed ? 0.94 : (catChipMa.containsMouse ? 1.04 : 1)
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: catChip.modelData.label
-                                            font.pixelSize: 11
-                                            font.bold: catChip.isSelected
-                                            font.family: "Google Sans"
-                                            color: catChip.isSelected ? root.color1 : (catChipMa.containsMouse ? root.textBright : root.textMuted)
-
-                                            Behavior on color {
-                                                ColorAnimation {
-                                                    duration: 160
-                                                }
-
-                                            }
-
-                                        }
-
-                                        MouseArea {
-                                            id: catChipMa
-
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                root.selectedTabCategory = catChip.modelData.id;
-                                            }
-                                        }
-
-                                        Behavior on color {
-                                            ColorAnimation {
-                                                duration: 160
-                                            }
-
-                                        }
-
-                                        Behavior on border.color {
-                                            ColorAnimation {
-                                                duration: 160
-                                            }
-
-                                        }
-
-                                        Behavior on scale {
-                                            NumberAnimation {
-                                                duration: 150
-                                                easing.type: Easing.OutCubic
-                                            }
-
-                                        }
-
-                                    }
-
-                                }
-
-                            }
-
                             Flickable {
                                 id: navRailFlickable
 
@@ -2119,7 +2114,7 @@ FloatingWindow {
 
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
-                                contentHeight: tabsColContainer.implicitHeight
+                                contentHeight: tabsColContainer.implicitHeight + 16
                                 clip: true
                                 boundsBehavior: Flickable.StopAtBounds
                                 maximumFlickVelocity: 4000
@@ -2152,189 +2147,152 @@ FloatingWindow {
                                     width: navRailFlickable.width
                                     implicitHeight: tabsCol.implicitHeight
 
-                                    Rectangle {
-                                        id: activeHighlight
-
-                                        readonly property int activeIndex: {
-                                            for (var i = 0; i < root.visibleSettingsTabs.length; ++i) {
-                                                if (root.visibleSettingsTabs[i].id === root.currentTab)
-                                                    return i;
-
-                                            }
-                                            return -1;
-                                        }
-
-                                        z: 0
-                                        radius: 14
-                                        color: root.color1
-                                        width: parent.width
-                                        height: 52
-                                        y: activeIndex >= 0 ? activeIndex * (52 + tabsCol.spacing) : -100
-                                        visible: activeIndex >= 0
-                                        opacity: (root.introTabs > 0.05 && activeIndex >= 0) ? 1 : 0
-
-                                        transform: Translate {
-                                            x: -24 * (1 - root.getTabProgress(activeHighlight.activeIndex >= 0 ? activeHighlight.activeIndex : 0))
-                                        }
-
-                                        Behavior on y {
-                                            NumberAnimation {
-                                                duration: 280
-                                                easing.type: Easing.OutCubic
-                                            }
-
-                                        }
-
-                                        Behavior on opacity {
-                                            NumberAnimation {
-                                                duration: 180
-                                            }
-
-                                        }
-
-                                    }
-
                                     ColumnLayout {
                                         id: tabsCol
 
-                                        anchors.fill: parent
-                                        spacing: 8
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        spacing: 14
                                         z: 1
 
                                         Repeater {
-                                            model: root.visibleSettingsTabs
+                                            model: root.visibleSettingsBlocks
 
-                                            Rectangle {
-                                                id: tabItemDelegate
+                                            delegate: Item {
+                                                id: navBlockCard
 
                                                 required property var modelData
                                                 required property int index
-                                                readonly property bool isActive: root.currentTab === modelData.id
 
                                                 Layout.fillWidth: true
-                                                Layout.preferredHeight: 52
-                                                radius: 14
+                                                implicitHeight: blockItemsCol.implicitHeight
                                                 opacity: root.getTabOpacity(index)
-                                                color: tabMaItem.containsMouse && !isActive ? Qt.alpha(root.textColor, 0.06) : "transparent"
-                                                scale: tabMaItem.pressed ? 0.96 : (tabMaItem.containsMouse && !isActive ? 1.01 : 1)
-
-                                                RowLayout {
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: 12
-                                                    anchors.rightMargin: 12
-                                                    spacing: 12
-
-                                                    Rectangle {
-                                                        implicitWidth: 34
-                                                        implicitHeight: 34
-                                                        radius: 10
-                                                        color: tabItemDelegate.isActive ? Qt.alpha(root.foreground, 0.18) : (tabMaItem.containsMouse ? Qt.alpha(root.color1, 0.15) : Qt.alpha(root.textColor, 0.06))
-
-                                                        Text {
-                                                            anchors.centerIn: parent
-                                                            text: tabItemDelegate.modelData.icon
-                                                            font.pixelSize: 20
-                                                            font.family: "Material Symbols Rounded"
-                                                            color: tabItemDelegate.isActive ? root.foreground : (tabMaItem.containsMouse ? root.color1 : root.textBright)
-
-                                                            Behavior on color {
-                                                                ColorAnimation {
-                                                                    duration: 150
-                                                                }
-
-                                                            }
-
-                                                        }
-
-                                                        Behavior on color {
-                                                            ColorAnimation {
-                                                                duration: 150
-                                                            }
-
-                                                        }
-
-                                                    }
-
-                                                    ColumnLayout {
-                                                        Layout.fillWidth: true
-                                                        spacing: 1
-
-                                                        Text {
-                                                            text: tabItemDelegate.modelData.name
-                                                            font.pixelSize: 14
-                                                            font.bold: true
-                                                            font.family: "Google Sans"
-                                                            color: tabItemDelegate.isActive ? root.foreground : (tabMaItem.containsMouse ? root.textBright : root.textColor)
-
-                                                            Behavior on color {
-                                                                ColorAnimation {
-                                                                    duration: 150
-                                                                }
-
-                                                            }
-
-                                                        }
-
-                                                        Text {
-                                                            text: tabItemDelegate.modelData.desc
-                                                            font.pixelSize: 11
-                                                            font.family: "Google Sans"
-                                                            color: tabItemDelegate.isActive ? Qt.alpha(root.foreground, 0.75) : root.textMuted
-                                                            Layout.fillWidth: true
-                                                            elide: Text.ElideRight
-
-                                                            Behavior on color {
-                                                                ColorAnimation {
-                                                                    duration: 150
-                                                                }
-
-                                                            }
-
-                                                        }
-
-                                                    }
-
-                                                }
-
-                                                MouseArea {
-                                                    id: tabMaItem
-
-                                                    anchors.fill: parent
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: {
-                                                        root.currentTab = tabItemDelegate.modelData.id;
-                                                        if (root.settingsSearchQuery.trim() !== "")
-                                                            flashTabTimer.restart();
-
-                                                    }
-                                                }
 
                                                 transform: Translate {
-                                                    x: -24 * (1 - root.getTabProgress(tabItemDelegate.index))
+                                                    x: -20 * (1 - root.getTabProgress(navBlockCard.index))
                                                 }
 
-                                                Behavior on color {
-                                                    ColorAnimation {
-                                                        duration: 150
+                                                ColumnLayout {
+                                                    id: blockItemsCol
+
+                                                    anchors.left: parent.left
+                                                    anchors.right: parent.right
+                                                    anchors.top: parent.top
+                                                    spacing: 3
+
+                                                    Repeater {
+                                                        model: navBlockCard.modelData.items
+
+                                                        delegate: Rectangle {
+                                                            id: tabItemDelegate
+
+                                                            required property var modelData
+                                                            required property int index
+                                                            readonly property bool isActive: root.currentTab === modelData.id
+                                                            readonly property bool isFirstInBlock: index === 0
+                                                            readonly property bool isLastInBlock: index === (navBlockCard.modelData.items.length - 1)
+
+                                                            Layout.fillWidth: true
+                                                            Layout.preferredHeight: 58
+                                                            topLeftRadius: isActive ? Config.m3ClampedCardRadius(height) : (isFirstInBlock ? Config.m3ClampedCardRadius(height) : Config.m3SegmentInnerRadius)
+                                                            topRightRadius: isActive ? Config.m3ClampedCardRadius(height) : (isFirstInBlock ? Config.m3ClampedCardRadius(height) : Config.m3SegmentInnerRadius)
+                                                            bottomLeftRadius: isActive ? Config.m3ClampedCardRadius(height) : (isLastInBlock ? Config.m3ClampedCardRadius(height) : Config.m3SegmentInnerRadius)
+                                                            bottomRightRadius: isActive ? Config.m3ClampedCardRadius(height) : (isLastInBlock ? Config.m3ClampedCardRadius(height) : Config.m3SegmentInnerRadius)
+                                                            color: isActive
+                                                                ? Colors.m3SecondaryContainer
+                                                                : (tabMaItem.pressed
+                                                                    ? Colors.m3SecondaryContainer
+                                                                    : (tabMaItem.containsMouse ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer))
+
+                                                            Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                                            Behavior on topLeftRadius { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                                                            Behavior on topRightRadius { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                                                            Behavior on bottomLeftRadius { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                                                            Behavior on bottomRightRadius { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                                                            RowLayout {
+                                                                anchors.fill: parent
+                                                                anchors.leftMargin: 14
+                                                                anchors.rightMargin: 14
+                                                                spacing: 12
+
+                                                                Rectangle {
+                                                                    implicitWidth: 36
+                                                                    implicitHeight: 36
+                                                                    radius: Config.m3PillRadius(width)
+                                                                    color: tabItemDelegate.isActive
+                                                                        ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.16)
+                                                                        : Colors.m3IconContainer
+
+                                                                    Behavior on color {
+                                                                        ColorAnimation { duration: 160 }
+                                                                    }
+
+                                                                    Text {
+                                                                        anchors.centerIn: parent
+                                                                        text: tabItemDelegate.modelData.icon
+                                                                        font.pixelSize: 18
+                                                                        font.family: "Material Symbols Rounded"
+                                                                        color: tabItemDelegate.isActive ? Colors.m3OnSecondaryContainer : Colors.cfg.primary
+
+                                                                        Behavior on color {
+                                                                            ColorAnimation { duration: 160 }
+                                                                        }
+                                                                    }
+                                                                }
+
+                                                                ColumnLayout {
+                                                                    Layout.fillWidth: true
+                                                                    spacing: 2
+
+                                                                    Text {
+                                                                        text: tabItemDelegate.modelData.name
+                                                                        font.pixelSize: 13
+                                                                        font.bold: true
+                                                                        font.family: "Google Sans"
+                                                                        color: tabItemDelegate.isActive ? Colors.m3OnSecondaryContainer : root.textBright
+                                                                        Layout.fillWidth: true
+                                                                        elide: Text.ElideRight
+
+                                                                        Behavior on color {
+                                                                            ColorAnimation { duration: 160 }
+                                                                        }
+                                                                    }
+
+                                                                    Text {
+                                                                        text: tabItemDelegate.modelData.desc
+                                                                        font.pixelSize: 11
+                                                                        font.family: "Google Sans"
+                                                                        color: tabItemDelegate.isActive ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.78) : root.textMuted
+                                                                        Layout.fillWidth: true
+                                                                        elide: Text.ElideRight
+
+                                                                        Behavior on color {
+                                                                            ColorAnimation { duration: 160 }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+
+                                                            MouseArea {
+                                                                id: tabMaItem
+
+                                                                anchors.fill: parent
+                                                                hoverEnabled: true
+                                                                cursorShape: Qt.PointingHandCursor
+                                                                onClicked: {
+                                                                    root.selectTab(tabItemDelegate.modelData.id);
+                                                                    if (root.settingsSearchQuery.trim() !== "")
+                                                                        flashTabTimer.restart();
+                                                                }
+                                                            }
+                                                        }
                                                     }
-
                                                 }
-
-                                                Behavior on scale {
-                                                    NumberAnimation {
-                                                        duration: 200
-                                                        easing.type: Easing.OutQuint
-                                                    }
-
-                                                }
-
                                             }
-
                                         }
-
                                     }
-
                                 }
 
                                 Behavior on contentY {
@@ -2357,27 +2315,122 @@ FloatingWindow {
 
                     }
 
-                    Rectangle {
+                    Item {
                         id: contentContainerCard
 
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: 18
-                        color: root.surfaceContainer
-                        border.color: Qt.alpha(root.borderCol, 0.35)
-                        border.width: 1
                         clip: true
                         opacity: root.introContent
                         scale: 0.98 + (0.02 * root.introContent)
+
+                        Rectangle {
+                            id: subpageHeaderBar
+
+                            visible: root.subpageStack.length > 0
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            height: visible ? 52 : 0
+                            color: Colors.m3Surface
+                            z: 10
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 6
+                                anchors.rightMargin: 12
+                                spacing: 10
+
+                                Rectangle {
+                                    implicitWidth: 36
+                                    implicitHeight: 36
+                                    radius: Config.m3PillRadius(width)
+                                    color: backBtnMa.pressed
+                                        ? Colors.m3SecondaryContainer
+                                        : (backBtnMa.containsMouse ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer)
+
+                                    Behavior on color {
+                                        ColorAnimation { duration: 140 }
+                                    }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "arrow_back"
+                                        font.family: "Material Symbols Rounded"
+                                        font.pixelSize: 19
+                                        color: backBtnMa.containsMouse ? Colors.m3OnSecondaryContainer : root.textBright
+                                    }
+
+                                    MouseArea {
+                                        id: backBtnMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.popSubpage()
+                                    }
+                                }
+
+                                Text {
+                                    text: root.currentTabMeta ? root.currentTabMeta.name : ""
+                                    font.family: "Google Sans"
+                                    font.pixelSize: 13
+                                    font.bold: true
+                                    color: rootCrumbMa.containsMouse ? Colors.m3OnSecondaryContainer : root.textMuted
+
+                                    MouseArea {
+                                        id: rootCrumbMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.popToRoot()
+                                    }
+                                }
+
+                                Repeater {
+                                    model: root.subpageStack
+
+                                    delegate: RowLayout {
+                                        required property var modelData
+                                        required property int index
+                                        readonly property bool isCurrent: index === (root.subpageStack.length - 1)
+
+                                        spacing: 6
+
+                                        Text {
+                                            text: "chevron_right"
+                                            font.family: "Material Symbols Rounded"
+                                            font.pixelSize: 17
+                                            color: root.textMuted
+                                        }
+
+                                        Text {
+                                            text: modelData.title || modelData.id
+                                            font.family: "Google Sans"
+                                            font.pixelSize: 14
+                                            font.bold: true
+                                            color: isCurrent ? root.textBright : root.textMuted
+                                        }
+                                    }
+                                }
+
+                                Item { Layout.fillWidth: true }
+                            }
+                        }
 
                         Flickable {
                             id: contentFlickable
 
                             property real scrollTargetY: contentY
 
-                            anchors.fill: parent
-                            anchors.margins: 20
-                            contentHeight: contentCol.implicitHeight
+                            anchors.top: subpageHeaderBar.bottom
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            anchors.leftMargin: 6
+                            anchors.rightMargin: 10
+                            anchors.topMargin: root.subpageStack.length > 0 ? 12 : 4
+                            anchors.bottomMargin: 12
+                            contentHeight: contentCol.implicitHeight + 16
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
                             maximumFlickVelocity: 4000
@@ -2386,7 +2439,7 @@ FloatingWindow {
                                 if (!scrollAnim.running)
                                     scrollTargetY = contentY;
 
-                                if (root.currentTab === "theme" && contentY + height >= contentHeight - 400) {
+                                if (root.activePageId === "colors" && contentY + height >= contentHeight - 400) {
                                     if (root.paletteDisplayLimit < root.displayedPalettes.length)
                                         root.paletteDisplayLimit += 36;
 
@@ -2413,7 +2466,7 @@ FloatingWindow {
                                 id: contentCol
 
                                 width: parent.width
-                                spacing: 20
+                                spacing: 22
                                 opacity: 1
 
                                 NumberAnimation {
@@ -2439,423 +2492,400 @@ FloatingWindow {
                                 }
 
                                 Component {
-                                    id: generalTabComp
-
-                                    GeneralTab {
-                                        settingsRoot: settingsWindowRoot
-                                    }
-
+                                    id: networkTabComp
+                                    NetworkTab { settingsRoot: settingsWindowRoot }
                                 }
-
+                                Component {
+                                    id: wifiSubpageComp
+                                    WifiSubpage { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
+                                    id: hotspotSubpageComp
+                                    HotspotSubpage { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
+                                    id: vpnSubpageComp
+                                    VpnSubpage { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
+                                    id: dnsSubpageComp
+                                    DnsSubpage { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
+                                    id: connectedDevicesTabComp
+                                    ConnectedDevicesTab { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
+                                    id: bluetoothSubpageComp
+                                    BluetoothSubpage { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
+                                    id: asuraShareSubpageComp
+                                    InConstructionView {
+                                        icon: "share"
+                                        title: qsTr("Asura share")
+                                        subtitle: qsTr("Fast peer-to-peer file and link sharing between nearby devices is under construction.")
+                                    }
+                                }
+                                Component {
+                                    id: asuraSyncSubpageComp
+                                    InConstructionView {
+                                        icon: "sync"
+                                        title: qsTr("Asura sync")
+                                        subtitle: qsTr("Cross-device clipboard, notification, and settings sync is under construction.")
+                                    }
+                                }
+                                Component {
+                                    id: appearanceTabComp
+                                    AppearanceTab { settingsRoot: settingsWindowRoot }
+                                }
                                 Component {
                                     id: themeTabComp
-
-                                    ThemeTab {
-                                        settingsRoot: settingsWindowRoot
-                                    }
-
+                                    ThemeTab { settingsRoot: settingsWindowRoot }
                                 }
-
-                                Component {
-                                    id: barTabComp
-
-                                    BarTab {
-                                        settingsRoot: settingsWindowRoot
-                                    }
-
-                                }
-
-                                Component {
-                                    id: windowsTabComp
-
-                                    WindowsTab {
-                                        settingsRoot: settingsWindowRoot
-                                    }
-
-                                }
-
-                                Component {
-                                    id: appsTabComp
-
-                                    AppsTab {
-                                        settingsRoot: settingsWindowRoot
-                                    }
-
-                                }
-
-                                Component {
-                                    id: monitorsTabComp
-
-                                    MonitorsTab {
-                                        settingsRoot: settingsWindowRoot
-                                    }
-
-                                }
-
-                                Component {
-                                    id: presetsTabComp
-
-                                    PresetsTab {
-                                        settingsRoot: settingsWindowRoot
-                                    }
-
-                                }
-
                                 Component {
                                     id: appthemingTabComp
-
-                                    AppThemingTab {
-                                        settingsRoot: settingsWindowRoot
-                                    }
-
+                                    AppThemingTab { settingsRoot: settingsWindowRoot }
                                 }
-
                                 Component {
-                                    id: gtkTabComp
-
-                                    GtkTab {
-                                        settingsRoot: settingsWindowRoot
-                                    }
-
+                                    id: barTabComp
+                                    BarTab { settingsRoot: settingsWindowRoot }
                                 }
-
                                 Component {
                                     id: launcherTabComp
-
-                                    LauncherTab {
-                                        settingsRoot: settingsWindowRoot
-                                    }
-
+                                    LauncherTab { settingsRoot: settingsWindowRoot }
                                 }
-
                                 Component {
-                                    id: notificationsTabComp
-
-                                    NotificationsTab {
-                                        settingsRoot: settingsWindowRoot
-                                    }
-
+                                    id: windowsTabComp
+                                    WindowsTab { settingsRoot: settingsWindowRoot }
                                 }
-
+                                Component {
+                                    id: appearanceAdvancedSubpageComp
+                                    AppearanceAdvancedSubpage { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
+                                    id: themesTabComp
+                                    ThemesTab { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
+                                    id: themeStoreSubpageComp
+                                    InConstructionView {
+                                        icon: "storefront"
+                                        title: qsTr("Theme Store")
+                                        subtitle: qsTr("Community theme gallery and one-click theme installs are under construction.")
+                                    }
+                                }
+                                Component {
+                                    id: displayTabComp
+                                    DisplayTab { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
+                                    id: monitorsTabComp
+                                    MonitorsTab { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
+                                    id: powerTabComp
+                                    PowerTab { settingsRoot: settingsWindowRoot }
+                                }
                                 Component {
                                     id: keyboardTabComp
-
-                                    KeyboardTab {
-                                        settingsRoot: settingsWindowRoot
-                                    }
-
+                                    KeyboardTab { settingsRoot: settingsWindowRoot }
                                 }
-
+                                Component {
+                                    id: appsTabComp
+                                    AppsTab { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
+                                    id: notificationsTabComp
+                                    NotificationsTab { settingsRoot: settingsWindowRoot }
+                                }
                                 Component {
                                     id: shortcutsTabComp
-
-                                    ShortcutsTab {
-                                        settingsRoot: settingsWindowRoot
-                                    }
-
+                                    ShortcutsTab { settingsRoot: settingsWindowRoot }
                                 }
-
+                                Component {
+                                    id: presetsTabComp
+                                    PresetsTab { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
+                                    id: pluginsTabComp
+                                    InConstructionView {
+                                        icon: "extension"
+                                        title: qsTr("Plugins")
+                                        subtitle: qsTr("The Asura Shell plugin manager and extension API are currently under construction.")
+                                    }
+                                }
                                 Component {
                                     id: aboutTabComp
-
-                                    AboutTab {
-                                        settingsRoot: settingsWindowRoot
-                                    }
-
+                                    AboutTab { settingsRoot: settingsWindowRoot }
                                 }
 
+                                // Block 1 Loaders
                                 Loader {
-                                    id: generalTabLoader
-
-                                    property bool loadedOnce: root.currentTab === "general"
-
+                                    id: networkTabLoader
+                                    property bool loadedOnce: root.activePageId === "network"
                                     Layout.fillWidth: true
-                                    active: root.currentTab === "general" || loadedOnce
-                                    onActiveChanged: {
-                                        if (active) {
-                                            loadedOnce = true;
-                                        }
-                                    }
-                                    visible: root.currentTab === "general"
-                                    sourceComponent: (active ? generalTabComp : null)
-                                    onLoaded: {
-                                        if (visible && root.settingsSearchQuery.trim() !== "")
-                                            flashTabTimer.restart();
-
-                                    }
+                                    active: root.activePageId === "network" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "network"
+                                    sourceComponent: active ? networkTabComp : null
+                                    onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
+                                }
+                                Loader {
+                                    id: wifiSubpageLoader
+                                    property bool loadedOnce: false
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "wifi" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "wifi"
+                                    sourceComponent: active ? wifiSubpageComp : null
+                                }
+                                Loader {
+                                    id: hotspotSubpageLoader
+                                    property bool loadedOnce: false
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "hotspot" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "hotspot"
+                                    sourceComponent: active ? hotspotSubpageComp : null
+                                }
+                                Loader {
+                                    id: vpnSubpageLoader
+                                    property bool loadedOnce: false
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "vpn" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "vpn"
+                                    sourceComponent: active ? vpnSubpageComp : null
+                                }
+                                Loader {
+                                    id: dnsSubpageLoader
+                                    property bool loadedOnce: false
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "dns" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "dns"
+                                    sourceComponent: active ? dnsSubpageComp : null
+                                }
+                                Loader {
+                                    id: connectedDevicesTabLoader
+                                    property bool loadedOnce: false
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "connected_devices" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "connected_devices"
+                                    sourceComponent: active ? connectedDevicesTabComp : null
+                                }
+                                Loader {
+                                    id: bluetoothSubpageLoader
+                                    property bool loadedOnce: false
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "bluetooth" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "bluetooth"
+                                    sourceComponent: active ? bluetoothSubpageComp : null
+                                }
+                                Loader {
+                                    id: asuraShareSubpageLoader
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "asura_share"
+                                    visible: active
+                                    sourceComponent: active ? asuraShareSubpageComp : null
+                                }
+                                Loader {
+                                    id: asuraSyncSubpageLoader
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "asura_sync"
+                                    visible: active
+                                    sourceComponent: active ? asuraSyncSubpageComp : null
                                 }
 
+                                // Block 2 Loaders
+                                Loader {
+                                    id: appearanceTabLoader
+                                    property bool loadedOnce: false
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "appearance" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "appearance"
+                                    sourceComponent: active ? appearanceTabComp : null
+                                    onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
+                                }
                                 Loader {
                                     id: themeTabLoader
-
                                     property bool loadedOnce: false
-
                                     Layout.fillWidth: true
-                                    active: root.currentTab === "theme" || loadedOnce
-                                    onActiveChanged: {
-                                        if (active) {
-                                            loadedOnce = true;
-                                        }
-                                    }
-                                    visible: root.currentTab === "theme"
-                                    sourceComponent: (active ? themeTabComp : null)
-                                    onLoaded: {
-                                        if (visible && root.settingsSearchQuery.trim() !== "")
-                                            flashTabTimer.restart();
-
-                                    }
+                                    active: root.activePageId === "colors" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "colors"
+                                    sourceComponent: active ? themeTabComp : null
+                                    onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
                                 }
-
-                                Loader {
-                                    id: barTabLoader
-
-                                    property bool loadedOnce: false
-
-                                    Layout.fillWidth: true
-                                    active: root.currentTab === "bar" || loadedOnce
-                                    onActiveChanged: {
-                                        if (active) {
-                                            loadedOnce = true;
-                                        }
-                                    }
-                                    visible: root.currentTab === "bar"
-                                    sourceComponent: (active ? barTabComp : null)
-                                    onLoaded: {
-                                        if (visible && root.settingsSearchQuery.trim() !== "")
-                                            flashTabTimer.restart();
-
-                                    }
-                                }
-
-                                Loader {
-                                    id: windowsTabLoader
-
-                                    property bool loadedOnce: false
-
-                                    Layout.fillWidth: true
-                                    active: root.currentTab === "windows" || loadedOnce
-                                    onActiveChanged: {
-                                        if (active) {
-                                            loadedOnce = true;
-                                        }
-                                    }
-                                    visible: root.currentTab === "windows"
-                                    sourceComponent: (active ? windowsTabComp : null)
-                                    onLoaded: {
-                                        if (visible && root.settingsSearchQuery.trim() !== "")
-                                            flashTabTimer.restart();
-
-                                    }
-                                }
-
-                                Loader {
-                                    id: appsTabLoader
-
-                                    property bool loadedOnce: false
-
-                                    Layout.fillWidth: true
-                                    active: root.currentTab === "defaultapps" || loadedOnce
-                                    onActiveChanged: {
-                                        if (active) {
-                                            loadedOnce = true;
-                                        }
-                                    }
-                                    visible: root.currentTab === "defaultapps"
-                                    sourceComponent: (active ? appsTabComp : null)
-                                    onLoaded: {
-                                        if (visible && root.settingsSearchQuery.trim() !== "")
-                                            flashTabTimer.restart();
-
-                                    }
-                                }
-
-                                Loader {
-                                    id: monitorsTabLoader
-
-                                    property bool loadedOnce: false
-
-                                    Layout.fillWidth: true
-                                    active: root.currentTab === "monitors" || loadedOnce
-                                    onActiveChanged: {
-                                        if (active) {
-                                            loadedOnce = true;
-                                        }
-                                    }
-                                    visible: root.currentTab === "monitors"
-                                    sourceComponent: (active ? monitorsTabComp : null)
-                                    onLoaded: {
-                                        if (visible && root.settingsSearchQuery.trim() !== "")
-                                            flashTabTimer.restart();
-
-                                    }
-                                }
-
-                                Loader {
-                                    id: presetsTabLoader
-
-                                    property bool loadedOnce: false
-
-                                    Layout.fillWidth: true
-                                    active: root.currentTab === "presets" || loadedOnce
-                                    onActiveChanged: {
-                                        if (active) {
-                                            loadedOnce = true;
-                                        }
-                                    }
-                                    visible: root.currentTab === "presets"
-                                    sourceComponent: (active ? presetsTabComp : null)
-                                    onLoaded: {
-                                        if (visible && root.settingsSearchQuery.trim() !== "")
-                                            flashTabTimer.restart();
-
-                                    }
-                                }
-
                                 Loader {
                                     id: appthemingTabLoader
-
                                     property bool loadedOnce: false
-
                                     Layout.fillWidth: true
-                                    active: root.currentTab === "apptheming" || loadedOnce
-                                    onActiveChanged: {
-                                        if (active) {
-                                            loadedOnce = true;
-                                        }
-                                    }
-                                    visible: root.currentTab === "apptheming"
-                                    sourceComponent: (active ? appthemingTabComp : null)
-                                    onLoaded: {
-                                        if (visible && root.settingsSearchQuery.trim() !== "")
-                                            flashTabTimer.restart();
-
-                                    }
+                                    active: root.activePageId === "apptheming" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "apptheming"
+                                    sourceComponent: active ? appthemingTabComp : null
+                                    onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
                                 }
-
                                 Loader {
-                                    id: gtkTabLoader
-
+                                    id: barTabLoader
                                     property bool loadedOnce: false
-
                                     Layout.fillWidth: true
-                                    active: root.currentTab === "gtk" || loadedOnce
-                                    onActiveChanged: {
-                                        if (active) {
-                                            loadedOnce = true;
-                                        }
-                                    }
-                                    visible: root.currentTab === "gtk"
-                                    sourceComponent: (active ? gtkTabComp : null)
-                                    onLoaded: {
-                                        if (visible && root.settingsSearchQuery.trim() !== "")
-                                            flashTabTimer.restart();
-
-                                    }
+                                    active: root.activePageId === "bar" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "bar"
+                                    sourceComponent: active ? barTabComp : null
+                                    onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
                                 }
-
                                 Loader {
                                     id: launcherTabLoader
-
                                     property bool loadedOnce: false
-
                                     Layout.fillWidth: true
-                                    active: root.currentTab === "launcher" || loadedOnce
-                                    onActiveChanged: {
-                                        if (active) {
-                                            loadedOnce = true;
-                                        }
-                                    }
-                                    visible: root.currentTab === "launcher"
-                                    sourceComponent: (active ? launcherTabComp : null)
-                                    onLoaded: {
-                                        if (visible && root.settingsSearchQuery.trim() !== "")
-                                            flashTabTimer.restart();
-
-                                    }
+                                    active: root.activePageId === "launcher" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "launcher"
+                                    sourceComponent: active ? launcherTabComp : null
+                                    onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
                                 }
-
                                 Loader {
-                                    id: notificationsTabLoader
-
+                                    id: windowsTabLoader
                                     property bool loadedOnce: false
-
                                     Layout.fillWidth: true
-                                    active: root.currentTab === "notifications" || loadedOnce
-                                    onActiveChanged: {
-                                        if (active) {
-                                            loadedOnce = true;
-                                        }
-                                    }
-                                    visible: root.currentTab === "notifications"
-                                    sourceComponent: (active ? notificationsTabComp : null)
-                                    onLoaded: {
-                                        if (visible && root.settingsSearchQuery.trim() !== "")
-                                            flashTabTimer.restart();
-
-                                    }
+                                    active: root.activePageId === "windows" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "windows"
+                                    sourceComponent: active ? windowsTabComp : null
+                                    onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
+                                }
+                                Loader {
+                                    id: appearanceAdvancedSubpageLoader
+                                    property bool loadedOnce: false
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "appearance_advanced" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "appearance_advanced"
+                                    sourceComponent: active ? appearanceAdvancedSubpageComp : null
+                                }
+                                Loader {
+                                    id: themesTabLoader
+                                    property bool loadedOnce: false
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "themes" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "themes"
+                                    sourceComponent: active ? themesTabComp : null
+                                }
+                                Loader {
+                                    id: themeStoreSubpageLoader
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "theme_store"
+                                    visible: active
+                                    sourceComponent: active ? themeStoreSubpageComp : null
                                 }
 
+                                // Block 3 Loaders
+                                Loader {
+                                    id: displayTabLoader
+                                    property bool loadedOnce: false
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "display" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "display"
+                                    sourceComponent: active ? displayTabComp : null
+                                }
+                                Loader {
+                                    id: monitorsTabLoader
+                                    property bool loadedOnce: false
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "monitors" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "monitors"
+                                    sourceComponent: active ? monitorsTabComp : null
+                                    onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
+                                }
+                                Loader {
+                                    id: powerTabLoader
+                                    property bool loadedOnce: false
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "power" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "power"
+                                    sourceComponent: active ? powerTabComp : null
+                                }
                                 Loader {
                                     id: keyboardTabLoader
-
                                     property bool loadedOnce: false
-
                                     Layout.fillWidth: true
-                                    active: root.currentTab === "keyboard" || loadedOnce
-                                    onActiveChanged: {
-                                        if (active) {
-                                            loadedOnce = true;
-                                        }
-                                    }
-                                    visible: root.currentTab === "keyboard"
-                                    sourceComponent: (active ? keyboardTabComp : null)
-                                    onLoaded: {
-                                        if (visible && root.settingsSearchQuery.trim() !== "")
-                                            flashTabTimer.restart();
-
-                                    }
+                                    active: root.activePageId === "keyboard" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "keyboard"
+                                    sourceComponent: active ? keyboardTabComp : null
+                                    onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
                                 }
 
+                                // Block 4 Loaders
+                                Loader {
+                                    id: appsTabLoader
+                                    property bool loadedOnce: false
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "apps" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "apps"
+                                    sourceComponent: active ? appsTabComp : null
+                                    onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
+                                }
+                                Loader {
+                                    id: notificationsTabLoader
+                                    property bool loadedOnce: false
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "notifications" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "notifications"
+                                    sourceComponent: active ? notificationsTabComp : null
+                                    onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
+                                }
                                 Loader {
                                     id: shortcutsTabLoader
-
                                     property bool loadedOnce: false
-
                                     Layout.fillWidth: true
-                                    active: root.currentTab === "shortcuts" || loadedOnce
-                                    onActiveChanged: {
-                                        if (active) {
-                                            loadedOnce = true;
-                                        }
-                                    }
-                                    visible: root.currentTab === "shortcuts"
-                                    sourceComponent: (active ? shortcutsTabComp : null)
-                                    onLoaded: {
-                                        if (visible && root.settingsSearchQuery.trim() !== "")
-                                            flashTabTimer.restart();
-
-                                    }
+                                    active: root.activePageId === "shortcuts" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "shortcuts"
+                                    sourceComponent: active ? shortcutsTabComp : null
+                                    onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
                                 }
 
+                                // Block 5 Loaders (presetsTabLoader shared by Presets & Themes -> My themes)
+                                Loader {
+                                    id: presetsTabLoader
+                                    property bool loadedOnce: false
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "presets" || root.activePageId === "my_themes" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "presets" || root.activePageId === "my_themes"
+                                    sourceComponent: active ? presetsTabComp : null
+                                    onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
+                                }
+                                Loader {
+                                    id: pluginsTabLoader
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "plugins"
+                                    visible: active
+                                    sourceComponent: active ? pluginsTabComp : null
+                                }
                                 Loader {
                                     id: aboutTabLoader
-
                                     property bool loadedOnce: false
-
                                     Layout.fillWidth: true
-                                    active: root.currentTab === "about" || loadedOnce
-                                    onActiveChanged: {
-                                        if (active) {
-                                            loadedOnce = true;
-                                        }
-                                    }
-                                    visible: root.currentTab === "about"
-                                    sourceComponent: (active ? aboutTabComp : null)
-                                    onLoaded: {
-                                        if (visible && root.settingsSearchQuery.trim() !== "")
-                                            flashTabTimer.restart();
-
-                                    }
+                                    active: root.activePageId === "about" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "about"
+                                    sourceComponent: active ? aboutTabComp : null
+                                    onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
                                 }
 
                                 Item {

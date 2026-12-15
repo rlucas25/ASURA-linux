@@ -63,7 +63,7 @@ Item {
             radius: 16
             color: root.surface
             border.color: Qt.alpha(root.color1, 0.45)
-            border.width: 1.5
+            border.width: 0
             clip: true
             scale: root.showWidgetConfigModal ? 1 : 0.95
 
@@ -97,7 +97,7 @@ Item {
                             radius: 10
                             color: Qt.alpha(root.color1, 0.15)
                             border.color: Qt.alpha(root.color1, 0.35)
-                            border.width: 1
+                            border.width: 0
 
                             Text {
                                 anchors.centerIn: parent
@@ -129,7 +129,7 @@ Item {
                                     radius: 6
                                     color: Qt.alpha(root.color2, 0.18)
                                     border.color: Qt.alpha(root.color2, 0.4)
-                                    border.width: 1
+                                    border.width: 0
 
                                     Text {
                                         id: zoneBadgeText
@@ -198,7 +198,7 @@ Item {
                                     radius: 6
                                     color: Qt.alpha(Colors.cfg.primary, 0.15)
                                     border.color: Qt.alpha(Colors.cfg.primary, 0.4)
-                                    border.width: 1
+                                    border.width: 0
 
                                     RowLayout {
                                         id: modalWsPreviewRow
@@ -318,7 +318,7 @@ Item {
                                     radius: 6
                                     color: Qt.alpha(Colors.cfg.primary, 0.15)
                                     border.color: Qt.alpha(Colors.cfg.primary, 0.4)
-                                    border.width: 1
+                                    border.width: 0
 
                                     RowLayout {
                                         id: modalClockPreviewRow
@@ -437,7 +437,7 @@ Item {
                                 radius: 8
                                 color: Qt.alpha(Colors.cfg.primary, 0.15)
                                 border.color: Qt.alpha(Colors.cfg.primary, 0.35)
-                                border.width: 1
+                                border.width: 0
 
                                 Text {
                                     anchors.centerIn: parent
@@ -474,7 +474,7 @@ Item {
                                 variant: "secondary"
                                 compact: true
                                 onClicked: {
-                                    root.currentTab = "launcher";
+                                    root.openTab("launcher");
                                     root.closeWidgetConfigModal();
                                 }
                             }

@@ -6,4 +6,7 @@ SettingButton 1.0 SettingButton.qml
 SettingDivider 1.0 SettingDivider.qml
 SettingRow 1.0 SettingRow.qml
 SettingGroup 1.0 SettingGroup.qml
+SettingNavGroup 1.0 SettingNavGroup.qml
+SettingNavItem 1.0 SettingNavItem.qml
+InConstructionView 1.0 InConstructionView.qml
 AboutCard 1.0 AboutCard.qml

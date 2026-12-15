@@ -60,7 +60,6 @@ ColumnLayout {
 
     Layout.fillWidth: true
     spacing: 16
-    visible: root.currentTab === "presets"
     onVisibleChanged: {
         if (visible)
             PresetService.loadPresets();
@@ -112,7 +111,7 @@ ColumnLayout {
             radius: 13
             color: Qt.alpha(Colors.cfg.primary, 0.12)
             border.color: Qt.alpha(Colors.cfg.primary, 0.3)
-            border.width: 1
+            border.width: 0
 
             Text {
                 id: countText
@@ -136,7 +135,7 @@ ColumnLayout {
         visible: presetsTabCol.statusMessage !== ""
         color: Qt.alpha(root.color1, 0.18)
         border.color: Qt.alpha(root.color1, 0.4)
-        border.width: 1
+        border.width: 0
 
         RowLayout {
             anchors.fill: parent
@@ -189,7 +188,7 @@ ColumnLayout {
             radius: 10
             color: root.surfaceContainer
             border.color: searchInput.activeFocus ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-            border.width: 1
+            border.width: 0
 
             RowLayout {
                 anchors.fill: parent
@@ -270,7 +269,7 @@ ColumnLayout {
         radius: 14
         color: root.surfaceContainer
         border.color: Qt.alpha(root.color1, 0.5)
-        border.width: 1.5
+        border.width: 0
         implicitHeight: saveCardCol.implicitHeight + 28
         clip: true
 
@@ -319,7 +318,7 @@ ColumnLayout {
                 radius: 10
                 color: root.surface
                 border.color: Qt.alpha(root.borderCol, 0.4)
-                border.width: 1
+                border.width: 0
 
                 RowLayout {
                     anchors.fill: parent
@@ -382,7 +381,7 @@ ColumnLayout {
                                 radius: 4
                                 color: Qt.alpha(Colors.cfg.primary, 0.16)
                                 border.color: Qt.alpha(Colors.cfg.primary, 0.4)
-                                border.width: 1
+                                border.width: 0
 
                                 RowLayout {
                                     id: accentBadgeRow
@@ -420,7 +419,7 @@ ColumnLayout {
                                 radius: 7
                                 color: Colors.cfg.primary
                                 border.color: Qt.alpha("#ffffff", 0.2)
-                                border.width: 1
+                                border.width: 0
                             }
 
                             Rectangle {
@@ -429,7 +428,7 @@ ColumnLayout {
                                 radius: 7
                                 color: Colors.cfg.secondary
                                 border.color: Qt.alpha("#ffffff", 0.2)
-                                border.width: 1
+                                border.width: 0
                             }
 
                             Rectangle {
@@ -438,7 +437,7 @@ ColumnLayout {
                                 radius: 7
                                 color: Colors.cfg.surface
                                 border.color: Qt.alpha("#ffffff", 0.2)
-                                border.width: 1
+                                border.width: 0
                             }
 
                             Rectangle {
@@ -447,7 +446,7 @@ ColumnLayout {
                                 radius: 7
                                 color: Colors.cfg.base00
                                 border.color: Qt.alpha("#ffffff", 0.2)
-                                border.width: 1
+                                border.width: 0
                             }
 
                             Text {
@@ -699,7 +698,7 @@ ColumnLayout {
                             radius: 8
                             color: isChecked ? Qt.alpha(root.color1, 0.18) : (checkItemH.hovered ? root.surface : Qt.alpha(root.surface, 0.5))
                             border.color: isChecked ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-                            border.width: isChecked ? 1.5 : 1
+                            border.width: isChecked ? 1.5 : 0
 
                             RowLayout {
                                 id: checkRow
@@ -793,7 +792,7 @@ ColumnLayout {
                     radius: 10
                     color: root.surface
                     border.color: newPresetNameInput.activeFocus ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-                    border.width: 1
+                    border.width: 0
 
                     RowLayout {
                         anchors.fill: parent
@@ -878,7 +877,7 @@ ColumnLayout {
         radius: 14
         color: root.surfaceContainer
         border.color: Qt.alpha(root.borderCol, 0.4)
-        border.width: 1
+        border.width: 0
 
         ColumnLayout {
             anchors.centerIn: parent
@@ -963,7 +962,7 @@ ColumnLayout {
                 radius: 14
                 color: root.surfaceContainer
                 border.color: presetCard.isActiveRice ? root.color1 : (presetCard.hasExtraSettings ? (presetCardH.hovered ? "#e5c890" : Qt.alpha("#e5c890", 0.45)) : (presetCardH.hovered ? Qt.alpha(root.color1, 0.35) : Qt.alpha(root.borderCol, 0.4)))
-                border.width: (presetCard.isActiveRice || presetCard.hasExtraSettings) ? 2 : 1
+                border.width: (presetCard.isActiveRice || presetCard.hasExtraSettings) ? 2 : 0
                 clip: true
 
                 HoverHandler {
@@ -1203,7 +1202,7 @@ ColumnLayout {
                                     radius: 9
                                     color: Qt.alpha("#e5c890", 0.16)
                                     border.color: Qt.alpha("#e5c890", 0.5)
-                                    border.width: 1
+                                    border.width: 0
 
                                     RowLayout {
                                         id: extraTagRow
@@ -1239,7 +1238,7 @@ ColumnLayout {
                                         radius: 7
                                         color: presetCard.modelData.primaryColor || root.color1
                                         border.color: Qt.alpha(root.borderCol, 0.5)
-                                        border.width: 1
+                                        border.width: 0
                                     }
 
                                     Rectangle {
@@ -1248,7 +1247,7 @@ ColumnLayout {
                                         radius: 7
                                         color: presetCard.modelData.secondaryColor || root.color2
                                         border.color: Qt.alpha(root.borderCol, 0.5)
-                                        border.width: 1
+                                        border.width: 0
                                     }
 
                                     Rectangle {
@@ -1257,7 +1256,7 @@ ColumnLayout {
                                         radius: 7
                                         color: presetCard.modelData.surfaceColor || root.surface
                                         border.color: Qt.alpha(root.borderCol, 0.5)
-                                        border.width: 1
+                                        border.width: 0
                                     }
 
                                     Rectangle {
@@ -1266,7 +1265,7 @@ ColumnLayout {
                                         radius: 7
                                         color: presetCard.modelData.backgroundColor || root.background
                                         border.color: Qt.alpha(root.borderCol, 0.5)
-                                        border.width: 1
+                                        border.width: 0
                                     }
 
                                 }
@@ -1386,7 +1385,7 @@ ColumnLayout {
                                         radius: 4
                                         color: isExtraComp ? Qt.alpha("#e5c890", 0.16) : Qt.alpha(root.surface, 0.4)
                                         border.color: isExtraComp ? Qt.alpha("#e5c890", 0.55) : Qt.alpha(root.borderCol, 0.25)
-                                        border.width: 1
+                                        border.width: 0
 
                                         RowLayout {
                                             id: pillRow

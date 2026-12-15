@@ -13,40 +13,32 @@ Rectangle {
 
     signal clicked()
 
-    implicitWidth: btnRow.implicitWidth + (compact ? 20 : 28)
-    implicitHeight: compact ? 32 : 40
-    radius: compact ? 8 : 10
+    implicitWidth: btnRow.implicitWidth + (compact ? 24 : 32)
+    implicitHeight: compact ? 34 : 40
+    radius: Config.m3PillRadius(implicitHeight)
 
     color: {
-        if (disabled) return Qt.alpha(Colors.cfg.base03, 0.3);
+        if (disabled) return Qt.alpha(Colors.m3SurfaceContainerHigh, 0.5);
         if (variant === "primary") {
-            return btnMa.pressed ? Qt.darker(Colors.cfg.primary, 1.1) : (btnMa.containsMouse ? Qt.lighter(Colors.cfg.primary, 1.1) : Colors.cfg.primary);
+            return btnMa.pressed ? Qt.darker(Colors.cfg.primary, 1.08) : (btnMa.containsMouse ? Qt.lighter(Colors.cfg.primary, 1.06) : Colors.cfg.primary);
         } else if (variant === "danger") {
-            return btnMa.pressed ? Qt.alpha(Colors.cfg.error, 0.35) : (btnMa.containsMouse ? Qt.alpha(Colors.cfg.error, 0.25) : Qt.alpha(Colors.cfg.error, 0.15));
+            return btnMa.pressed ? Qt.alpha(Colors.cfg.error, 0.30) : (btnMa.containsMouse ? Qt.alpha(Colors.cfg.error, 0.22) : Qt.alpha(Colors.cfg.error, 0.14));
         } else if (variant === "ghost") {
-            return btnMa.containsMouse ? Qt.alpha(Colors.cfg.base03, 0.5) : "transparent";
+            return btnMa.containsMouse ? Colors.m3SurfaceContainerHigh : "transparent";
         } else {
-            return btnMa.pressed ? Qt.alpha(Colors.cfg.primary, 0.25) : (btnMa.containsMouse ? Qt.alpha(Colors.cfg.base03, 0.6) : Colors.cfg.surfaceContainer);
+            return btnMa.pressed ? Colors.m3SecondaryContainer : (btnMa.containsMouse ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh);
         }
     }
 
-    border.color: {
-        if (disabled || variant === "primary" || variant === "ghost") return "transparent";
-        if (variant === "danger") return btnMa.containsMouse ? Colors.cfg.error : Qt.alpha(Colors.cfg.error, 0.4);
-        return btnMa.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.4) : Qt.alpha(Colors.cfg.base03, 0.4);
-    }
-    border.width: (variant === "primary" || variant === "ghost") ? 0 : 1
-
-    scale: btnMa.pressed ? 0.96 : (btnMa.containsMouse ? 1.02 : 1.0)
+    scale: btnMa.pressed ? 0.96 : 1.0
 
     Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
-    Behavior on border.color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
     RowLayout {
         id: btnRow
         anchors.centerIn: parent
-        spacing: 8
+        spacing: 7
 
         Text {
             visible: buttonRoot.icon !== ""
@@ -54,24 +46,24 @@ Rectangle {
             font.pixelSize: buttonRoot.compact ? 15 : 18
             font.family: "Material Symbols Rounded"
             color: {
-                if (buttonRoot.disabled) return Colors.cfg.base04;
+                if (buttonRoot.disabled) return Colors.cfg.textSecondary;
                 if (buttonRoot.variant === "primary") return Colors.cfg.on_primary;
                 if (buttonRoot.variant === "danger") return Colors.cfg.error;
-                return buttonRoot.variant === "secondary" && btnMa.containsMouse ? Colors.cfg.primary : Colors.cfg.text;
+                return btnMa.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.text;
             }
         }
 
         Text {
             visible: buttonRoot.text !== ""
             text: buttonRoot.text
-            font.pixelSize: buttonRoot.compact ? 12 : 14
-            font.bold: buttonRoot.variant === "primary"
+            font.pixelSize: buttonRoot.compact ? 12 : 13
+            font.bold: buttonRoot.variant === "primary" || buttonRoot.variant === "secondary"
             font.family: "Google Sans"
             color: {
-                if (buttonRoot.disabled) return Colors.cfg.base04;
+                if (buttonRoot.disabled) return Colors.cfg.textSecondary;
                 if (buttonRoot.variant === "primary") return Colors.cfg.on_primary;
                 if (buttonRoot.variant === "danger") return Colors.cfg.error;
-                return Colors.cfg.textBright;
+                return btnMa.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright;
             }
         }
     }

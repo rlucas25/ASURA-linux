@@ -7,5 +7,5 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: 1
-    color: Qt.alpha(Colors.cfg.base03, 0.3)
+    color: Qt.alpha(Colors.cfg.textSecondary, 0.14)
 }

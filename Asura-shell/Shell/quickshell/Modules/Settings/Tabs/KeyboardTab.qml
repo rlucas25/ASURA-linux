@@ -16,7 +16,6 @@ ColumnLayout {
     readonly property var root: settingsRoot
     Layout.fillWidth: true
     spacing: 16
-    visible: root.currentTab === "keyboard"
 
     property string activeSubSection: "all"
 
@@ -45,7 +44,7 @@ ColumnLayout {
         radius: 10
         color: root.surfaceContainer
         border.color: Qt.alpha(root.borderCol, 0.3)
-        border.width: 1
+        border.width: 0
 
         RowLayout {
             anchors.fill: parent
@@ -172,7 +171,7 @@ ColumnLayout {
                                 readonly property bool isSelected: KeyboardService.mouseAccelProfile === modelData.id
                                 color: isSelected ? Qt.alpha(root.color1, 0.16) : root.surface
                                 border.color: isSelected ? root.color1 : Qt.alpha(root.borderCol, 0.3)
-                                border.width: isSelected ? 1.5 : 1
+                                border.width: isSelected ? 1.5 : 0
 
                                 Behavior on color {
                                     ColorAnimation { duration: 120 }
@@ -314,7 +313,7 @@ ColumnLayout {
                                 readonly property bool isSelected: KeyboardService.mouseFollowFocus === modelData.id
                                 color: isSelected ? Qt.alpha(root.color1, 0.16) : root.surface
                                 border.color: isSelected ? root.color1 : Qt.alpha(root.borderCol, 0.3)
-                                border.width: isSelected ? 1.5 : 1
+                                border.width: isSelected ? 1.5 : 0
 
                                 Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -470,7 +469,7 @@ ColumnLayout {
             radius: 14
             color: root.surfaceContainer
             border.color: Qt.alpha(root.color1, 0.45)
-            border.width: 1.5
+            border.width: 0
             implicitHeight: keyboardTabCol.showAddLayoutPopup ? (popupContentCol.implicitHeight + 24) : 0
             opacity: keyboardTabCol.showAddLayoutPopup ? 1.0 : 0.0
             clip: true
@@ -505,7 +504,7 @@ ColumnLayout {
                         radius: 8
                         color: root.surface
                         border.color: searchInput.activeFocus ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-                        border.width: 1
+                        border.width: 0
 
                         RowLayout {
                             anchors.fill: parent
@@ -595,7 +594,7 @@ ColumnLayout {
                                 readonly property bool isAdded: KeyboardService.isLayoutActive(modelData.code)
                                 color: popupRowH.hovered ? (isAdded ? Qt.alpha(root.borderCol, 0.15) : Qt.alpha(root.color1, 0.18)) : (isAdded ? Qt.alpha(root.surface, 0.4) : root.surface)
                                 border.color: isAdded ? Qt.alpha(root.borderCol, 0.25) : (popupRowH.hovered ? Qt.alpha(root.color1, 0.4) : Qt.alpha(root.borderCol, 0.3))
-                                border.width: 1
+                                border.width: 0
 
                                 HoverHandler { id: popupRowH }
 
@@ -616,7 +615,7 @@ ColumnLayout {
                                         radius: 4
                                         color: Qt.alpha(root.color1, 0.15)
                                         border.color: Qt.alpha(root.color1, 0.3)
-                                        border.width: 1
+                                        border.width: 0
 
                                         Text {
                                             anchors.centerIn: parent
@@ -644,7 +643,7 @@ ColumnLayout {
                                         radius: 6
                                         color: popupRowDelegate.isAdded ? "transparent" : (addBtnH.hovered ? root.color1 : Qt.alpha(root.color1, 0.2))
                                         border.color: popupRowDelegate.isAdded ? Qt.alpha(root.borderCol, 0.4) : root.color1
-                                        border.width: 1
+                                        border.width: 0
 
                                         HoverHandler { id: addBtnH }
 
@@ -716,7 +715,7 @@ ColumnLayout {
 
                     color: isPrimary ? Qt.alpha(root.color1, 0.12) : root.surfaceContainer
                     border.color: isPrimary ? root.color1 : Qt.alpha(root.borderCol, 0.35)
-                    border.width: isPrimary ? 1.5 : 1
+                    border.width: isPrimary ? 1.5 : 0
 
                     RowLayout {
                         anchors.left: parent.left
@@ -732,7 +731,7 @@ ColumnLayout {
                             radius: 13
                             color: layoutCard.isPrimary ? root.color1 : root.surface
                             border.color: layoutCard.isPrimary ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-                            border.width: 1
+                            border.width: 0
 
                             Text {
                                 anchors.centerIn: parent
@@ -755,7 +754,7 @@ ColumnLayout {
                             radius: 5
                             color: layoutCard.isPrimary ? Qt.alpha(root.color1, 0.25) : root.surface
                             border.color: layoutCard.isPrimary ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-                            border.width: 1
+                            border.width: 0
 
                             Text {
                                 anchors.centerIn: parent
@@ -811,7 +810,7 @@ ColumnLayout {
                             opacity: canMoveUp ? 1.0 : 0.25
                             color: (canMoveUp && moveUpH.hovered) ? Qt.alpha(root.color1, 0.25) : root.surface
                             border.color: (canMoveUp && moveUpH.hovered) ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-                            border.width: 1
+                            border.width: 0
 
                             HoverHandler {
                                 id: moveUpH
@@ -843,7 +842,7 @@ ColumnLayout {
                             opacity: canMoveDown ? 1.0 : 0.25
                             color: (canMoveDown && moveDownH.hovered) ? Qt.alpha(root.color1, 0.25) : root.surface
                             border.color: (canMoveDown && moveDownH.hovered) ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-                            border.width: 1
+                            border.width: 0
 
                             HoverHandler {
                                 id: moveDownH
@@ -875,7 +874,7 @@ ColumnLayout {
                             opacity: canRemove ? 1.0 : 0.25
                             color: (canRemove && removeH.hovered) ? Qt.alpha(Colors.cfg.error || "#ff5555", 0.2) : root.surface
                             border.color: (canRemove && removeH.hovered) ? (Colors.cfg.error || "#ff5555") : Qt.alpha(root.borderCol, 0.4)
-                            border.width: 1
+                            border.width: 0
 
                             HoverHandler {
                                 id: removeH
@@ -932,7 +931,7 @@ ColumnLayout {
                     readonly property bool isSelected: KeyboardService.kbOptions === modelData.id
                     color: isSelected ? Qt.alpha(root.color1, 0.16) : root.surfaceContainer
                     border.color: isSelected ? root.color1 : Qt.alpha(root.borderCol, 0.35)
-                    border.width: isSelected ? 1.5 : 1
+                    border.width: isSelected ? 1.5 : 0
 
                     Behavior on color {
                         ColorAnimation { duration: 120 }
@@ -1036,7 +1035,7 @@ ColumnLayout {
             radius: 14
             color: root.surfaceContainer
             border.color: Qt.alpha(root.borderCol, 0.35)
-            border.width: 1
+            border.width: 0
             implicitHeight: testAreaCol.implicitHeight + 28
 
             ColumnLayout {
@@ -1055,7 +1054,7 @@ ColumnLayout {
                         radius: 7
                         color: Qt.alpha(root.color1, 0.18)
                         border.color: Qt.alpha(root.color1, 0.4)
-                        border.width: 1
+                        border.width: 0
 
                         RowLayout {
                             id: liveIndicatorRow
@@ -1092,7 +1091,7 @@ ColumnLayout {
                         radius: 7
                         color: switchBtnH.hovered ? root.color1 : Qt.alpha(root.color1, 0.15)
                         border.color: Qt.alpha(root.color1, 0.4)
-                        border.width: 1
+                        border.width: 0
 
                         HoverHandler { id: switchBtnH }
 
@@ -1130,7 +1129,7 @@ ColumnLayout {
                     radius: 10
                     color: root.surface
                     border.color: testInput.activeFocus ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-                    border.width: 1
+                    border.width: 0
 
                     RowLayout {
                         anchors.fill: parent

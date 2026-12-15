@@ -18,34 +18,29 @@ Rectangle {
     signal copied(string text)
 
     Layout.fillWidth: true
-    implicitHeight: 82
-    radius: 14
-    color: cardMa.containsMouse ? Qt.alpha(Colors.cfg.surface, 0.95) : Colors.cfg.surface
-    border.color: cardMa.containsMouse ? Qt.alpha(cardRoot.accentColor, 0.45) : "transparent"
-    border.width: cardMa.containsMouse ? 1 : 0
-    scale: cardMa.pressed ? 0.98 : (cardMa.containsMouse ? 1.01 : 1.0)
+    implicitHeight: 86
+    radius: Config.m3CardRadius
+    color: cardMa.containsMouse ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer
+    scale: cardMa.pressed ? 0.98 : 1.0
 
     Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-    Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
-    Behavior on border.color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
+    Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
     RowLayout {
         anchors.fill: parent
-        anchors.margins: 14
+        anchors.margins: 16
         spacing: 14
 
         Rectangle {
-            implicitWidth: 46
-            implicitHeight: 46
-            radius: 12
-            color: Qt.alpha(cardRoot.accentColor, 0.15)
-            border.color: Qt.alpha(cardRoot.accentColor, 0.3)
-            border.width: 1
+            implicitWidth: 44
+            implicitHeight: 44
+            radius: Config.m3PillRadius(width)
+            color: Qt.alpha(cardRoot.accentColor, 0.14)
 
             Text {
                 anchors.centerIn: parent
                 text: cardRoot.icon
-                font.pixelSize: 24
+                font.pixelSize: 22
                 font.family: "Material Symbols Rounded"
                 color: cardRoot.accentColor
             }

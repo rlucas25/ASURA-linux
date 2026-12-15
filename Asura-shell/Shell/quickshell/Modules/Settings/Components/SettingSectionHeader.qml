@@ -74,20 +74,18 @@ Item {
 
         Rectangle {
             visible: headerRoot.icon !== ""
-            implicitWidth: 40
-            implicitHeight: 40
-            radius: 12
-            color: Qt.alpha(Colors.cfg.primary, 0.15)
-            border.color: Qt.alpha(Colors.cfg.primary, 0.3)
-            border.width: 1
-            scale: 1.0 + (0.12 * headerRoot.flashPop)
+            implicitWidth: 42
+            implicitHeight: 42
+            radius: Config.m3PillRadius(width)
+            color: Colors.m3IconContainer
+            scale: 1.0 + (0.10 * headerRoot.flashPop)
 
             Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
             Text {
                 anchors.centerIn: parent
                 text: headerRoot.icon
-                font.pixelSize: 22
+                font.pixelSize: 21
                 font.family: "Material Symbols Rounded"
                 color: Colors.cfg.primary
             }
@@ -145,9 +143,7 @@ Item {
                     implicitWidth: 22
                     implicitHeight: 22
                     radius: 11
-                    color: hintMa.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.22) : Qt.alpha(Colors.cfg.base03, 0.3)
-                    border.color: hintMa.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.5) : "transparent"
-                    border.width: 1
+                    color: hintMa.containsMouse ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh
 
                     Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -156,7 +152,7 @@ Item {
                         text: headerRoot.hintIcon
                         font.pixelSize: 14
                         font.family: "Material Symbols Rounded"
-                        color: hintMa.containsMouse ? Colors.cfg.primary : Colors.cfg.textSecondary
+                        color: hintMa.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                     }
 
                     MouseArea {
@@ -194,22 +190,19 @@ Item {
 
         Rectangle {
             visible: headerRoot.collapsible
-            implicitWidth: 32
-            implicitHeight: 32
-            radius: 16
-            color: headerClickArea.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.16) : Qt.alpha(Colors.cfg.base03, 0.25)
-            border.color: headerClickArea.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.4) : Qt.alpha(Colors.cfg.base03, 0.4)
-            border.width: 1
+            implicitWidth: 34
+            implicitHeight: 34
+            radius: Config.m3PillRadius(width)
+            color: headerClickArea.containsMouse ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh
 
             Behavior on color { ColorAnimation { duration: 150 } }
-            Behavior on border.color { ColorAnimation { duration: 150 } }
 
             Text {
                 anchors.centerIn: parent
                 text: "expand_more"
                 font.pixelSize: 20
                 font.family: "Material Symbols Rounded"
-                color: headerClickArea.containsMouse ? Colors.cfg.primary : Colors.cfg.textSecondary
+                color: headerClickArea.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                 rotation: headerRoot.collapsed ? -90 : 0
 
                 Behavior on rotation {

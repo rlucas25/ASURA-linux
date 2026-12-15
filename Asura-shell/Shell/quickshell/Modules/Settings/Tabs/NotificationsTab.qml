@@ -16,7 +16,6 @@ ColumnLayout {
     readonly property var root: settingsRoot
     Layout.fillWidth: true
     spacing: 16
-    visible: root.currentTab === "notifications"
 
     SettingSectionHeader {
         icon: "notifications"

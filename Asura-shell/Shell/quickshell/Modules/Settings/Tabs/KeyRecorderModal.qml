@@ -62,7 +62,7 @@ Item {
         radius: Config.effectiveCardRadius
         color: Colors.cfg.surface
         border.color: root.hasConflict ? Colors.cfg.warning : Qt.alpha(Colors.cfg.primary, 0.4)
-        border.width: 1.5
+        border.width: 0
         clip: true
         focus: true
 
@@ -202,7 +202,7 @@ Item {
                     radius: 8
                     color: Qt.alpha(Colors.cfg.primary, 0.15)
                     border.color: Qt.alpha(Colors.cfg.primary, 0.3)
-                    border.width: 1
+                    border.width: 0
 
                     Text {
                         anchors.centerIn: parent
@@ -262,7 +262,7 @@ Item {
                 radius: 12
                 color: Qt.alpha(Colors.cfg.surfaceContainerHigh, 0.5)
                 border.color: root.hasConflict ? Colors.cfg.warning : (root.isRecording ? Colors.cfg.primary : Qt.alpha(Colors.cfg.border, 0.3))
-                border.width: root.isRecording ? 1.5 : 1
+                border.width: root.isRecording ? 1.5 : 0
 
                 ColumnLayout {
                     anchors.centerIn: parent
@@ -290,7 +290,7 @@ Item {
                 radius: 8
                 color: Qt.alpha(Colors.cfg.warning, 0.15)
                 border.color: Qt.alpha(Colors.cfg.warning, 0.4)
-                border.width: 1
+                border.width: 0
 
                 RowLayout {
                     anchors.fill: parent
@@ -338,7 +338,7 @@ Item {
                         radius: 8
                         color: Qt.alpha(Colors.cfg.surfaceContainerHigh, 0.6)
                         border.color: Qt.alpha(Colors.cfg.border, 0.3)
-                        border.width: 1
+                        border.width: 0
                     }
                     onTextChanged: root.customLabel = text
                 }
@@ -368,7 +368,7 @@ Item {
                             radius: 8
                             color: root.customAction === modelData.id ? Colors.cfg.primary : Qt.alpha(Colors.cfg.surfaceContainerHigh, 0.6)
                             border.color: root.customAction === modelData.id ? Colors.cfg.primary : Qt.alpha(Colors.cfg.border, 0.3)
-                            border.width: 1
+                            border.width: 0
 
                             Text {
                                 anchors.centerIn: parent
@@ -412,7 +412,7 @@ Item {
                             radius: 8
                             color: Qt.alpha(Colors.cfg.surfaceContainerHigh, 0.6)
                             border.color: Qt.alpha(Colors.cfg.border, 0.3)
-                            border.width: 1
+                            border.width: 0
                         }
                         onTextChanged: root.customValue = text
                     }

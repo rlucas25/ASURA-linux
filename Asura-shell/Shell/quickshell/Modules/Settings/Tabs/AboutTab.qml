@@ -14,7 +14,6 @@ ColumnLayout {
     readonly property var root: settingsRoot
     Layout.fillWidth: true
     spacing: 16
-    visible: root.currentTab === "about"
 
     Component.onCompleted: {
         SystemMonitorService.subscribe();
@@ -48,31 +47,27 @@ ColumnLayout {
 
     Rectangle {
         Layout.fillWidth: true
-        implicitHeight: heroContentRow.implicitHeight + 36
-        radius: 18
-        color: root.surface
-        border.color: "transparent"
-        border.width: 0
+        implicitHeight: heroContentRow.implicitHeight + 40
+        radius: Config.m3CardRadius
+        color: Colors.m3SurfaceContainer
 
         RowLayout {
             id: heroContentRow
             anchors.fill: parent
-            anchors.margins: 18
+            anchors.margins: 20
             spacing: 20
 
             Rectangle {
                 Layout.alignment: Qt.AlignVCenter
-                implicitWidth: 92
-                implicitHeight: 92
-                radius: 18
-                color: Qt.alpha(Colors.cfg.primary, 0.12)
-                border.color: Qt.alpha(Colors.cfg.primary, 0.35)
-                border.width: 1
+                implicitWidth: 88
+                implicitHeight: 88
+                radius: 44
+                color: Colors.m3IconContainer
 
                 Text {
                     anchors.centerIn: parent
                     text: "desktop_windows"
-                    font.pixelSize: 46
+                    font.pixelSize: 42
                     font.family: "Material Symbols Rounded"
                     color: Colors.cfg.primary
                 }
@@ -95,21 +90,19 @@ ColumnLayout {
                     }
 
                     Rectangle {
-                        implicitWidth: archText.implicitWidth + 10
-                        implicitHeight: 18
-                        radius: 9
-                        color: Qt.alpha(Colors.cfg.primary, 0.15)
-                        border.color: Qt.alpha(Colors.cfg.primary, 0.35)
-                        border.width: 1
+                        implicitWidth: archText.implicitWidth + 14
+                        implicitHeight: 20
+                        radius: 10
+                        color: Colors.m3SecondaryContainer
 
                         Text {
                             id: archText
                             anchors.centerIn: parent
                             text: SystemMonitorService.arch || "x86_64"
-                            font.pixelSize: 9
+                            font.pixelSize: 10
                             font.bold: true
                             font.family: "Google Sans"
-                            color: Colors.cfg.primary
+                            color: Colors.m3OnSecondaryContainer
                         }
                     }
                 }
@@ -373,17 +366,15 @@ ColumnLayout {
                 spacing: 14
 
                 Rectangle {
-                    implicitWidth: 46
-                    implicitHeight: 46
-                    radius: 12
-                    color: Qt.alpha(UpdateService.updateAvailable ? Colors.cfg.warning : Colors.cfg.primary, 0.15)
-                    border.color: Qt.alpha(UpdateService.updateAvailable ? Colors.cfg.warning : Colors.cfg.primary, 0.35)
-                    border.width: 1
+                    implicitWidth: 44
+                    implicitHeight: 44
+                    radius: 22
+                    color: UpdateService.updateAvailable ? Qt.alpha(Colors.cfg.warning, 0.16) : Colors.m3IconContainer
 
                     Text {
                         anchors.centerIn: parent
                         text: UpdateService.updating ? "sync" : (UpdateService.updateAvailable ? "system_update" : "verified")
-                        font.pixelSize: 24
+                        font.pixelSize: 22
                         font.family: "Material Symbols Rounded"
                         color: UpdateService.updateAvailable ? Colors.cfg.warning : Colors.cfg.primary
 
@@ -413,22 +404,15 @@ ColumnLayout {
                         }
 
                         Rectangle {
-                            implicitWidth: badgeText.implicitWidth + 12
-                            implicitHeight: 20
-                            radius: 10
+                            implicitWidth: badgeText.implicitWidth + 14
+                            implicitHeight: 22
+                            radius: 11
                             color: {
-                                if (UpdateService.updating) return Qt.alpha(Colors.cfg.primary, 0.2);
-                                if (UpdateService.checking) return Qt.alpha(Colors.cfg.tertiary, 0.2);
-                                if (UpdateService.updateAvailable) return Qt.alpha(Colors.cfg.warning, 0.2);
-                                return Qt.alpha(Colors.cfg.secondary, 0.2);
+                                if (UpdateService.updating) return Colors.m3SecondaryContainer;
+                                if (UpdateService.checking) return Qt.alpha(Colors.cfg.tertiary, 0.18);
+                                if (UpdateService.updateAvailable) return Qt.alpha(Colors.cfg.warning, 0.18);
+                                return Colors.m3SecondaryContainer;
                             }
-                            border.color: {
-                                if (UpdateService.updating) return Qt.alpha(Colors.cfg.primary, 0.5);
-                                if (UpdateService.checking) return Qt.alpha(Colors.cfg.tertiary, 0.5);
-                                if (UpdateService.updateAvailable) return Qt.alpha(Colors.cfg.warning, 0.5);
-                                return Qt.alpha(Colors.cfg.secondary, 0.5);
-                            }
-                            border.width: 1
 
                             Text {
                                 id: badgeText
@@ -471,22 +455,20 @@ ColumnLayout {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: 68
-                    radius: 12
-                    color: Qt.alpha(Colors.cfg.surfaceContainer, 0.6)
-                    border.color: Qt.alpha(Colors.cfg.base03, 0.4)
-                    border.width: 1
+                    implicitHeight: 72
+                    radius: Config.m3ItemRadius
+                    color: Colors.m3SurfaceContainerHigh
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.margins: 12
+                        anchors.margins: 14
                         spacing: 12
 
                         Rectangle {
-                            implicitWidth: 36
-                            implicitHeight: 36
-                            radius: 10
-                            color: Qt.alpha(Colors.cfg.primary, 0.15)
+                            implicitWidth: 38
+                            implicitHeight: 38
+                            radius: 19
+                            color: Colors.m3IconContainer
 
                             Text {
                                 anchors.centerIn: parent
@@ -522,12 +504,10 @@ ColumnLayout {
 
                                 Rectangle {
                                     visible: UpdateService.updateBranch !== "" && UpdateService.updateBranch !== "main"
-                                    implicitWidth: branchBadgeText.implicitWidth + 12
-                                    implicitHeight: 18
-                                    radius: 9
-                                    color: Qt.alpha(Colors.cfg.secondary, 0.18)
-                                    border.color: Qt.alpha(Colors.cfg.secondary, 0.45)
-                                    border.width: 1
+                                    implicitWidth: branchBadgeText.implicitWidth + 14
+                                    implicitHeight: 20
+                                    radius: 10
+                                    color: Colors.m3SecondaryContainer
 
                                     Text {
                                         id: branchBadgeText
@@ -536,7 +516,7 @@ ColumnLayout {
                                         font.pixelSize: 10
                                         font.bold: true
                                         font.family: "Google Sans"
-                                        color: Colors.cfg.secondary
+                                        color: Colors.m3OnSecondaryContainer
                                     }
                                 }
                             }
@@ -546,22 +526,20 @@ ColumnLayout {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: 68
-                    radius: 12
-                    color: UpdateService.updateAvailable ? Qt.alpha(Colors.cfg.primary, 0.08) : Qt.alpha(Colors.cfg.surfaceContainer, 0.6)
-                    border.color: UpdateService.updateAvailable ? Qt.alpha(Colors.cfg.primary, 0.45) : Qt.alpha(Colors.cfg.base03, 0.4)
-                    border.width: 1
+                    implicitHeight: 72
+                    radius: Config.m3ItemRadius
+                    color: UpdateService.updateAvailable ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.margins: 12
+                        anchors.margins: 14
                         spacing: 12
 
                         Rectangle {
-                            implicitWidth: 36
-                            implicitHeight: 36
-                            radius: 10
-                            color: Qt.alpha(UpdateService.updateAvailable ? Colors.cfg.primary : Colors.cfg.secondary, 0.15)
+                            implicitWidth: 38
+                            implicitHeight: 38
+                            radius: 19
+                            color: UpdateService.updateAvailable ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.16) : Colors.m3IconContainer
 
                             Text {
                                 anchors.centerIn: parent
@@ -646,22 +624,14 @@ ColumnLayout {
 
                 visible: UpdateService.releaseNotes.trim().length > 0
                 Layout.fillWidth: true
-                implicitHeight: releaseNotesCol.implicitHeight + 20
-                radius: 12
+                implicitHeight: releaseNotesCol.implicitHeight + 24
+                radius: Config.m3ItemRadius
                 color: releaseNotesHeaderHover.hovered
-                    ? Qt.alpha(Colors.cfg.surfaceContainer, 0.8)
-                    : Qt.alpha(Colors.cfg.surfaceContainer, 0.55)
-                border.color: (expanded || releaseNotesHeaderHover.hovered)
-                    ? Qt.alpha(Colors.cfg.primary, 0.45)
-                    : Qt.alpha(Colors.cfg.primary, 0.25)
-                border.width: 1
+                    ? Colors.m3SecondaryContainer
+                    : Colors.m3SurfaceContainerHigh
                 clip: true
 
                 Behavior on color {
-                    ColorAnimation { duration: 150 }
-                }
-
-                Behavior on border.color {
                     ColorAnimation { duration: 150 }
                 }
 
@@ -777,29 +747,25 @@ ColumnLayout {
     Rectangle {
         id: asuraCard
         Layout.fillWidth: true
-        implicitHeight: asuraCol.implicitHeight + 32
-        radius: 14
-        color: root.surface
-        border.color: "transparent"
-        border.width: 0
+        implicitHeight: asuraCol.implicitHeight + 40
+        radius: Config.m3CardRadius
+        color: Colors.m3SurfaceContainer
 
         ColumnLayout {
             id: asuraCol
             anchors.fill: parent
-            anchors.margins: 16
-            spacing: 12
+            anchors.margins: 20
+            spacing: 14
 
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 14
 
                 Rectangle {
-                    implicitWidth: 46
-                    implicitHeight: 46
-                    radius: 12
-                    color: Qt.alpha(Colors.cfg.primary, 0.15)
-                    border.color: Qt.alpha(Colors.cfg.primary, 0.35)
-                    border.width: 1
+                    implicitWidth: 44
+                    implicitHeight: 44
+                    radius: 22
+                    color: Colors.m3IconContainer
 
                     Text {
                         anchors.centerIn: parent
@@ -865,8 +831,99 @@ ColumnLayout {
                     variant: "primary"
                     compact: true
                     onClicked: {
-                        root.currentTab = "shortcuts";
+                        root.openTab("shortcuts");
                     }
+                }
+            }
+        }
+    }
+
+    SettingSectionHeader {
+        icon: "schedule"
+        title: qsTr("Clock & Time Format")
+        description: qsTr("Time standard (12h / 24h) and calendar week configuration")
+    }
+
+    SettingCard {
+        SettingToggle {
+            icon: "schedule"
+            title: qsTr("24-Hour Time Format")
+            checked: !!(Config.cfg && Config.cfg.clock24h)
+            onToggled: (newState) => {
+                Config.cfg.clock24h = newState;
+                Config.save();
+            }
+        }
+
+        SettingDivider {}
+
+        SettingToggle {
+            icon: "calendar_month"
+            title: qsTr("Start Week on Monday")
+            checked: !!(Config.cfg && Config.cfg.weekStartsOnMonday)
+            onToggled: (newState) => {
+                Config.cfg.weekStartsOnMonday = newState;
+                Config.save();
+            }
+        }
+    }
+
+    SettingSectionHeader {
+        icon: "videocam"
+        title: qsTr("Desktop & System Paths")
+        description: qsTr("Directories and file paths for system screen recordings and media captures")
+    }
+
+    SettingCard {
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 12
+
+            Text {
+                text: "videocam"
+                font.pixelSize: 22
+                font.family: "Material Symbols Rounded"
+                color: root.color1
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+
+                Text {
+                    text: qsTr("Screen Recordings Folder")
+                    font.family: "Google Sans"
+                    font.pixelSize: 12
+                    font.bold: true
+                    color: root.textColor
+                }
+
+                Text {
+                    text: (Config.cfg && Config.cfg.recordingsFolder) ? Config.cfg.recordingsFolder : "~/Videos/Recordings"
+                    font.family: "Google Sans"
+                    font.pixelSize: 10
+                    color: root.textMuted
+                    elide: Text.ElideMiddle
+                    Layout.fillWidth: true
+                }
+            }
+
+            SettingButton {
+                icon: "folder_open"
+                text: qsTr("Browse")
+                variant: "secondary"
+                compact: true
+                onClicked: root.selectRecordingsFolderProc.running = true
+            }
+
+            SettingButton {
+                icon: "restart_alt"
+                text: qsTr("Default")
+                variant: "secondary"
+                compact: true
+                onClicked: {
+                    Config.cfg.recordingsFolder = "~/Videos/Recordings";
+                    Config.save();
                 }
             }
         }

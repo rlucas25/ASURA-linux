@@ -49,7 +49,7 @@ Item {
         radius: 16
         color: root.surface
         border.color: Qt.alpha(root.color1, 0.45)
-        border.width: 1.5
+        border.width: 0
         clip: true
         scale: pickerModalRoot.visible ? 1 : 0.95
 
@@ -96,7 +96,7 @@ Item {
                         radius: 10
                         color: Qt.alpha(root.color1, 0.15)
                         border.color: Qt.alpha(root.color1, 0.3)
-                        border.width: 1
+                        border.width: 0
 
                         Text {
                             anchors.centerIn: parent
@@ -173,7 +173,7 @@ Item {
                             border.color: isCurrent
                                 ? root.color1
                                 : (optHover.hovered ? Qt.alpha(root.color1, 0.35) : Qt.alpha(root.borderCol, 0.4))
-                            border.width: isCurrent ? 1.5 : 1
+                            border.width: isCurrent ? 1.5 : 0
 
                             Behavior on color { ColorAnimation { duration: 120 } }
                             Behavior on border.color { ColorAnimation { duration: 120 } }
@@ -242,7 +242,7 @@ Item {
                                     radius: 6
                                     color: Qt.alpha(root.color1, 0.2)
                                     border.color: root.color1
-                                    border.width: 1
+                                    border.width: 0
 
                                     RowLayout {
                                         id: activeBadgeRow
@@ -334,7 +334,7 @@ Item {
                             radius: 8
                             color: root.surfaceContainer
                             border.color: customInput.activeFocus ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-                            border.width: 1
+                            border.width: 0
 
                             RowLayout {
                                 anchors.fill: parent

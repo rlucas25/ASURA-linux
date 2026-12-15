@@ -15,7 +15,6 @@ ColumnLayout {
     readonly property var root: settingsRoot
     Layout.fillWidth: true
     spacing: 16
-    visible: root.currentTab === "gtk"
 
     SettingSectionHeader {
         icon: "auto_fix_high"

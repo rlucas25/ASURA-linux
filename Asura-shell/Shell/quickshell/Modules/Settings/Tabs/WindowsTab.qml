@@ -16,7 +16,6 @@ ColumnLayout {
     readonly property var root: settingsRoot
     Layout.fillWidth: true
     spacing: 16
-    visible: root.currentTab === "windows"
 
     SettingSectionHeader {
         icon: "space_dashboard"
@@ -38,7 +37,7 @@ ColumnLayout {
         radius: 16
         color: root.surface
         border.color: Qt.alpha(root.borderCol, 0.3)
-        border.width: 1
+        border.width: 0
         clip: true
 
         property int focusedWindowId: 0
@@ -78,7 +77,7 @@ ColumnLayout {
                     radius: 10
                     color: previewCard.showSingleWindow ? Qt.alpha(root.color1, 0.22) : Qt.alpha(root.textColor, 0.08)
                     border.color: previewCard.showSingleWindow ? root.color1 : Qt.alpha(root.borderCol, 0.3)
-                    border.width: 1
+                    border.width: 0
 
                     RowLayout {
                         id: singleWinToggleRow
@@ -114,7 +113,7 @@ ColumnLayout {
                     radius: 10
                     color: Qt.alpha(root.color1, 0.15)
                     border.color: Qt.alpha(root.color1, 0.3)
-                    border.width: 1
+                    border.width: 0
 
                     RowLayout {
                         id: layoutBadgeRow
@@ -150,7 +149,7 @@ ColumnLayout {
                 radius: 10
                 color: root.surfaceContainer
                 border.color: Qt.alpha(root.borderCol, 0.25)
-                border.width: 1
+                border.width: 0
                 clip: true
 
                 readonly property real previewGapsIn: Math.max(0, WindowService.gapsIn * 0.4)
@@ -186,7 +185,7 @@ ColumnLayout {
                     height: 14
                     color: Qt.alpha(root.surface, 0.8)
                     border.color: Qt.alpha(root.borderCol, 0.2)
-                    border.width: 1
+                    border.width: 0
 
                     RowLayout {
                         anchors.fill: parent
@@ -718,7 +717,7 @@ ColumnLayout {
                         radius: 10
                         color: WindowService.layoutMode === modelData.id ? Qt.alpha(root.color1, 0.22) : root.surfaceContainer
                         border.color: WindowService.layoutMode === modelData.id ? root.color1 : Qt.alpha(root.borderCol, 0.25)
-                        border.width: WindowService.layoutMode === modelData.id ? 2 : 1
+                        border.width: WindowService.layoutMode === modelData.id ? 2 : 0
 
                         RowLayout {
                             anchors.fill: parent
