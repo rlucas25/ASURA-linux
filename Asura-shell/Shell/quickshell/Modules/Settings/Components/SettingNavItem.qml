@@ -25,7 +25,9 @@ Rectangle {
     bottomRightRadius: isLastInGroup ? Config.m3ClampedCardRadius(height) : Config.m3SegmentInnerRadius
     color: navMa.pressed
         ? Colors.m3SecondaryContainer
-        : (navMa.containsMouse ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer)
+        : (navMa.containsMouse
+            ? Qt.alpha(Colors.m3SurfaceContainerHigh, Math.min(1.0, Config.effectiveGeneralOpacity + 0.08))
+            : Qt.alpha(Colors.m3SurfaceContainer, Math.min(1.0, Config.effectiveGeneralOpacity + 0.05)))
 
     Behavior on color {
         ColorAnimation {

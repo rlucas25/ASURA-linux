@@ -86,7 +86,7 @@ Scope {
                 anchors.margins: 0
                 anchors.centerIn: parent
   
-                color: root.background
+                color: Qt.alpha(root.background, Config.effectiveGeneralOpacity)
                 clip: false
                 state: ""
                 width: 0

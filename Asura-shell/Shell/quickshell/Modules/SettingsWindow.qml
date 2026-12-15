@@ -1294,7 +1294,7 @@ FloatingWindow {
     title: "Shell Settings"
     implicitWidth: 1200
     implicitHeight: 700
-    color: Colors.m3Surface
+    color: "transparent"
     visible: isOpen
     onClosed: {
         root.isOpen = false;
@@ -1760,7 +1760,7 @@ FloatingWindow {
 
         Rectangle {
             anchors.fill: parent
-            color: Colors.m3Surface
+            color: Qt.alpha(Colors.m3Surface, Config.effectiveGeneralOpacity)
 
             ColumnLayout {
                 anchors.fill: parent
@@ -2203,7 +2203,9 @@ FloatingWindow {
                                                                 ? Colors.m3SecondaryContainer
                                                                 : (tabMaItem.pressed
                                                                     ? Colors.m3SecondaryContainer
-                                                                    : (tabMaItem.containsMouse ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer))
+                                                                    : (tabMaItem.containsMouse
+                                                                        ? Qt.alpha(Colors.m3SurfaceContainerHigh, Math.min(1.0, Config.effectiveGeneralOpacity + 0.08))
+                                                                        : Qt.alpha(Colors.m3SurfaceContainer, Math.min(1.0, Config.effectiveGeneralOpacity + 0.05))))
 
                                                             Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
                                                             Behavior on topLeftRadius { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }

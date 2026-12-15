@@ -132,7 +132,7 @@ PanelWindow {
         height: 210
         radius: Math.round(Config.effectiveMenuRadius * 1.6)
 
-        color: Qt.rgba(root.background.r, root.background.g, root.background.b, 0.93)
+        color: Qt.alpha(root.background, Config.effectiveGeneralOpacity)
 
         border.color: Qt.alpha(root.primary, 0.40)
         border.width: 1.5

@@ -95,9 +95,13 @@ hl.layer_rule({{ name = "ZenLauncher", match = {{ namespace = "^(ZenLauncher.*)$
 hl.layer_rule({{ name = "ClipboardPanel", match = {{ namespace = "^(ClipboardPanel.*)$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
 hl.layer_rule({{ name = "window-switcher", match = {{ namespace = "^window-switcher$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
 hl.layer_rule({{ name = "volumeOSD", match = {{ namespace = "^volumeOSD$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
+hl.layer_rule({{ name = "brightnessOSD", match = {{ namespace = "^brightnessOSD$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
+hl.layer_rule({{ name = "asura-shortcuts-osd", match = {{ namespace = "^asura-shortcuts-osd$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
+hl.layer_rule({{ name = "PowerMenu", match = {{ namespace = "^PowerMenu$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
 hl.layer_rule({{ name = "NotificationToast", match = {{ namespace = "^NotificationToast$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
 hl.layer_rule({{ name = "TimerTransitionPopup", match = {{ namespace = "^TimerTransitionPopup$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
 hl.layer_rule({{ name = "lockscreen", match = {{ namespace = "^lockscreen$" }}, no_anim = true, blur = true, ignore_alpha = 0.05 }})
+hl.window_rule({{ name = "asura-settings-blur", match = {{ title = "^Shell Settings$" }}, opaque = false, no_blur = {"false" if enabled else "true"} }})
 return "ok"
 """
     try:
@@ -151,13 +155,30 @@ def persist_rules(enabled: bool):
             "ClipboardPanel",
             "window-switcher",
             "volumeOSD",
+            "brightnessOSD",
+            "asura-shortcuts-osd",
+            "PowerMenu",
             "NotificationToast",
             "TimerTransitionPopup"
         ]
+        # Ensure org.quickshell is not forced opaque so Shell Settings supports transparency & blur
+        content = content.replace("|org.quickshell|", "|")
         for name in targets:
             pattern = rf'(name\s*=\s*"{name}"[\s\S]*?blur\s*=\s*)(true|false)'
             if re.search(pattern, content):
                 content = re.sub(pattern, rf'\g<1>{b_str}', content)
+
+        nb_str = "false" if enabled else "true"
+        settings_rule = f'hl.window_rule({{ name = "asura-settings-blur", match = {{ title = "^Shell Settings$" }}, opaque = false, no_blur = {nb_str} }})'
+        if re.search(r'name\s*=\s*"asura-settings-blur"', content):
+            content = re.sub(r'hl\.window_rule\(\{\s*name\s*=\s*"asura-settings-blur"[^\n]*\}\)', settings_rule, content)
+        elif 'title = "Shell Settings"' in content:
+            content = re.sub(
+                r'(hl\.window_rule\(\{\s*match\s*=\s*\{\s*title\s*=\s*"Shell Settings"\s*\}[^\n]*\}\))',
+                rf'\1\n{settings_rule}',
+                content,
+                count=1
+            )
 
         tmp_path = rules_path + ".tmp"
         with open(tmp_path, "w", encoding="utf-8") as f:

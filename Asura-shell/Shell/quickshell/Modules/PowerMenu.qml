@@ -7,6 +7,7 @@ import qs.Asura
 PanelWindow {
     id: panelWindow
 
+    WlrLayershell.namespace: "PowerMenu"
     property bool isOpen: false
     visible: isOpen
 

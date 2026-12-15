@@ -22,7 +22,7 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: contentLayout.implicitHeight + (cardRoot.margins * 2)
     radius: Config.m3CardRadius
-    color: Colors.m3SurfaceContainer
+    color: Qt.alpha(Colors.m3SurfaceContainer, Math.min(1.0, Config.effectiveGeneralOpacity + 0.05))
     border.color: cardRoot.flashTint > 0 ? Qt.rgba(Colors.cfg.primary.r, Colors.cfg.primary.g, Colors.cfg.primary.b, Math.max(0.3, cardRoot.flashTint)) : "transparent"
     border.width: cardRoot.flashTint > 0 ? 2 : 0
     scale: cardRoot.flashTint > 0 ? (1.0 + (0.012 * cardRoot.flashTint)) : 1.0

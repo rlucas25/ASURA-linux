@@ -107,6 +107,7 @@ PanelWindow {
     readonly property real barOpacity: (root.bgOpacity >= 0) ? root.bgOpacity : Config.effectiveBarOpacity
     readonly property color solidBackground: Qt.rgba(root.background.r, root.background.g, root.background.b, 1)
     readonly property color barBackground: solidBackground
+    readonly property color menuBackground: Qt.alpha(root.background, Config.effectiveGeneralOpacity)
     property alias color1: root.primary
     property alias color2: root.secondary
     property alias textColor: root.text
@@ -1132,7 +1133,7 @@ PanelWindow {
             height: Config.effectiveBarMeltRadius
             anchors.top: verticalControlPanelHost.top
             anchors.right: verticalControlPanelHost.left
-            color: root.barBackground
+            color: root.menuBackground
             position: "topRight"
 
             Behavior on opacity {
@@ -1152,7 +1153,7 @@ PanelWindow {
             height: Config.effectiveBarMeltRadius
             anchors.top: verticalControlPanelHost.top
             anchors.left: verticalControlPanelHost.right
-            color: root.barBackground
+            color: root.menuBackground
             position: "topLeft"
 
             Behavior on opacity {
@@ -1169,7 +1170,7 @@ PanelWindow {
             id: vControlPanelBg
 
             anchors.fill: parent
-            color: root.barBackground
+            color: root.menuBackground
             radius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : Config.effectiveMenuRadius
             topLeftRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : Config.effectiveMenuRadius
             topRightRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : Config.effectiveMenuRadius
@@ -1259,7 +1260,7 @@ PanelWindow {
             height: Config.effectiveBarMeltRadius
             anchors.bottom: verticalLauncherHost.bottom
             anchors.right: verticalLauncherHost.left
-            color: root.barBackground
+            color: root.menuBackground
             position: "bottomRight"
 
             Behavior on opacity {
@@ -1277,7 +1278,7 @@ PanelWindow {
             height: Config.effectiveBarMeltRadius
             anchors.bottom: verticalLauncherHost.bottom
             anchors.left: verticalLauncherHost.right
-            color: root.barBackground
+            color: root.menuBackground
             position: "bottomLeft"
 
             Behavior on opacity {
@@ -1292,7 +1293,7 @@ PanelWindow {
             id: vLauncherBg
 
             anchors.fill: parent
-            color: root.barBackground
+            color: root.menuBackground
             radius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : Config.effectiveMenuRadius
             topLeftRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? (verticalLauncherHost.isLauncherOrWallpaperOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : Config.effectiveMenuRadius
             topRightRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? (verticalLauncherHost.isLauncherOrWallpaperOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : Config.effectiveMenuRadius
@@ -1409,7 +1410,7 @@ PanelWindow {
             height: Config.effectiveBarMeltRadius
             anchors.bottom: verticalPopoutHost.top
             anchors.left: verticalPopoutHost.left
-            color: root.barBackground
+            color: root.menuBackground
             position: "bottomLeft"
 
             Behavior on opacity {
@@ -1429,7 +1430,7 @@ PanelWindow {
             height: Config.effectiveBarMeltRadius
             anchors.top: verticalPopoutHost.bottom
             anchors.left: verticalPopoutHost.left
-            color: root.barBackground
+            color: root.menuBackground
             position: "topLeft"
 
             Behavior on opacity {
@@ -1449,7 +1450,7 @@ PanelWindow {
             height: Config.effectiveBarMeltRadius
             anchors.bottom: verticalPopoutHost.top
             anchors.right: verticalPopoutHost.right
-            color: root.barBackground
+            color: root.menuBackground
             position: "bottomRight"
 
             Behavior on opacity {
@@ -1469,7 +1470,7 @@ PanelWindow {
             height: Config.effectiveBarMeltRadius
             anchors.top: verticalPopoutHost.bottom
             anchors.right: verticalPopoutHost.right
-            color: root.barBackground
+            color: root.menuBackground
             position: "topRight"
 
             Behavior on opacity {
@@ -1486,7 +1487,7 @@ PanelWindow {
             id: vPopoutBg
 
             anchors.fill: parent
-            color: root.barBackground
+            color: root.menuBackground
             radius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : Config.effectiveMenuRadius
             topLeftRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? (root.barPosition === "right" ? (root.isPopoutDockedToTop ? 0 : Math.round(Config.effectiveBarCapsuleRadius * 1.33)) : 0) : Config.effectiveMenuRadius
             bottomLeftRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? (root.barPosition === "right" ? (root.isPopoutDockedToBottom ? 0 : Math.round(Config.effectiveBarCapsuleRadius * 1.33)) : 0) : Config.effectiveMenuRadius

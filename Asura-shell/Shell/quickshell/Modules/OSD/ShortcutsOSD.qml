@@ -216,7 +216,7 @@ PanelWindow {
         width: Math.min(parent.width - 48, Math.max(680, Math.round(920 * root.scaleFactor)))
         height: Math.min(parent.height - 48, Math.round(660 * root.scaleFactor))
         radius: Config.effectiveMenuRadius
-        color: Colors.cfg.surfaceContainer
+        color: Qt.alpha(Colors.m3Surface, Config.effectiveGeneralOpacity)
         border.width: 1
         border.color: Qt.alpha(Colors.cfg.primary, 0.35)
         opacity: root.animProgress

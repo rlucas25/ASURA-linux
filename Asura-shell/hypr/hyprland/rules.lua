@@ -36,7 +36,7 @@ hl.window_rule({ match = { tag = "float" }, float = true })
 hl.window_rule({
     match = {
         class =
-        "flameshot|foot|equibop|org.quickshell|imv|swappy|krita|gimp|inkscape|darktable|resolve|kdenlive|shotcut|blender|godot|(steam_app_(default|[0-9]+))|gamescope",
+        "flameshot|foot|equibop|imv|swappy|krita|gimp|inkscape|darktable|resolve|kdenlive|shotcut|blender|godot|(steam_app_(default|[0-9]+))|gamescope",
     },
     tag   = "+opaque_app",
 })
@@ -75,7 +75,8 @@ hl.window_rule({match = { class = "kitty"}, opacity = 0.85})
 
 
 -- Shell Settings
-hl.window_rule({ match = { title = "Shell Settings" }, animation = "slide top" })
+hl.window_rule({ match = { title = "Shell Settings" }, animation = "slide top", opaque = false })
+hl.window_rule({ name = "asura-settings-blur", match = { title = "^Shell Settings$" }, opaque = false, no_blur = false })
 
 
 --VsCode
@@ -215,6 +216,33 @@ hl.layer_rule({
     name = "volumeOSD",
     match = {
         namespace = "^volumeOSD$",
+    },
+    no_anim = true,
+    blur = true,
+    ignore_alpha = 0.05,
+})
+hl.layer_rule({
+    name = "brightnessOSD",
+    match = {
+        namespace = "^brightnessOSD$",
+    },
+    no_anim = true,
+    blur = true,
+    ignore_alpha = 0.05,
+})
+hl.layer_rule({
+    name = "asura-shortcuts-osd",
+    match = {
+        namespace = "^asura-shortcuts-osd$",
+    },
+    no_anim = true,
+    blur = true,
+    ignore_alpha = 0.05,
+})
+hl.layer_rule({
+    name = "PowerMenu",
+    match = {
+        namespace = "^PowerMenu$",
     },
     no_anim = true,
     blur = true,
