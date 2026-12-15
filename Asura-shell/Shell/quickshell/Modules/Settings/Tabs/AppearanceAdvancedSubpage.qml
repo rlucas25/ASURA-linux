@@ -15,75 +15,95 @@ ColumnLayout {
     spacing: 22
 
     SettingSectionHeader {
-        icon: "opacity"
-        title: qsTr("Glassmorphism & Translucency")
-        description: qsTr("Global interface transparency and GPU background blur depth across all shell surfaces")
+        icon: "animation"
+        title: qsTr("Wallpaper Transition")
+        description: qsTr("Transition animation style and duration when switching wallpapers")
     }
 
     SettingCard {
-        SettingSlider {
-            title: qsTr("General Interface Opacity")
-            value: Config.effectiveGeneralOpacity
-            from: 0.3
-            to: 1
-            stepSize: 0.01
-            showReset: true
-            resetValue: 0.85
-            customValueText: Math.round(Config.effectiveGeneralOpacity * 100) + "%"
-            onValueModified: (val) => {
-                Config.cfg.generalOpacity = val;
-                Config.saveDebounced(80);
+        RowLayout {
+            Layout.fillWidth: true
+
+            Text {
+                text: qsTr("Transition Style")
+                font.family: "Google Sans"
+                font.pixelSize: 12
+                font.bold: true
+                color: root.textBright
+                Layout.fillWidth: true
             }
-            onValueCommitted: (val) => {
-                Config.cfg.generalOpacity = val;
-                Config.save();
+
+            Text {
+                text: ((Config.cfg && Config.cfg.wallpaperAnimation) ? Config.cfg.wallpaperAnimation : "wave").toUpperCase()
+                font.family: "Google Sans"
+                font.pixelSize: 10
+                font.bold: true
+                color: root.color1
+            }
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: 6
+
+            Repeater {
+                model: ["fade", "wipe", "wave", "grow", "center", "outer", "left", "right", "top", "bottom", "simple", "random"]
+
+                delegate: Rectangle {
+                    required property string modelData
+                    readonly property bool isSelected: ((Config.cfg && Config.cfg.wallpaperAnimation) ? Config.cfg.wallpaperAnimation : "wave") === modelData
+
+                    implicitHeight: 30
+                    implicitWidth: animLbl.implicitWidth + 22
+                    radius: Config.m3PillRadius(height)
+                    color: isSelected
+                        ? Colors.m3SecondaryContainer
+                        : (animHover.hovered ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.08) : Colors.m3SurfaceContainerHigh)
+
+                    Behavior on color { ColorAnimation { duration: 150 } }
+
+                    Text {
+                        id: animLbl
+                        anchors.centerIn: parent
+                        text: modelData.charAt(0).toUpperCase() + modelData.slice(1)
+                        font.family: "Google Sans"
+                        font.pixelSize: 11
+                        font.bold: isSelected
+                        color: isSelected ? Colors.m3OnSecondaryContainer : Colors.cfg.text
+                    }
+
+                    HoverHandler { id: animHover }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            Config.cfg.wallpaperAnimation = modelData;
+                            Config.save();
+                        }
+                    }
+                }
             }
         }
 
         SettingDivider {}
 
-        SettingToggle {
-            title: qsTr("Interface Blur (Glassmorphism)")
-            checked: (Config.cfg && Config.cfg.blurEnabled !== undefined) ? Config.cfg.blurEnabled : true
-            onToggled: (newState) => {
-                Config.cfg.blurEnabled = newState;
-                Config.save();
-                BlurService.applyBlur(newState, Config.effectiveBlurStrength);
-            }
-        }
-
         SettingSlider {
-            id: blurStrengthSlider
-
-            readonly property int minBlur: 2
-            readonly property int maxBlur: 24
-            readonly property int currentBlurSize: {
-                var st = Config.effectiveBlurStrength;
-                if (st === "light") return 4;
-                if (st === "balanced") return 10;
-                if (st === "strong") return 16;
-                if (st === "maximum") return 22;
-                var num = parseInt(st);
-                return (!isNaN(num) && num > 0) ? Math.max(minBlur, Math.min(maxBlur, num)) : 3;
-            }
-
-            visible: Config.cfg && (Config.cfg.blurEnabled === undefined || Config.cfg.blurEnabled)
-            title: qsTr("Blur Intensity")
-            value: currentBlurSize
-            from: minBlur
-            to: maxBlur
-            stepSize: 1
-            unit: "px"
+            title: qsTr("Transition Duration")
+            from: 0.5
+            to: 5
+            stepSize: 0.25
+            value: (Config.cfg && Config.cfg.wallpaperAnimationDuration !== undefined) ? Config.cfg.wallpaperAnimationDuration : 1
+            customValueText: (((Config.cfg && Config.cfg.wallpaperAnimationDuration !== undefined) ? Config.cfg.wallpaperAnimationDuration : 1)).toFixed(2) + "s"
             showReset: true
-            resetValue: 3
+            resetValue: 1
             onValueModified: (val) => {
-                Config.cfg.blurStrength = String(Math.round(val));
-                Config.saveDebounced(80);
+                Config.cfg.wallpaperAnimationDuration = Math.round(val * 100) / 100;
+                Config.saveDebounced(100);
             }
             onValueCommitted: (val) => {
-                Config.cfg.blurStrength = String(Math.round(val));
+                Config.cfg.wallpaperAnimationDuration = Math.round(val * 100) / 100;
                 Config.save();
-                BlurService.applyBlur(true, String(Math.round(val)));
             }
         }
     }

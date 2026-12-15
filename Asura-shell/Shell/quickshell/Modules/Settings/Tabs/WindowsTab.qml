@@ -422,6 +422,130 @@ ColumnLayout {
 
     Rectangle {
         Layout.fillWidth: true
+        implicitHeight: layoutCol.implicitHeight + 28
+        radius: Config.m3CardRadius
+        color: Colors.m3SurfaceContainer
+
+        ColumnLayout {
+            id: layoutCol
+            anchors.fill: parent
+            anchors.margins: 14
+            spacing: 12
+
+            ColumnLayout {
+                spacing: 2
+                Text {
+                    text: qsTr("Tiling Layout Mode")
+                    font.family: "Google Sans"
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                    color: root.textBright
+                }
+
+                Text {
+                    text: qsTr("Determines how windows are arranged on screen")
+                    font.family: "Google Sans"
+                    font.pixelSize: 11
+                    color: root.textMuted
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Repeater {
+                    model: [
+                        { id: "dwindle", name: qsTr("Dwindle"), desc: qsTr("Dynamic spiral tree"), icon: "grid_view" },
+                        { id: "master", name: qsTr("Master"), desc: qsTr("Master & stack columns"), icon: "view_sidebar" },
+                        { id: "scrolling", name: qsTr("Scrolling"), desc: qsTr("PaperWM column strip"), icon: "view_column" }
+                    ]
+
+                    Rectangle {
+                        id: layoutModeChip
+                        required property var modelData
+                        readonly property bool isSelected: WindowService.layoutMode === modelData.id
+
+                        Layout.fillWidth: true
+                        implicitHeight: 54
+                        radius: 14
+                        color: isSelected
+                            ? Colors.m3SecondaryContainer
+                            : (layoutChipH.hovered ? Qt.alpha(Colors.m3SecondaryContainer, 0.45) : Colors.m3SurfaceContainerHigh)
+
+                        Behavior on color {
+                            ColorAnimation { duration: 140; easing.type: Easing.OutCubic }
+                        }
+
+                        HoverHandler { id: layoutChipH }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            spacing: 10
+
+                            Text {
+                                text: layoutModeChip.modelData.icon
+                                font.pixelSize: 18
+                                font.family: "Material Symbols Rounded"
+                                color: layoutModeChip.isSelected ? Colors.m3OnSecondaryContainer : root.textMuted
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                spacing: 2
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: layoutModeChip.modelData.name
+                                    font.family: "Google Sans"
+                                    font.pixelSize: 12
+                                    font.weight: Font.DemiBold
+                                    color: layoutModeChip.isSelected ? Colors.m3OnSecondaryContainer : root.textBright
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: layoutModeChip.modelData.desc
+                                    font.family: "Google Sans"
+                                    font.pixelSize: 10
+                                    color: layoutModeChip.isSelected ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.78) : root.textMuted
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            Text {
+                                visible: layoutModeChip.isSelected
+                                text: "check"
+                                font.pixelSize: 16
+                                font.family: "Material Symbols Rounded"
+                                color: Colors.m3OnSecondaryContainer
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: WindowService.updateSetting("layout", layoutModeChip.modelData.id)
+                        }
+                    }
+                }
+            }
+
+            SettingToggle {
+                title: qsTr("Smart Split")
+                description: qsTr("Splits window based on cursor placement or aspect ratio")
+                checked: WindowService.smartSplit
+                onToggled: (newState) => WindowService.updateSetting("smartSplit", newState)
+            }
+        }
+    }
+
+    Rectangle {
+        Layout.fillWidth: true
         implicitHeight: gapsCol.implicitHeight + 28
         radius: 14
         color: root.surface
@@ -664,109 +788,6 @@ ColumnLayout {
                     { label: qsTr("75% Deep Glass"), val: 0.75 }
                 ]
                 onSelected: (val) => WindowService.updateSetting("inactiveOpacity", val)
-            }
-        }
-    }
-
-    Rectangle {
-        Layout.fillWidth: true
-        implicitHeight: layoutCol.implicitHeight + 28
-        radius: 14
-        color: root.surface
-        border.color: "transparent"
-        border.width: 0
-
-        ColumnLayout {
-            id: layoutCol
-            anchors.fill: parent
-            anchors.margins: 14
-            spacing: 12
-
-            ColumnLayout {
-                spacing: 2
-                Text {
-                    text: qsTr("Tiling Layout Mode")
-                    font.family: "Google Sans"
-                    font.pixelSize: 12
-                    font.bold: true
-                    color: root.textColor
-                }
-
-                Text {
-                    text: qsTr("Determines how windows are arranged on screen")
-                    font.family: "Google Sans"
-                    font.pixelSize: 10
-                    color: root.textMuted
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                Repeater {
-                    model: [
-                        { id: "dwindle", name: qsTr("Dwindle"), desc: qsTr("Dynamic spiral tree"), icon: "grid_view" },
-                        { id: "master", name: qsTr("Master"), desc: qsTr("Master & stack columns"), icon: "view_sidebar" },
-                        { id: "scrolling", name: qsTr("Scrolling"), desc: qsTr("PaperWM column strip"), icon: "view_column" }
-                    ]
-
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: 46
-                        radius: 10
-                        color: WindowService.layoutMode === modelData.id ? Qt.alpha(root.color1, 0.22) : root.surfaceContainer
-                        border.color: WindowService.layoutMode === modelData.id ? root.color1 : Qt.alpha(root.borderCol, 0.25)
-                        border.width: WindowService.layoutMode === modelData.id ? 2 : 0
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.margins: 8
-                            spacing: 8
-
-                            Text {
-                                text: modelData.icon
-                                font.pixelSize: 18
-                                font.family: "Material Symbols Rounded"
-                                color: WindowService.layoutMode === modelData.id ? root.color1 : root.textMuted
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 1
-
-                                Text {
-                                    text: modelData.name
-                                    font.family: "Google Sans"
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    color: WindowService.layoutMode === modelData.id ? root.textBright : root.textColor
-                                }
-
-                                Text {
-                                    text: modelData.desc
-                                    font.family: "Google Sans"
-                                    font.pixelSize: 8
-                                    color: root.textMuted
-                                    elide: Text.ElideRight
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: WindowService.updateSetting("layout", modelData.id)
-                        }
-                    }
-                }
-            }
-
-            SettingToggle {
-                title: qsTr("Smart Split")
-                description: qsTr("Splits window based on cursor placement or aspect ratio")
-                checked: WindowService.smartSplit
-                onToggled: (newState) => WindowService.updateSetting("smartSplit", newState)
             }
         }
     }

@@ -23,7 +23,8 @@ ColumnLayout {
     }
 
     Layout.fillWidth: true
-    spacing: 22
+    Layout.rightMargin: 10
+    spacing: 18
 
     Process {
         id: selectAvatarProc
@@ -39,525 +40,615 @@ ColumnLayout {
         }
     }
 
+    // Main Page Header (reserved exclusively for page title)
     SettingSectionHeader {
         icon: "palette"
         title: qsTr("Appearance")
         description: qsTr("Wallpaper, color mode, themes, bar, launcher, and window styling")
     }
 
-    // Inline Light Mode / Dark Mode selector — M3 Expressive Segmented
+    // Unified 2-Column Hero Section (~55% Wallpaper Preview | ~45% Color Mode + Wallpaper Folder)
     RowLayout {
         Layout.fillWidth: true
-        Layout.preferredHeight: 68
-        spacing: 3
+        Layout.preferredHeight: 204
+        spacing: 12
 
-        Rectangle {
+        // Left Column (~55%): 16:9-proportioned Wallpaper Preview + Avatar
+        Item {
             Layout.fillWidth: true
+            Layout.preferredWidth: 55
             Layout.fillHeight: true
-            topLeftRadius: Config.m3ClampedCardRadius(height)
-            bottomLeftRadius: Config.m3ClampedCardRadius(height)
-            topRightRadius: Config.m3SegmentHorizontalInnerRadius
-            bottomRightRadius: Config.m3SegmentHorizontalInnerRadius
-            color: !Config.cfg.isDarkMode
-                ? Colors.m3SecondaryContainer
-                : (lightModeH.hovered ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer)
-
-            Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
-
-            HoverHandler { id: lightModeH }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (Config.cfg.isDarkMode) {
-                        Config.cfg.isDarkMode = false;
-                        Config.save();
-                        if (Config.cfg.colorsAutoGenerate && Config.cfg.wallpaper)
-                            Colors.generateDynamicColors(Config.cfg.wallpaper, false, Config.cfg.scheme);
-                    }
-                }
-            }
-
-            RowLayout {
-                anchors.centerIn: parent
-                spacing: 10
-
-                Text {
-                    text: "light_mode"
-                    font.family: "Material Symbols Rounded"
-                    font.pixelSize: 22
-                    color: !Config.cfg.isDarkMode ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
-                }
-
-                Text {
-                    text: qsTr("Light Mode")
-                    font.family: "Google Sans"
-                    font.pixelSize: 14
-                    font.bold: true
-                    color: !Config.cfg.isDarkMode ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
-                }
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            topLeftRadius: Config.m3SegmentHorizontalInnerRadius
-            bottomLeftRadius: Config.m3SegmentHorizontalInnerRadius
-            topRightRadius: Config.m3ClampedCardRadius(height)
-            bottomRightRadius: Config.m3ClampedCardRadius(height)
-            color: Config.cfg.isDarkMode
-                ? Colors.m3SecondaryContainer
-                : (darkModeH.hovered ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer)
-
-            Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
-
-            HoverHandler { id: darkModeH }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (!Config.cfg.isDarkMode) {
-                        Config.cfg.isDarkMode = true;
-                        Config.save();
-                        if (Config.cfg.colorsAutoGenerate && Config.cfg.wallpaper)
-                            Colors.generateDynamicColors(Config.cfg.wallpaper, true, Config.cfg.scheme);
-                    }
-                }
-            }
-
-            RowLayout {
-                anchors.centerIn: parent
-                spacing: 10
-
-                Text {
-                    text: "dark_mode"
-                    font.family: "Material Symbols Rounded"
-                    font.pixelSize: 22
-                    color: Config.cfg.isDarkMode ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
-                }
-
-                Text {
-                    text: qsTr("Dark Mode")
-                    font.family: "Google Sans"
-                    font.pixelSize: 14
-                    font.bold: true
-                    color: Config.cfg.isDarkMode ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
-                }
-            }
-        }
-    }
-
-    // Inline Wallpaper Preview + Profile Avatar Card
-    Item {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 184
-
-        Rectangle {
-            id: previewBackground
-            anchors.fill: parent
-            radius: Config.m3CardRadius
-            color: Colors.m3SurfaceContainer
-            clip: true
 
             Rectangle {
+                id: previewBackground
                 anchors.fill: parent
                 radius: Config.m3CardRadius
                 color: Colors.m3SurfaceContainer
-                visible: wallpaperThumbnail.status !== Image.Ready
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "wallpaper"
-                    font.family: "Material Symbols Rounded"
-                    font.pixelSize: 42
-                    color: Qt.alpha(root.color1, 0.4)
-                }
-            }
-
-            Image {
-                id: wallpaperThumbnail
-                anchors.fill: parent
-                source: Config.wallpaperUrl
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                visible: false
-            }
-
-            OpacityMask {
-                anchors.fill: wallpaperThumbnail
-                source: wallpaperThumbnail
-                maskSource: Rectangle {
-                    width: previewBackground.width
-                    height: previewBackground.height
-                    radius: Config.m3CardRadius
-                }
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: Config.m3CardRadius
-                color: Qt.rgba(0, 0, 0, 0.36)
-                opacity: previewMouse.containsMouse ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 160 } }
-            }
-
-            Rectangle {
-                anchors.top: parent.top
-                anchors.right: parent.right
-                anchors.margins: 12
-                implicitHeight: 30
-                implicitWidth: changeWpRow.implicitWidth + 20
-                radius: 15
-                color: Qt.alpha(root.color1, 0.92)
-                opacity: (previewMouse.containsMouse && !avatarMouse.containsMouse) ? 1 : 0.9
-
-                RowLayout {
-                    id: changeWpRow
-                    anchors.centerIn: parent
-                    spacing: 5
-
-                    Text {
-                        text: "wallpaper"
-                        font.family: "Material Symbols Rounded"
-                        font.pixelSize: 15
-                        color: root.foreground
-                    }
-
-                    Text {
-                        text: qsTr("Change Wallpaper")
-                        font.family: "Google Sans"
-                        font.pixelSize: 11
-                        font.bold: true
-                        color: root.foreground
-                    }
-                }
-            }
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.bottom: parent.bottom
-                anchors.margins: 12
-                implicitHeight: 28
-                implicitWidth: Math.min(parent.width - 24, currentWpLabel.implicitWidth + 44)
-                radius: 14
-                color: Qt.alpha("#000000", 0.65)
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 10
-                    anchors.rightMargin: 10
-                    spacing: 6
-
-                    Text {
-                        text: "wallpaper"
-                        font.family: "Material Symbols Rounded"
-                        font.pixelSize: 14
-                        color: root.color1
-                    }
-
-                    Text {
-                        id: currentWpLabel
-                        Layout.fillWidth: true
-                        text: Config.wallpaperCleanPath ? Config.wallpaperCleanPath.split('/').pop() : qsTr("No wallpaper selected")
-                        font.family: "Google Sans"
-                        font.pixelSize: 11
-                        font.bold: true
-                        color: "#ffffff"
-                        elide: Text.ElideMiddle
-                    }
-                }
-            }
-
-            MouseArea {
-                id: previewMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (root && typeof root.openWallpaperPicker === "function")
-                        root.openWallpaperPicker();
-                }
-            }
-
-            Item {
-                anchors.centerIn: parent
-                width: 78
-                height: 78
-                z: 10
-                scale: avatarMouse.pressed ? 0.94 : (avatarMouse.containsMouse ? 1.05 : 1)
-                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                clip: true
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: width / 2
-                    color: Colors.cfg.surfaceContainer
-                    border.color: avatarMouse.containsMouse ? root.color1 : root.surface
-                    border.width: 3
-                    clip: true
-
-                    Image {
-                        id: avatarImg
-                        anchors.fill: parent
-                        source: tabRoot.avatarSource
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        cache: false
-                        visible: false
-                        onStatusChanged: {
-                            if (status === Image.Error && source.toString().indexOf(".face.icon") !== -1) {
-                                if (typeof Quickshell.shellPath === "function")
-                                    source = Quickshell.shellPath("Assets/default_user.png");
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        id: avatarMask
-                        anchors.fill: parent
-                        radius: width / 2
-                        visible: false
-                    }
-
-                    OpacityMask {
-                        anchors.fill: avatarImg
-                        source: avatarImg
-                        maskSource: avatarMask
-                        visible: avatarImg.status === Image.Ready
-                    }
+                    radius: Config.m3CardRadius
+                    color: Colors.m3SurfaceContainer
+                    visible: wallpaperThumbnail.status !== Image.Ready
 
                     Text {
-                        visible: avatarImg.status !== Image.Ready
                         anchors.centerIn: parent
-                        text: "person"
+                        text: "wallpaper"
                         font.family: "Material Symbols Rounded"
-                        font.pixelSize: 38
-                        color: root.color1
+                        font.pixelSize: 40
+                        color: Qt.alpha(root.color1, 0.4)
                     }
+                }
 
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: width / 2
-                        color: Qt.rgba(0, 0, 0, 0.48)
-                        opacity: avatarMouse.containsMouse ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 150 } }
+                Image {
+                    id: wallpaperThumbnail
+                    anchors.fill: parent
+                    source: Config.wallpaperUrl
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    visible: false
+                }
+
+                OpacityMask {
+                    anchors.fill: wallpaperThumbnail
+                    source: wallpaperThumbnail
+                    maskSource: Rectangle {
+                        width: previewBackground.width
+                        height: previewBackground.height
+                        radius: Config.m3CardRadius
+                    }
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Config.m3CardRadius
+                    color: Qt.rgba(0, 0, 0, 0.28)
+                    opacity: previewMouse.containsMouse ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                }
+
+                // Change Wallpaper pill with dark translucent background for reliable contrast on any wallpaper
+                Rectangle {
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.margins: 12
+                    implicitHeight: 30
+                    implicitWidth: changeWpRow.implicitWidth + 22
+                    radius: Config.m3PillRadius(implicitHeight)
+                    color: (previewMouse.containsMouse && !avatarMouse.containsMouse)
+                        ? Qt.alpha("#111318", 0.92)
+                        : Qt.alpha("#111318", 0.80)
+
+                    Behavior on color { ColorAnimation { duration: 130; easing.type: Easing.OutCubic } }
+
+                    RowLayout {
+                        id: changeWpRow
+                        anchors.centerIn: parent
+                        spacing: 6
 
                         Text {
-                            anchors.centerIn: parent
-                            text: "photo_camera"
+                            text: "wallpaper"
                             font.family: "Material Symbols Rounded"
-                            font.pixelSize: 22
+                            font.pixelSize: 15
+                            color: "#ffffff"
+                        }
+
+                        Text {
+                            text: qsTr("Change Wallpaper")
+                            font.family: "Google Sans"
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
                             color: "#ffffff"
                         }
                     }
                 }
 
+                // Bottom-left discrete filename pill
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    anchors.margins: 12
+                    implicitHeight: 28
+                    implicitWidth: Math.min(parent.width - 24, currentWpLabel.implicitWidth + 46)
+                    radius: Config.m3PillRadius(implicitHeight)
+                    color: Qt.alpha("#111318", 0.80)
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 6
+
+                        Text {
+                            text: "image"
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 14
+                            color: Qt.alpha("#ffffff", 0.88)
+                        }
+
+                        Text {
+                            id: currentWpLabel
+                            Layout.fillWidth: true
+                            text: Config.wallpaperCleanPath ? Config.wallpaperCleanPath.split('/').pop() : qsTr("No wallpaper selected")
+                            font.family: "Google Sans"
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                            color: "#ffffff"
+                            elide: Text.ElideMiddle
+                        }
+                    }
+                }
+
                 MouseArea {
-                    id: avatarMouse
+                    id: previewMouse
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        selectAvatarProc.running = false;
-                        selectAvatarProc.running = true;
+                        if (root && typeof root.openWallpaperPicker === "function")
+                            root.openWallpaperPicker();
                     }
                 }
-            }
-        }
-    }
 
-    // Inline Wallpaper Folder & Transition Controls
-    SettingCard {
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 10
+                // Centered Profile Avatar
+                Item {
+                    anchors.centerIn: parent
+                    width: 68
+                    height: 68
+                    z: 10
+                    scale: avatarMouse.pressed ? 0.94 : (avatarMouse.containsMouse ? 1.04 : 1)
+                    Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
-            Text {
-                text: "folder"
-                font.family: "Material Symbols Rounded"
-                font.pixelSize: 20
-                color: root.color1
-            }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: width / 2
+                        color: Colors.m3SurfaceContainer
+                        border.color: avatarMouse.containsMouse ? root.color1 : Qt.alpha("#111318", 0.75)
+                        border.width: 2
+                        clip: true
 
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 1
+                        Image {
+                            id: avatarImg
+                            anchors.fill: parent
+                            source: tabRoot.avatarSource
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            cache: false
+                            visible: false
+                            onStatusChanged: {
+                                if (status === Image.Error && source.toString().indexOf(".face.icon") !== -1) {
+                                    if (typeof Quickshell.shellPath === "function")
+                                        source = Quickshell.shellPath("Assets/default_user.png");
+                                }
+                            }
+                        }
 
-                Text {
-                    text: qsTr("Wallpaper Folder")
-                    font.family: "Google Sans"
-                    font.pixelSize: 12
-                    font.bold: true
-                    color: root.textBright
-                }
+                        Rectangle {
+                            id: avatarMask
+                            anchors.fill: parent
+                            radius: width / 2
+                            visible: false
+                        }
 
-                Text {
-                    text: (Config.cfg && Config.cfg.wallpaperFolder) ? Config.cfg.wallpaperFolder : "/Pictures/Wallpapers"
-                    font.family: "Google Sans"
-                    font.pixelSize: 10
-                    color: root.textMuted
-                    elide: Text.ElideMiddle
-                    Layout.fillWidth: true
-                }
-            }
+                        OpacityMask {
+                            anchors.fill: avatarImg
+                            source: avatarImg
+                            maskSource: avatarMask
+                            visible: avatarImg.status === Image.Ready
+                        }
 
-            SettingButton {
-                icon: "folder_open"
-                text: qsTr("Browse")
-                variant: "secondary"
-                compact: true
-                onClicked: root.selectFolderProc.running = true
-            }
+                        Text {
+                            visible: avatarImg.status !== Image.Ready
+                            anchors.centerIn: parent
+                            text: "person"
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 32
+                            color: root.color1
+                        }
 
-            SettingButton {
-                visible: Config.cfg && Config.cfg.wallpaperFolder && Config.cfg.wallpaperFolder !== "/Pictures/Wallpapers"
-                icon: "restart_alt"
-                variant: "secondary"
-                compact: true
-                onClicked: {
-                    Config.cfg.wallpaperFolder = "/Pictures/Wallpapers";
-                    Config.save();
-                    root.refreshWallpapers();
-                }
-            }
-        }
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: width / 2
+                            color: Qt.rgba(0, 0, 0, 0.48)
+                            opacity: avatarMouse.containsMouse ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: 140 } }
 
-        SettingDivider {}
-
-        RowLayout {
-            Layout.fillWidth: true
-
-            Text {
-                text: qsTr("Wallpaper Transition")
-                font.family: "Google Sans"
-                font.pixelSize: 12
-                font.bold: true
-                color: root.textBright
-                Layout.fillWidth: true
-            }
-
-            Text {
-                text: ((Config.cfg && Config.cfg.wallpaperAnimation) ? Config.cfg.wallpaperAnimation : "wave").toUpperCase()
-                font.family: "Google Sans"
-                font.pixelSize: 10
-                font.bold: true
-                color: root.color1
-            }
-        }
-
-        Flow {
-            Layout.fillWidth: true
-            spacing: 6
-
-            Repeater {
-                model: ["fade", "wipe", "wave", "grow", "center", "outer", "left", "right", "top", "bottom", "simple", "random"]
-
-                delegate: Rectangle {
-                    required property string modelData
-                    readonly property bool isSelected: ((Config.cfg && Config.cfg.wallpaperAnimation) ? Config.cfg.wallpaperAnimation : "wave") === modelData
-
-                    implicitHeight: 30
-                    implicitWidth: animLbl.implicitWidth + 22
-                    radius: Config.m3PillRadius(height)
-                    color: isSelected
-                        ? Colors.m3SecondaryContainer
-                        : (animHover.hovered ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.08) : Colors.m3SurfaceContainerHigh)
-
-                    Behavior on color { ColorAnimation { duration: 150 } }
-
-                    Text {
-                        id: animLbl
-                        anchors.centerIn: parent
-                        text: modelData.charAt(0).toUpperCase() + modelData.slice(1)
-                        font.family: "Google Sans"
-                        font.pixelSize: 11
-                        font.bold: isSelected
-                        color: isSelected ? Colors.m3OnSecondaryContainer : Colors.cfg.text
+                            Text {
+                                anchors.centerIn: parent
+                                text: "photo_camera"
+                                font.family: "Material Symbols Rounded"
+                                font.pixelSize: 20
+                                color: "#ffffff"
+                            }
+                        }
                     }
-
-                    HoverHandler { id: animHover }
 
                     MouseArea {
+                        id: avatarMouse
                         anchors.fill: parent
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            Config.cfg.wallpaperAnimation = modelData;
-                            Config.save();
+                            selectAvatarProc.running = false;
+                            selectAvatarProc.running = true;
                         }
                     }
                 }
             }
         }
 
-        SettingSlider {
-            title: qsTr("Transition Duration")
-            from: 0.5
-            to: 5
-            stepSize: 0.25
-            value: (Config.cfg && Config.cfg.wallpaperAnimationDuration !== undefined) ? Config.cfg.wallpaperAnimationDuration : 1
-            customValueText: (((Config.cfg && Config.cfg.wallpaperAnimationDuration !== undefined) ? Config.cfg.wallpaperAnimationDuration : 1)).toFixed(2) + "s"
-            showReset: true
-            resetValue: 1
-            onValueModified: (val) => {
-                Config.cfg.wallpaperAnimationDuration = Math.round(val * 100) / 100;
-                Config.saveDebounced(100);
+        // Right Column (~45%): Compact Light/Dark Mode Selector (top) + Wallpaper Folder (bottom)
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 45
+            Layout.fillHeight: true
+            spacing: 10
+
+            // Top: Light / Dark Mode Segmented Selector (symmetric 50/50 split, dynamic M3 curvature)
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 4
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    Layout.fillHeight: true
+                    topLeftRadius: Config.m3CardRadius
+                    bottomLeftRadius: Config.m3CardRadius
+                    topRightRadius: Config.m3SegmentHorizontalInnerRadius
+                    bottomRightRadius: Config.m3SegmentHorizontalInnerRadius
+                    color: !Config.cfg.isDarkMode
+                        ? Colors.m3SecondaryContainer
+                        : (lightModeH.hovered ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer)
+
+                    Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
+
+                    HoverHandler { id: lightModeH }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (Config.cfg.isDarkMode) {
+                                Config.cfg.isDarkMode = false;
+                                Config.save();
+                                if (Config.cfg.colorsAutoGenerate && Config.cfg.wallpaper)
+                                    Colors.generateDynamicColors(Config.cfg.wallpaper, false, Config.cfg.scheme);
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: "light_mode"
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 22
+                            color: !Config.cfg.isDarkMode ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
+                        }
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: qsTr("Light Mode")
+                            font.family: "Google Sans"
+                            font.pixelSize: 12
+                            font.weight: !Config.cfg.isDarkMode ? Font.DemiBold : Font.Medium
+                            color: !Config.cfg.isDarkMode ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    Layout.fillHeight: true
+                    topLeftRadius: Config.m3SegmentHorizontalInnerRadius
+                    bottomLeftRadius: Config.m3SegmentHorizontalInnerRadius
+                    topRightRadius: Config.m3CardRadius
+                    bottomRightRadius: Config.m3CardRadius
+                    color: Config.cfg.isDarkMode
+                        ? Colors.m3SecondaryContainer
+                        : (darkModeH.hovered ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer)
+
+                    Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
+
+                    HoverHandler { id: darkModeH }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (!Config.cfg.isDarkMode) {
+                                Config.cfg.isDarkMode = true;
+                                Config.save();
+                                if (Config.cfg.colorsAutoGenerate && Config.cfg.wallpaper)
+                                    Colors.generateDynamicColors(Config.cfg.wallpaper, true, Config.cfg.scheme);
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: "dark_mode"
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 22
+                            color: Config.cfg.isDarkMode ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
+                        }
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: qsTr("Dark Mode")
+                            font.family: "Google Sans"
+                            font.pixelSize: 12
+                            font.weight: Config.cfg.isDarkMode ? Font.DemiBold : Font.Medium
+                            color: Config.cfg.isDarkMode ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
+                        }
+                    }
+                }
             }
-            onValueCommitted: (val) => {
-                Config.cfg.wallpaperAnimationDuration = Math.round(val * 100) / 100;
-                Config.save();
+
+            // Bottom: Compact Wallpaper Folder Card
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 74
+                radius: Config.m3CardRadius
+                color: Colors.m3SurfaceContainer
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 12
+                    spacing: 10
+
+                    Rectangle {
+                        implicitWidth: 34
+                        implicitHeight: 34
+                        radius: 17
+                        color: Colors.m3IconContainer
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "folder"
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 18
+                            color: root.color1
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        spacing: 2
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: qsTr("Wallpaper Folder")
+                            font.family: "Google Sans"
+                            font.pixelSize: 12
+                            font.weight: Font.DemiBold
+                            color: root.textBright
+                            elide: Text.ElideRight
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: (Config.cfg && Config.cfg.wallpaperFolder) ? Config.cfg.wallpaperFolder : "/Pictures/Wallpapers"
+                            font.family: "Google Sans"
+                            font.pixelSize: 10
+                            color: root.textMuted
+                            elide: Text.ElideMiddle
+                        }
+                    }
+
+                    Rectangle {
+                        id: browseFolderBtn
+                        implicitWidth: browseBtnRow.implicitWidth + 22
+                        implicitHeight: 32
+                        radius: Config.m3PillRadius(implicitHeight)
+                        color: browseBtnH.hovered ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh
+
+                        Behavior on color { ColorAnimation { duration: 130; easing.type: Easing.OutCubic } }
+
+                        HoverHandler { id: browseBtnH }
+
+                        RowLayout {
+                            id: browseBtnRow
+                            anchors.centerIn: parent
+                            spacing: 6
+
+                            Text {
+                                text: "folder_open"
+                                font.family: "Material Symbols Rounded"
+                                font.pixelSize: 15
+                                color: browseBtnH.hovered ? Colors.m3OnSecondaryContainer : root.textColor
+                            }
+
+                            Text {
+                                text: qsTr("Browse")
+                                font.family: "Google Sans"
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
+                                color: browseBtnH.hovered ? Colors.m3OnSecondaryContainer : root.textBright
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.selectFolderProc.running = true
+                        }
+                    }
+
+                    SettingButton {
+                        visible: Config.cfg && Config.cfg.wallpaperFolder && Config.cfg.wallpaperFolder !== "/Pictures/Wallpapers"
+                        icon: "restart_alt"
+                        variant: "secondary"
+                        compact: true
+                        onClicked: {
+                            Config.cfg.wallpaperFolder = "/Pictures/Wallpapers";
+                            Config.save();
+                            root.refreshWallpapers();
+                        }
+                    }
+                }
             }
         }
     }
 
-    // Drill-down subpages group
-    SettingNavGroup {
-        SettingNavItem {
-            icon: "color_lens"
-            title: qsTr("Colors")
-            description: qsTr("Dynamic Material You auto-theme, base16 palettes, and accents")
-            statusText: (Config.cfg && Config.cfg.colorsAutoGenerate) ? qsTr("Dynamic") : (Config.cfg && Config.cfg.theme ? Config.cfg.theme : "")
-            onClicked: root.pushSubpage("colors", qsTr("Colors"), "color_lens")
+    // Priority Drill-down Submenus (accessible right below Hero section)
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 8
+
+        Text {
+            text: qsTr("Customization")
+            font.family: "Google Sans"
+            font.pixelSize: 12
+            font.weight: Font.DemiBold
+            color: root.textMuted
+            Layout.leftMargin: 4
         }
 
-        SettingNavItem {
-            icon: "format_paint"
-            title: qsTr("App auto theming")
-            description: qsTr("Template color sync for terminal, editors, and desktop apps")
-            statusText: qsTr("%1 active").arg(root.activeTemplatesCount)
-            onClicked: root.pushSubpage("apptheming", qsTr("App auto theming"), "format_paint")
+        SettingNavGroup {
+            SettingNavItem {
+                icon: "color_lens"
+                title: qsTr("Colors")
+                description: qsTr("Adaptive wallpaper colors, color palettes, and accent tones")
+                statusText: (Config.cfg && Config.cfg.colorsAutoGenerate) ? qsTr("Dynamic") : (Config.cfg && Config.cfg.theme ? Config.cfg.theme : "")
+                onClicked: root.pushSubpage("colors", qsTr("Colors"), "color_lens")
+            }
+
+            SettingNavItem {
+                icon: "format_paint"
+                title: qsTr("App auto theming")
+                description: qsTr("Template color sync for terminal, editors, and desktop apps")
+                statusText: qsTr("%1 active").arg(root.activeTemplatesCount)
+                onClicked: root.pushSubpage("apptheming", qsTr("App auto theming"), "format_paint")
+            }
+
+            SettingNavItem {
+                icon: "toolbar"
+                title: qsTr("Bar")
+                description: qsTr("Layout, position, widgets, capsules, and melt effects")
+                statusText: Config.barPosition ? Config.barPosition.charAt(0).toUpperCase() + Config.barPosition.slice(1) : ""
+                onClicked: root.pushSubpage("bar", qsTr("Bar"), "toolbar")
+            }
+
+            SettingNavItem {
+                icon: "rocket_launch"
+                title: qsTr("App Launcher")
+                description: qsTr("Launcher style, position, calculator, and command prefixes")
+                onClicked: root.pushSubpage("launcher", qsTr("App Launcher"), "rocket_launch")
+            }
+
+            SettingNavItem {
+                icon: "space_dashboard"
+                title: qsTr("Windows")
+                description: qsTr("Window spacing, borders, shadows, and tiling layout")
+                onClicked: root.pushSubpage("windows", qsTr("Windows"), "space_dashboard")
+            }
+
+            SettingNavItem {
+                icon: "tune"
+                title: qsTr("Advanced")
+                description: qsTr("Wallpaper transitions, corner curvature, and app style")
+                showDivider: false
+                onClicked: root.pushSubpage("appearance_advanced", qsTr("Advanced"), "tune")
+            }
+        }
+    }
+
+    // Glassmorphism & Translucency (discrete section label + M3 card)
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 8
+
+        Text {
+            text: qsTr("Glassmorphism & Translucency")
+            font.family: "Google Sans"
+            font.pixelSize: 12
+            font.weight: Font.DemiBold
+            color: root.textMuted
+            Layout.leftMargin: 4
         }
 
-        SettingNavItem {
-            icon: "space_bar"
-            title: qsTr("Bar")
-            description: qsTr("Layout, position, widgets, capsules, and melt effects")
-            statusText: Config.barPosition ? Config.barPosition.charAt(0).toUpperCase() + Config.barPosition.slice(1) : ""
-            onClicked: root.pushSubpage("bar", qsTr("Bar"), "space_bar")
-        }
+        SettingCard {
+            SettingSlider {
+                title: qsTr("General Interface Opacity")
+                description: qsTr("Adjust window transparency across the interface")
+                value: Config.effectiveGeneralOpacity
+                from: 0.3
+                to: 1
+                stepSize: 0.01
+                showReset: true
+                resetValue: 0.85
+                customValueText: Math.round(Config.effectiveGeneralOpacity * 100) + "%"
+                onValueModified: (val) => {
+                    Config.cfg.generalOpacity = val;
+                    Config.saveDebounced(80);
+                }
+                onValueCommitted: (val) => {
+                    Config.cfg.generalOpacity = val;
+                    Config.save();
+                }
+            }
 
-        SettingNavItem {
-            icon: "rocket_launch"
-            title: qsTr("App Launcher")
-            description: qsTr("Launcher style, position, calculator, and command prefixes")
-            onClicked: root.pushSubpage("launcher", qsTr("App Launcher"), "rocket_launch")
-        }
+            SettingDivider {}
 
-        SettingNavItem {
-            icon: "space_dashboard"
-            title: qsTr("Windows")
-            description: qsTr("Hyprland gaps, borders, shadows, and tiling layout")
-            onClicked: root.pushSubpage("windows", qsTr("Windows"), "space_dashboard")
-        }
+            SettingToggle {
+                title: qsTr("Interface Blur (Glassmorphism)")
+                description: qsTr("Soften backgrounds behind menus and panels")
+                checked: (Config.cfg && Config.cfg.blurEnabled !== undefined) ? Config.cfg.blurEnabled : true
+                onToggled: (newState) => {
+                    Config.cfg.blurEnabled = newState;
+                    Config.save();
+                    BlurService.applyBlur(newState, Config.effectiveBlurStrength);
+                }
+            }
 
-        SettingNavItem {
-            icon: "tune"
-            title: qsTr("Advanced")
-            description: qsTr("Interface opacity, blur glassmorphism, corner curvature, and GTK style")
-            showDivider: false
-            onClicked: root.pushSubpage("appearance_advanced", qsTr("Advanced"), "tune")
+            SettingSlider {
+                id: blurStrengthSlider
+
+                readonly property int minBlur: 2
+                readonly property int maxBlur: 24
+                readonly property int currentBlurSize: {
+                    var st = Config.effectiveBlurStrength;
+                    if (st === "light") return 4;
+                    if (st === "balanced") return 10;
+                    if (st === "strong") return 16;
+                    if (st === "maximum") return 22;
+                    var num = parseInt(st);
+                    return (!isNaN(num) && num > 0) ? Math.max(minBlur, Math.min(maxBlur, num)) : 3;
+                }
+
+                visible: Config.cfg && (Config.cfg.blurEnabled === undefined || Config.cfg.blurEnabled)
+                title: qsTr("Blur Intensity")
+                value: currentBlurSize
+                from: minBlur
+                to: maxBlur
+                stepSize: 1
+                unit: "px"
+                showReset: true
+                resetValue: 3
+                onValueModified: (val) => {
+                    Config.cfg.blurStrength = String(Math.round(val));
+                    Config.saveDebounced(80);
+                }
+                onValueCommitted: (val) => {
+                    Config.cfg.blurStrength = String(Math.round(val));
+                    Config.save();
+                    BlurService.applyBlur(true, String(Math.round(val)));
+                }
+            }
         }
     }
 }
-
