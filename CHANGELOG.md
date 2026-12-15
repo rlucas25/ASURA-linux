@@ -2,6 +2,27 @@
 
 All notable changes to **ASURA Linux** are documented in this file.
 
+## [1.0.5] - 2026-12-15
+
+### Added
+- **Material Design 3 Redesign:** Unified tonal surface hierarchy (zero 1px structural borders), dynamic corner curvature (with **Modern 20px** as default), and refined typography across Settings, Bar, VerticalBar, Control Panel, App Launchers (Default, Center, Zen), Wallpaper Selector, and Clipboard popover/panel.
+- **Reorganized Settings Architecture:** 5 grouped visual navigation blocks with drill-down subpages for **Network** (Wi-Fi, Airplane Mode, Hotspot, VPN, DNS), **Connected Devices** (Bluetooth), **Appearance** (2-column Hero Card, Colors, App Auto Theming, Bar, App Launcher, Windows, Advanced), **Themes** (My Themes), **Display** (Brightness, Night Light, Monitors), **Power** (Battery estimate, Power Mode, Automatic Power Saver), **Mouse & Keyboard**, **Apps**, **Notifications**, **Shortcuts**, **Presets**, and **About**.
+- **Themes vs. Presets Separation & Built-in Defaults:** Strict isolation between Appearance-only **Themes** (`Themes > My themes`, with contextual multi-selection and batch delete/export/import) and full-system **Presets** (all 7 modules with selective restore confirmation), plus pre-installed protected **Asura Default** theme and preset for instant factory restoration.
+- **Native Screen Mirroring:** Hyprland/Hyprlua display mirroring support in `Display > Monitors` with single-screen Turn Off safety guard and M3 dropdowns for Resolution and Refresh Rate.
+- **Scheduled Night Light Automation:** Automatic schedule for Night Light Mode in `Display` (defaulting to 19:00–06:00 and adapting to 12h/24h clock settings).
+- **Control Panel Calendar & Tasks Upgrades:** 3-day compact / 7-day expanded calendar timeline with smart auto-scroll, current-time indicator, month picker across all modes, and a unified M3 Task Composer with inline schedule controls.
+- **Global Glassmorphism & Blur:** Consistent translucency and Hyprland blur across Settings, VerticalBar popouts, OSDs, and PowerMenu.
+
+### Changed
+- **Bar Applets Terminology:** Renamed Bar items from *widgets* to *applets* across the UI, `BarAppletService`, and `Modules/Bar/Applets` (reserving *widgets* for future desktop widgets) while maintaining full backwards compatibility with existing configs, Themes, and Presets.
+- **Apps & Input Settings:** Modularized `Apps` into Default Applications (13 categorized defaults with verified `.desktop` icon resolution) and Hidden Applications; refactored `Mouse & Keyboard` into compact M3 tabs and segmented cards; simplified technical jargon across setting descriptions.
+- **Clean Reset Controls:** Icon-only reset buttons now appear on sliders and selectors only when values differ from defaults.
+
+### Fixed
+- Persisted `launcherHiddenApps` and favorite arrays reliably across restarts by normalizing Qt `QVariantList` via `Config.toArray`.
+- Fixed Airplane Mode to also disable Bluetooth and centered the Bluetooth scanning state indicator in `BluetoothMenu`.
+- Fixed `BarTab` / `ZoneAppletsColumn` drag-and-drop and action button bindings after the applets refactor.
+
 ## [1.0.4] - 2026-12-11
 
 ### Added
