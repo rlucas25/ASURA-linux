@@ -412,8 +412,8 @@ ColumnLayout {
             }
 
             SettingButton {
+                visible: Config.cfg && Config.cfg.wallpaperFolder && Config.cfg.wallpaperFolder !== "/Pictures/Wallpapers"
                 icon: "restart_alt"
-                text: qsTr("Default")
                 variant: "secondary"
                 compact: true
                 onClicked: {

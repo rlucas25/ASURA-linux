@@ -145,52 +145,42 @@ ColumnLayout {
         }
 
         Rectangle {
-            visible: sliderRoot.showReset
-            implicitWidth: 64
-            implicitHeight: 22
-            radius: 11
-            color: resetHover.hovered ? Qt.alpha(sliderRoot.activeColor, 0.2) : Qt.alpha(Colors.cfg.base03, 0.25)
-            border.color: resetHover.hovered ? Qt.alpha(sliderRoot.activeColor, 0.45) : Qt.alpha(Colors.cfg.base03, 0.35)
-            border.width: 1
-            scale: resetMa.pressed ? 0.92 : (resetHover.hovered ? 1.05 : 1)
+            readonly property bool isModifiedFromDefault: Math.abs(sliderRoot.value - sliderRoot.resetValue) > Math.max(0.001, (sliderRoot.stepSize > 0 ? sliderRoot.stepSize * 0.25 : 0.001))
+
+            visible: sliderRoot.showReset && isModifiedFromDefault
+            implicitWidth: 26
+            implicitHeight: 26
+            radius: Config.m3PillRadius(width)
+            color: resetHover.hovered ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh
+            scale: resetMa.pressed ? 0.92 : 1
 
             HoverHandler {
                 id: resetHover
             }
 
-            RowLayout {
+            ToolTip.visible: resetHover.hovered
+            ToolTip.text: qsTr("Reset to default")
+            ToolTip.delay: 300
+
+            Text {
+                id: resetIcon
+
                 anchors.centerIn: parent
-                spacing: 4
+                text: "restart_alt"
+                font.family: "Material Symbols Rounded"
+                font.pixelSize: 15
+                color: resetHover.hovered ? Colors.m3OnSecondaryContainer : sliderRoot.activeColor
+                transformOrigin: Item.Center
 
-                Text {
-                    id: resetIcon
+                RotationAnimation on rotation {
+                    id: resetRotateAnim
 
-                    text: "restart_alt"
-                    font.family: "Material Symbols Rounded"
-                    font.pixelSize: 13
-                    color: sliderRoot.activeColor
-                    transformOrigin: Item.Center
-
-                    RotationAnimation on rotation {
-                        id: resetRotateAnim
-
-                        from: 0
-                        to: -360
-                        duration: 350
-                        easing.type: Easing.OutCubic
-                        running: false
-                    }
-
+                    from: 0
+                    to: -360
+                    duration: 350
+                    easing.type: Easing.OutCubic
+                    running: false
                 }
-
-                Text {
-                    text: qsTr("Reset")
-                    font.pixelSize: 11
-                    font.bold: true
-                    font.family: "Google Sans"
-                    color: Colors.cfg.textBright
-                }
-
             }
 
             MouseArea {
@@ -208,28 +198,17 @@ ColumnLayout {
 
             Behavior on scale {
                 NumberAnimation {
-                    duration: 150
+                    duration: 140
                     easing.type: Easing.OutCubic
                 }
-
             }
 
             Behavior on color {
                 ColorAnimation {
-                    duration: 180
+                    duration: 150
                     easing.type: Easing.OutCubic
                 }
-
             }
-
-            Behavior on border.color {
-                ColorAnimation {
-                    duration: 180
-                    easing.type: Easing.OutCubic
-                }
-
-            }
-
         }
 
         Rectangle {

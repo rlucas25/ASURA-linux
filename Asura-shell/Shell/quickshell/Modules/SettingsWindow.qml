@@ -1263,7 +1263,7 @@ FloatingWindow {
         Config.cfg.barCapsulePadding = 6;
         Config.cfg.barWidgetSpacing = 4;
         Config.cfg.barCapsuleWidgetSpacing = 2;
-        Config.cfg.generalRadius = 36;
+        Config.cfg.generalRadius = 20;
         Config.cfg.barFollowsGeneralRadius = true;
         Config.cfg.barCapsuleRadius = 24;
         Config.cfg.barWidgetCapsuleFollowsBarRadius = true;
