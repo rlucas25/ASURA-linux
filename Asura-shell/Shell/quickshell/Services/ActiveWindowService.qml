@@ -18,6 +18,7 @@ Singleton {
         var lowerClass = (klass || "").toLowerCase();
         var lowerTitle = (title || "").toLowerCase();
 
+        if (lowerClass === "org.quickshell" || lowerClass === "asura-settings") return "Asura Settings";
         if (lowerClass.includes("brave")) return "Brave";
         if (lowerClass.includes("vivaldi" )) return "Vivaldi";
         if (lowerClass.includes("firefox")) return "Firefox";

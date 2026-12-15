@@ -43,7 +43,9 @@ Singleton {
         "steam": "steam",
         "notion": "notion-app",
         "obs": "obs",
-        "pavucontrol": "org.pulseaudio.pavucontrol"
+        "pavucontrol": "org.pulseaudio.pavucontrol",
+        "asura-settings": "systemsettings",
+        "org.quickshell": "systemsettings"
     })
 
     readonly property var glyphFallbacks: ({

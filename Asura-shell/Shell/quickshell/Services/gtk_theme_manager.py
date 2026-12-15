@@ -73,7 +73,7 @@ PREVIEW_ICON_CANDIDATES = [
     ("Files", ["system-file-manager", "org.gnome.Nautilus", "file-manager", "dolphin", "thunar"]),
     ("Terminal", ["utilities-terminal", "terminal", "org.gnome.Terminal", "konsole", "kitty"]),
     ("Browser", ["web-browser", "internet-web-browser", "firefox", "chromium", "google-chrome"]),
-    ("Settings", ["preferences-system", "preferences-desktop", "systemsettings", "configure"]),
+    ("Settings", ["systemsettings", "preferences-system", "preferences-desktop", "configure"]),
     ("Document", ["text-x-generic", "text-plain", "accessories-text-editor", "document-new"]),
     ("Pictures", ["folder-pictures", "image-x-generic", "image-png", "image-jpeg"]),
     ("Audio", ["audio-volume-high", "folder-music", "audio-x-generic", "multimedia-volume-control"]),
