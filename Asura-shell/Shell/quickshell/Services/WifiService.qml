@@ -13,6 +13,16 @@ Singleton {
     property string ethernetIface: ""
 
     property bool wifiEnabled: true
+    property bool airplaneMode: false
+    property bool hotspotActive: false
+    property string hotspotSsid: ""
+    property string activeConnectionName: ""
+    property var vpnConnections: []
+    property bool vpnBusy: false
+    property string dnsConnection: ""
+    property bool dnsAuto: true
+    property var dnsConfigured: []
+    property var dnsEffective: []
     property bool connected: activeSsid !== ""
     property string activeSsid: ""
     property int activeSignal: 0
@@ -99,6 +109,14 @@ Singleton {
             }
 
             root.wifiEnabled = !!data.enabled
+            if (data.airplane !== undefined)
+                root.airplaneMode = !!data.airplane
+            if (data.hotspot && typeof data.hotspot === "object") {
+                root.hotspotActive = !!data.hotspot.active
+                root.hotspotSsid = data.hotspot.ssid || ""
+            }
+            if (data.activeConnection !== undefined)
+                root.activeConnectionName = data.activeConnection || ""
 
             if (data.active) {
                 root.activeSsid = data.active.ssid || ""
@@ -286,6 +304,130 @@ Singleton {
         actionProc.running = true
     }
 
+    function setAirplaneMode(enable) {
+        const action = enable ? "on" : "off"
+        actionProc.command = ["python3", root.scriptPath, "airplane", action]
+        actionProc.callback = function(data) {
+            if (data && data.success) {
+                root.airplaneMode = !!data.airplane
+                if (root.airplaneMode) {
+                    root.wifiEnabled = false
+                    root.activeSsid = ""
+                    root.networks = []
+                }
+                root.showStatus(root.airplaneMode ? qsTr("Airplane mode enabled") : qsTr("Airplane mode disabled"), false)
+            } else {
+                root.showStatus((data && data.message) ? data.message : qsTr("Failed to toggle airplane mode"), true)
+            }
+        }
+        actionProc.running = true
+    }
+
+    function startHotspot(ssid, password) {
+        actionProc.command = ["python3", root.scriptPath, "hotspot_start", String(ssid || ""), String(password || "")]
+        actionProc.callback = function(data) {
+            if (data && data.success) {
+                root.hotspotActive = true
+                root.hotspotSsid = data.ssid || ssid
+                root.showStatus(qsTr("Hotspot '%1' started").arg(root.hotspotSsid), false)
+            } else {
+                root.showStatus((data && data.message) ? data.message : qsTr("Failed to start hotspot"), true)
+            }
+        }
+        actionProc.running = true
+    }
+
+    function stopHotspot() {
+        actionProc.command = ["python3", root.scriptPath, "hotspot_stop"]
+        actionProc.callback = function(data) {
+            if (data && data.success) {
+                root.hotspotActive = false
+                root.hotspotSsid = ""
+                root.showStatus(qsTr("Hotspot stopped"), false)
+            } else {
+                root.showStatus((data && data.message) ? data.message : qsTr("Failed to stop hotspot"), true)
+            }
+        }
+        actionProc.running = true
+    }
+
+    function refreshVpns() {
+        if (vpnListProc.running) return
+        vpnListProc.running = true
+    }
+
+    function toggleVpn(name, enable) {
+        if (!name) return
+        root.vpnBusy = true
+        actionProc.command = ["python3", root.scriptPath, "vpn_toggle", String(name), enable ? "up" : "down"]
+        actionProc.callback = function(data) {
+            root.vpnBusy = false
+            if (data && data.success) {
+                root.showStatus(enable ? qsTr("VPN '%1' connected").arg(name) : qsTr("VPN '%1' disconnected").arg(name), false)
+            } else {
+                root.showStatus((data && data.message) ? data.message : qsTr("Failed to toggle VPN"), true)
+            }
+            root.refreshVpns()
+        }
+        actionProc.running = true
+    }
+
+    function refreshDns(connName) {
+        if (dnsProc.running) return
+        dnsProc.command = connName
+            ? ["python3", root.scriptPath, "dns_get", String(connName)]
+            : ["python3", root.scriptPath, "dns_get"]
+        dnsProc.running = true
+    }
+
+    function setDns(connName, serversStr) {
+        actionProc.command = ["python3", root.scriptPath, "dns_set", String(connName || root.dnsConnection || ""), String(serversStr || "auto")]
+        actionProc.callback = function(data) {
+            if (data && data.success) {
+                root.dnsConnection = data.connection || root.dnsConnection
+                root.dnsAuto = !!data.auto
+                root.dnsConfigured = Array.isArray(data.configured) ? data.configured : []
+                root.dnsEffective = Array.isArray(data.effective) ? data.effective : []
+                root.showStatus(qsTr("DNS updated"), false)
+            } else {
+                root.showStatus((data && data.message) ? data.message : qsTr("Failed to update DNS"), true)
+            }
+        }
+        actionProc.running = true
+    }
+
+    Process {
+        id: vpnListProc
+        command: ["python3", root.scriptPath, "vpn_list"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const parsed = JSON.parse(text.trim())
+                    if (parsed && Array.isArray(parsed.vpns))
+                        root.vpnConnections = parsed.vpns
+                } catch (e) {}
+            }
+        }
+    }
+
+    Process {
+        id: dnsProc
+        command: ["python3", root.scriptPath, "dns_get"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const parsed = JSON.parse(text.trim())
+                    if (parsed && typeof parsed === "object") {
+                        root.dnsConnection = parsed.connection || ""
+                        root.dnsAuto = !!parsed.auto
+                        root.dnsConfigured = Array.isArray(parsed.configured) ? parsed.configured : []
+                        root.dnsEffective = Array.isArray(parsed.effective) ? parsed.effective : []
+                    }
+                } catch (e) {}
+            }
+        }
+    }
+
     Process {
         id: statusProc
 
@@ -383,5 +525,11 @@ Singleton {
 
         actionProc.running = false
         actionProc.kill()
+
+        vpnListProc.running = false
+        vpnListProc.kill()
+
+        dnsProc.running = false
+        dnsProc.kill()
     }
 }

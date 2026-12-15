@@ -9,7 +9,7 @@ Item {
     id: root
 
     property bool isOpen: false
-    property string currentTab: "general"
+    property string currentTab: "network"
     property bool pendingKeyRecorder: false
     property var activeWindow: null
 

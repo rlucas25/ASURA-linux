@@ -29,6 +29,86 @@ Singleton {
     readonly property string pinnedPalettesPath: Quickshell.env("HOME") + "/.config/asura/data/pinned_palettes.json"
     property var pinnedPalettes: []
 
+    function _colorLum(hexColor) {
+        if (!hexColor)
+            return 0;
+        var str = hexColor.toString().replace("#", "");
+        if (str.length === 3)
+            str = str.split("").map(function(c) { return c + c; }).join("");
+        if (str.length < 6)
+            return 0;
+        var r = parseInt(str.substring(0, 2), 16) || 0;
+        var g = parseInt(str.substring(2, 4), 16) || 0;
+        var b = parseInt(str.substring(4, 6), 16) || 0;
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0;
+    }
+
+    function _mixColor(baseHex, targetHex, weight) {
+        var c1 = Qt.color(baseHex || "#111318");
+        var c2 = Qt.color(targetHex || "#1B1E26");
+        var w = Math.max(0, Math.min(1, weight));
+        return Qt.rgba(
+            c1.r * (1 - w) + c2.r * w,
+            c1.g * (1 - w) + c2.g * w,
+            c1.b * (1 - w) + c2.b * w,
+            1.0
+        );
+    }
+
+    // Material Design 3 Tonal Surface Hierarchy (dynamic per palette, warm/cool dark surface without pure #000)
+    readonly property color m3Surface: {
+        var base = adapter.surface || adapter.background || "#111318";
+        if (root.isDarkMode && _colorLum(base) < 0.04)
+            return _mixColor(base, "#14171F", 0.75);
+        return Qt.color(base);
+    }
+    readonly property color m3SurfaceContainerLow: {
+        if (root.isDarkMode)
+            return _mixColor(m3Surface, m3SurfaceContainer, 0.45);
+        return Qt.color(adapter.surface_container_lowest || adapter.surface || "#F7F8FC");
+    }
+    readonly property color m3SurfaceContainer: {
+        if (root.isDarkMode) {
+            if (adapter.surface_container_high && adapter.surface_container_high !== "" && _colorLum(adapter.surface_container_high) > _colorLum(m3Surface) + 0.025)
+                return _mixColor(adapter.surface_container || adapter.surface_container_high, adapter.surface_container_high, 0.78);
+            if (adapter.surface_container && adapter.surface_container !== "" && _colorLum(adapter.surface_container) > _colorLum(m3Surface) + 0.025)
+                return Qt.color(adapter.surface_container);
+            return _mixColor(m3Surface, adapter.textBright || "#E4E5F0", 0.065);
+        }
+        return Qt.color(adapter.surface_container_low || adapter.surface_container || adapter.surfaceContainer || "#F3F4F9");
+    }
+    readonly property color m3SurfaceContainerHigh: {
+        if (root.isDarkMode) {
+            if (adapter.surface_container_highest && adapter.surface_container_highest !== "" && _colorLum(adapter.surface_container_highest) > _colorLum(m3SurfaceContainer) + 0.02)
+                return _mixColor(adapter.surface_container_highest, adapter.surface_bright || adapter.surface_container_highest, 0.35);
+            return _mixColor(m3SurfaceContainer, adapter.textBright || "#E4E5F0", 0.065);
+        }
+        return Qt.color(adapter.surface_container_high || adapter.surfaceContainerHigh || "#E7E9F0");
+    }
+    readonly property color m3SecondaryContainer: {
+        if (adapter.secondary_container && adapter.secondary_container !== "") {
+            var scLum = _colorLum(adapter.secondary_container);
+            if (root.isDarkMode && scLum > 0.08 && scLum < 0.42)
+                return _mixColor(adapter.secondary_container, adapter.primary_container || adapter.primary, 0.18);
+            if (!root.isDarkMode)
+                return Qt.color(adapter.secondary_container);
+        }
+        return _mixColor(m3SurfaceContainer, adapter.primary || "#89B4FA", root.isDarkMode ? 0.22 : 0.18);
+    }
+    readonly property color m3OnSecondaryContainer: {
+        if (root.isDarkMode) {
+            if (adapter.on_primary_container && adapter.on_primary_container !== "" && _colorLum(adapter.on_primary_container) > 0.65)
+                return Qt.color(adapter.on_primary_container);
+            if (adapter.on_secondary_container && adapter.on_secondary_container !== "" && _colorLum(adapter.on_secondary_container) > 0.6)
+                return Qt.color(adapter.on_secondary_container);
+            return _mixColor(adapter.textBright || "#E4E5F0", adapter.primary || "#D8E2FF", 0.3);
+        }
+        return Qt.color(adapter.on_secondary_container || adapter.on_primary_container || adapter.textBright || "#1A1C22");
+    }
+    readonly property color m3IconContainer: {
+        return _mixColor(m3SurfaceContainerHigh, adapter.primary || "#89B4FA", root.isDarkMode ? 0.14 : 0.12);
+    }
+
     function getContrastColor(hexColor) {
         if (!hexColor)
             return "#ffffff";
@@ -415,6 +495,21 @@ Singleton {
             property string inverseSurface: textBright
             property string inverseOnSurface: background
             property string inversePrimary: primary
+
+            // Snake-case M3 keys persisted by generate_colors_material.py in colors.json
+            property string primary_container: ""
+            property string on_primary_container: ""
+            property string secondary_container: ""
+            property string on_secondary_container: ""
+            property string surface_container_lowest: ""
+            property string surface_container_low: ""
+            property string surface_container: ""
+            property string surface_container_high: ""
+            property string surface_container_highest: ""
+            property string surface_bright: ""
+            property string on_surface: ""
+            property string on_surface_variant: ""
+            property string outline_variant: ""
         }
 
     }

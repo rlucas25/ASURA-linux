@@ -22,6 +22,27 @@ Singleton {
     readonly property real effectiveGeneralRadiusRatio: Math.max(0, Math.min(1, effectiveGeneralRadius / 36.0))
     readonly property int effectiveMenuRadius: Math.round(effectiveGeneralRadius * 0.75)
     readonly property int effectiveCardRadius: Math.round(effectiveGeneralRadius * 0.7)
+    // Material Design 3 unified curvature scale (calibrated so Modern = 20px matches M3 Expressive defaults)
+    readonly property int m3CardRadius: Math.min(36, Math.max(0, effectiveGeneralRadius))
+    readonly property int m3ContainerRadius: Math.min(36, Math.round(effectiveGeneralRadius * 1.1))
+    readonly property int m3ItemRadius: Math.min(28, Math.round(effectiveGeneralRadius * 0.7))
+    readonly property int m3SegmentInnerRadius: Math.round(effectiveGeneralRadius * 0.2)
+    readonly property int m3SegmentHorizontalInnerRadius: Math.round(effectiveGeneralRadius * 0.3)
+
+    function m3PillRadius(minorDimension) {
+        if (minorDimension <= 0 || effectiveGeneralRadius <= 0)
+            return 0;
+        var half = minorDimension / 2.0;
+        if (effectiveGeneralRadius >= 20)
+            return Math.round(half);
+        return Math.round(half * (effectiveGeneralRadius / 20.0));
+    }
+
+    function m3ClampedCardRadius(minorDimension) {
+        if (minorDimension <= 0 || m3CardRadius <= 0)
+            return 0;
+        return Math.min(Math.round(minorDimension / 2.0), m3CardRadius);
+    }
     readonly property real effectiveBarRadiusRatio: (adapter.barFollowsGeneralRadius !== false)
         ? effectiveGeneralRadiusRatio
         : Math.max(0, Math.min(1, ((adapter.barCapsuleRadius !== undefined && adapter.barCapsuleRadius >= 0) ? adapter.barCapsuleRadius : 24) / 24.0))
@@ -238,6 +259,10 @@ Singleton {
             property string notificationPosition: "top_right"
             property bool notificationPrivacy: false
             property bool ecoMode: false
+            property bool nightLightEnabled: false
+            property int nightLightTemp: 3500
+            property bool autoPowerSaverEnabled: false
+            property int autoPowerSaverThreshold: 20
             property bool autoUpdate: true
             property int configVersion: 1
             property int workspacesCount: 3

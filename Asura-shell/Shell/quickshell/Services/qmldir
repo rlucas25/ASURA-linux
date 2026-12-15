@@ -28,5 +28,6 @@ singleton ShortcutsService 1.0 ShortcutsService.qml
 singleton SettingsService 1.0 SettingsService.qml
 singleton IconService 1.0 IconService.qml
 singleton PowerProfileService 1.0 PowerProfileService.qml
+singleton NightLightService 1.0 NightLightService.qml
 singleton UpdateService 1.0 UpdateService.qml
 WallpaperService 1.0 WallpaperService.qml
