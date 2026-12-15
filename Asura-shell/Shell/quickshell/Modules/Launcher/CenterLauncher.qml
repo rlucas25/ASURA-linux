@@ -168,8 +168,8 @@ PanelWindow {
 
         Behavior on opacity {
             NumberAnimation {
-                duration: 180
-                easing.type: Easing.OutQuad
+                duration: 150
+                easing.type: Easing.OutCubic
             }
         }
 
@@ -188,27 +188,16 @@ PanelWindow {
         anchors.centerIn: parent
         width: (activeContent && activeContent.implicitWidth > 0) ? activeContent.implicitWidth : ((currentView === "wallpaper" || currentView === "presets") ? 1050 : Math.round(520 * 1.1))
         height: (activeContent && activeContent.implicitHeight > 0) ? activeContent.implicitHeight : ((currentView === "wallpaper" || currentView === "presets") ? 395 : Math.round(420 * 1.1))
-        radius: Config.effectiveMenuRadius
-        color: Qt.alpha(Colors.cfg.background, Config.effectiveGeneralOpacity)
-        border.color: Qt.alpha(Colors.cfg.primary, 0.3)
-        border.width: 1
+        radius: Config.m3ContainerRadius
+        color: Qt.alpha(Colors.m3Surface, Config.effectiveGeneralOpacity)
         clip: true
 
-        scale: root.isOpen ? 1.0 : 0.95
         opacity: root.isOpen ? 1.0 : 0.0
-
-        Behavior on scale {
-            NumberAnimation {
-                duration: 220
-                easing.type: Easing.OutBack
-                easing.overshoot: 1.08
-            }
-        }
 
         Behavior on opacity {
             NumberAnimation {
-                duration: 180
-                easing.type: Easing.OutQuad
+                duration: 150
+                easing.type: Easing.OutCubic
             }
         }
 

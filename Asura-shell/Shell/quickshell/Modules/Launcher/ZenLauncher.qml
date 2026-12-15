@@ -1072,33 +1072,22 @@ PanelWindow {
         anchors.topMargin: (root.currentView === "wallpaper" || root.currentView === "presets") ? Math.round((parent.height - ((root.activeContent && root.activeContent.implicitHeight > 0) ? root.activeContent.implicitHeight : 395)) / 2) : Math.round(parent.height * 0.22)
         width: (root.currentView === "wallpaper" || root.currentView === "presets") ? Math.min(parent.width - 40, (root.activeContent && root.activeContent.implicitWidth > 0) ? root.activeContent.implicitWidth : 1050) : Math.min(parent.width - 40, Math.round(580 * root.uiScale))
         height: (root.currentView === "wallpaper" || root.currentView === "presets") ? Math.min(parent.height - 40, (root.activeContent && root.activeContent.implicitHeight > 0) ? root.activeContent.implicitHeight : 395) : (contentColumn.implicitHeight + 28)
-        radius: Config.effectiveMenuRadius
-        color: Qt.alpha(Colors.cfg.surfaceContainer, Config.effectiveGeneralOpacity)
-        border.color: Qt.alpha(Colors.cfg.primary, 0.28)
-        border.width: 1
+        radius: Config.m3ContainerRadius
+        color: Qt.alpha(Colors.m3Surface, Config.effectiveGeneralOpacity)
         clip: true
 
-        scale: root.isOpen ? 1.0 : 0.94
         opacity: root.isOpen ? 1.0 : 0.0
 
         Behavior on anchors.topMargin {
             NumberAnimation {
-                duration: 380
+                duration: 280
                 easing.type: Easing.OutCubic
-            }
-        }
-
-        Behavior on scale {
-            NumberAnimation {
-                duration: 220
-                easing.type: Easing.OutBack
-                easing.overshoot: 1.05
             }
         }
 
         Behavior on opacity {
             NumberAnimation {
-                duration: 180
+                duration: 150
                 easing.type: Easing.OutCubic
             }
         }
@@ -1135,29 +1124,35 @@ PanelWindow {
             anchors.rightMargin: 16
             spacing: 12
 
-            RowLayout {
-                id: searchRow
+            Rectangle {
+                id: searchPill
                 width: parent.width
-                height: Math.round(44 * root.uiScale)
-                spacing: 12
+                height: Math.round(46 * root.uiScale)
+                radius: Config.m3PillRadius(height)
+                color: Colors.m3SurfaceContainerHigh
 
-                Rectangle {
-                    Layout.preferredWidth: Math.round(32 * root.uiScale)
-                    Layout.preferredHeight: Math.round(32 * root.uiScale)
-                    radius: Config.scaledRadius(8)
-                    color: Qt.alpha(Colors.cfg.primary, 0.15)
-                    border.color: Qt.alpha(Colors.cfg.primary, 0.3)
-                    border.width: 1
+                RowLayout {
+                    id: searchRow
+                    anchors.fill: parent
+                    anchors.leftMargin: 8
+                    anchors.rightMargin: 10
+                    spacing: 10
 
-                    Text {
-                        anchors.centerIn: parent
-                        text: "禅"
-                        font.family: "Google Sans"
-                        font.pixelSize: Math.round(16 * root.uiScale)
-                        font.weight: Font.DemiBold
-                        color: Colors.cfg.primary
+                    Rectangle {
+                        Layout.preferredWidth: Math.round(32 * root.uiScale)
+                        Layout.preferredHeight: Math.round(32 * root.uiScale)
+                        radius: Config.m3PillRadius(width)
+                        color: Colors.m3IconContainer
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "禅"
+                            font.family: "Google Sans"
+                            font.pixelSize: Math.round(16 * root.uiScale)
+                            font.weight: Font.DemiBold
+                            color: Colors.cfg.primary
+                        }
                     }
-                }
 
                 TextField {
                     id: searchInput
@@ -1244,10 +1239,8 @@ PanelWindow {
                     visible: root.showingShellOutput || root.commandSubMode !== "" || root.searchQuery.startsWith(">") || root.searchQuery.startsWith("=") || root.searchQuery.startsWith("!") || root.searchQuery.startsWith("?") || root.gridMode
                     Layout.preferredHeight: 22
                     Layout.preferredWidth: modeText.implicitWidth + 14
-                    radius: Config.scaledRadius(6)
-                    color: Qt.alpha(Colors.cfg.primary, 0.16)
-                    border.color: Qt.alpha(Colors.cfg.primary, 0.35)
-                    border.width: 1
+                    radius: Config.m3PillRadius(height)
+                    color: Colors.m3SecondaryContainer
 
                     Text {
                         id: modeText
@@ -1256,7 +1249,7 @@ PanelWindow {
                         font.family: "Google Sans"
                         font.pixelSize: 10
                         font.weight: Font.Bold
-                        color: Colors.cfg.primary
+                        color: Colors.m3OnSecondaryContainer
                     }
                 }
 
@@ -1271,8 +1264,15 @@ PanelWindow {
                 Rectangle {
                     Layout.preferredWidth: 28
                     Layout.preferredHeight: 28
-                    radius: Config.scaledRadius(7)
-                    color: (helpArea.containsMouse || root.helpMode) ? Qt.alpha(Colors.cfg.primary, 0.2) : "transparent"
+                    radius: Config.m3PillRadius(width)
+                    color: (helpArea.containsMouse || root.helpMode) ? Colors.m3SecondaryContainer : "transparent"
+
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: 120
+                            easing.type: Easing.OutCubic
+                        }
+                    }
 
                     Text {
                         anchors.centerIn: parent
@@ -1280,7 +1280,7 @@ PanelWindow {
                         font.family: "Google Sans"
                         font.pixelSize: 14
                         font.weight: Font.DemiBold
-                        color: (helpArea.containsMouse || root.helpMode) ? Colors.cfg.primary : Colors.cfg.textSecondary
+                        color: (helpArea.containsMouse || root.helpMode) ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                     }
 
                     MouseArea {
@@ -1298,8 +1298,15 @@ PanelWindow {
                 Rectangle {
                     Layout.preferredWidth: 28
                     Layout.preferredHeight: 28
-                    radius: Config.scaledRadius(7)
-                    color: (gridArea.containsMouse || root.gridMode) ? Qt.alpha(Colors.cfg.primary, 0.2) : "transparent"
+                    radius: Config.m3PillRadius(width)
+                    color: (gridArea.containsMouse || root.gridMode) ? Colors.m3SecondaryContainer : "transparent"
+
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: 120
+                            easing.type: Easing.OutCubic
+                        }
+                    }
 
                     Grid {
                         anchors.centerIn: parent
@@ -1312,7 +1319,7 @@ PanelWindow {
                                 width: 3
                                 height: 3
                                 radius: 1
-                                color: (gridArea.containsMouse || root.gridMode) ? Colors.cfg.primary : Colors.cfg.textSecondary
+                                color: (gridArea.containsMouse || root.gridMode) ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                             }
                         }
                     }
@@ -1328,12 +1335,7 @@ PanelWindow {
                         }
                     }
                 }
-            }
-
-            Rectangle {
-                width: parent.width
-                height: 1
-                color: Qt.alpha(Colors.cfg.primary, 0.15)
+                }
             }
 
             Rectangle {
@@ -1341,10 +1343,8 @@ PanelWindow {
                 visible: root.showingShellOutput
                 width: parent.width
                 implicitHeight: Math.round(280 * root.uiScale)
-                radius: Config.scaledRadius(12)
-                color: Qt.alpha(Colors.cfg.surface, Math.min(1, Config.effectiveGeneralOpacity * 0.95))
-                border.color: Qt.alpha(Colors.cfg.primary, 0.3)
-                border.width: 1
+                radius: Config.m3CardRadius
+                color: Colors.m3SurfaceContainer
                 clip: true
 
                 Flickable {
@@ -1395,10 +1395,8 @@ PanelWindow {
                         id: restCard
                         width: parent.width
                         implicitHeight: Math.round(110 * root.uiScale)
-                        radius: Config.scaledRadius(14)
-                        color: Qt.alpha(Colors.cfg.surface, Math.min(1, Config.effectiveGeneralOpacity * 0.9))
-                        border.color: Qt.alpha(Colors.cfg.primary, 0.2)
-                        border.width: 1
+                        radius: Config.m3CardRadius
+                        color: Colors.m3SurfaceContainer
                         clip: true
 
                         Image {
@@ -1634,10 +1632,8 @@ PanelWindow {
                                 anchors.right: parent.right
                                 width: zenBadgeText.implicitWidth + 14
                                 height: 20
-                                radius: Config.scaledRadius(10)
-                                color: Qt.alpha(Colors.cfg.primary, 0.14)
-                                border.color: Qt.alpha(Colors.cfg.primary, 0.3)
-                                border.width: 1
+                                radius: Config.m3PillRadius(height)
+                                color: Colors.m3SecondaryContainer
 
                                 Text {
                                     id: zenBadgeText
@@ -1647,7 +1643,7 @@ PanelWindow {
                                     font.pixelSize: 9
                                     font.weight: Font.Bold
                                     font.letterSpacing: 1
-                                    color: Colors.cfg.primary
+                                    color: Colors.m3OnSecondaryContainer
                                 }
                             }
                         }
@@ -1661,10 +1657,15 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.round(34 * root.uiScale)
-                            radius: Config.scaledRadius(10)
-                            color: chipSettingsMouse.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.18) : Colors.cfg.surface
-                            border.color: Qt.alpha(Colors.cfg.primary, chipSettingsMouse.containsMouse ? 0.4 : 0.15)
-                            border.width: 1
+                            radius: Config.m3PillRadius(height)
+                            color: chipSettingsMouse.containsMouse ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainer
+
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: 120
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
 
                             Row {
                                 anchors.centerIn: parent
@@ -1672,14 +1673,14 @@ PanelWindow {
                                 Text {
                                     text: "󰒓"
                                     font.pixelSize: 13
-                                    color: chipSettingsMouse.containsMouse ? Colors.cfg.primary : Colors.cfg.textSecondary
+                                    color: chipSettingsMouse.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                                 }
                                 Text {
                                     text: qsTr("Settings")
                                     font.family: "Google Sans"
                                     font.pixelSize: 11
                                     font.weight: Font.Medium
-                                    color: chipSettingsMouse.containsMouse ? Colors.cfg.text : Colors.cfg.textSecondary
+                                    color: chipSettingsMouse.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                                 }
                             }
 
@@ -1698,10 +1699,15 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.round(34 * root.uiScale)
-                            radius: Config.scaledRadius(10)
-                            color: chipWallMouse.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.18) : Colors.cfg.surface
-                            border.color: Qt.alpha(Colors.cfg.primary, chipWallMouse.containsMouse ? 0.4 : 0.15)
-                            border.width: 1
+                            radius: Config.m3PillRadius(height)
+                            color: chipWallMouse.containsMouse ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainer
+
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: 120
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
 
                             Row {
                                 anchors.centerIn: parent
@@ -1709,14 +1715,14 @@ PanelWindow {
                                 Text {
                                     text: "󰸉"
                                     font.pixelSize: 13
-                                    color: chipWallMouse.containsMouse ? Colors.cfg.primary : Colors.cfg.textSecondary
+                                    color: chipWallMouse.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                                 }
                                 Text {
                                     text: qsTr("Wallpaper")
                                     font.family: "Google Sans"
                                     font.pixelSize: 11
                                     font.weight: Font.Medium
-                                    color: chipWallMouse.containsMouse ? Colors.cfg.text : Colors.cfg.textSecondary
+                                    color: chipWallMouse.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                                 }
                             }
 
@@ -1735,10 +1741,15 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.round(34 * root.uiScale)
-                            radius: Config.scaledRadius(10)
-                            color: chipThemeMouse.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.18) : Colors.cfg.surface
-                            border.color: Qt.alpha(Colors.cfg.primary, chipThemeMouse.containsMouse ? 0.4 : 0.15)
-                            border.width: 1
+                            radius: Config.m3PillRadius(height)
+                            color: chipThemeMouse.containsMouse ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainer
+
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: 120
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
 
                             Row {
                                 anchors.centerIn: parent
@@ -1746,14 +1757,14 @@ PanelWindow {
                                 Text {
                                     text: (Config.cfg && Config.cfg.isDarkMode) ? "󰖙" : "󰖔"
                                     font.pixelSize: 13
-                                    color: chipThemeMouse.containsMouse ? Colors.cfg.primary : Colors.cfg.textSecondary
+                                    color: chipThemeMouse.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                                 }
                                 Text {
                                     text: (Config.cfg && Config.cfg.isDarkMode) ? qsTr("Light") : qsTr("Dark")
                                     font.family: "Google Sans"
                                     font.pixelSize: 11
                                     font.weight: Font.Medium
-                                    color: chipThemeMouse.containsMouse ? Colors.cfg.text : Colors.cfg.textSecondary
+                                    color: chipThemeMouse.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                                 }
                             }
 
@@ -1774,10 +1785,15 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.round(34 * root.uiScale)
-                            radius: Config.scaledRadius(10)
-                            color: chipTermMouse.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.18) : Colors.cfg.surface
-                            border.color: Qt.alpha(Colors.cfg.primary, chipTermMouse.containsMouse ? 0.4 : 0.15)
-                            border.width: 1
+                            radius: Config.m3PillRadius(height)
+                            color: chipTermMouse.containsMouse ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainer
+
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: 120
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
 
                             Row {
                                 anchors.centerIn: parent
@@ -1785,14 +1801,14 @@ PanelWindow {
                                 Text {
                                     text: ""
                                     font.pixelSize: 13
-                                    color: chipTermMouse.containsMouse ? Colors.cfg.primary : Colors.cfg.textSecondary
+                                    color: chipTermMouse.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                                 }
                                 Text {
                                     text: qsTr("Terminal")
                                     font.family: "Google Sans"
                                     font.pixelSize: 11
                                     font.weight: Font.Medium
-                                    color: chipTermMouse.containsMouse ? Colors.cfg.text : Colors.cfg.textSecondary
+                                    color: chipTermMouse.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                                 }
                             }
 
@@ -1812,10 +1828,15 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.round(34 * root.uiScale)
-                            radius: Config.scaledRadius(10)
-                            color: chipLockMouse.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.18) : Colors.cfg.surface
-                            border.color: Qt.alpha(Colors.cfg.primary, chipLockMouse.containsMouse ? 0.4 : 0.15)
-                            border.width: 1
+                            radius: Config.m3PillRadius(height)
+                            color: chipLockMouse.containsMouse ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainer
+
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: 120
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
 
                             Row {
                                 anchors.centerIn: parent
@@ -1823,14 +1844,14 @@ PanelWindow {
                                 Text {
                                     text: "󰌾"
                                     font.pixelSize: 13
-                                    color: chipLockMouse.containsMouse ? Colors.cfg.primary : Colors.cfg.textSecondary
+                                    color: chipLockMouse.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                                 }
                                 Text {
                                     text: qsTr("Lock")
                                     font.family: "Google Sans"
                                     font.pixelSize: 11
                                     font.weight: Font.Medium
-                                    color: chipLockMouse.containsMouse ? Colors.cfg.text : Colors.cfg.textSecondary
+                                    color: chipLockMouse.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                                 }
                             }
 
@@ -1873,10 +1894,15 @@ PanelWindow {
                                     required property var modelData
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: Math.round(44 * root.uiScale)
-                                    radius: Config.scaledRadius(10)
-                                    color: recentMouse.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.16) : Colors.cfg.surface
-                                    border.color: Qt.alpha(Colors.cfg.primary, recentMouse.containsMouse ? 0.35 : 0.12)
-                                    border.width: 1
+                                    radius: Config.m3ItemRadius
+                                    color: recentMouse.containsMouse ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainer
+
+                                    Behavior on color {
+                                        ColorAnimation {
+                                            duration: 120
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
 
                                     RowLayout {
                                         anchors.fill: parent
@@ -1898,7 +1924,7 @@ PanelWindow {
                                             font.family: "Google Sans"
                                             font.pixelSize: 14
                                             font.bold: true
-                                            color: Colors.cfg.primary
+                                            color: recentMouse.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.primary
                                         }
 
                                         Text {
@@ -1908,7 +1934,7 @@ PanelWindow {
                                             font.pixelSize: Math.round(11 * root.uiScale)
                                             font.weight: Font.Medium
                                             elide: Text.ElideRight
-                                            color: recentMouse.containsMouse ? Colors.cfg.primary : Colors.cfg.text
+                                            color: recentMouse.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
                                         }
                                     }
 
@@ -1947,10 +1973,15 @@ PanelWindow {
 
                     width: resultsListView.width
                     height: Math.round(44 * root.uiScale)
-                    radius: Config.scaledRadius(10)
-                    color: isSelected ? Qt.alpha(Colors.cfg.primary, 0.18) : (rowArea.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.08) : "transparent")
-                    border.color: isSelected ? Qt.alpha(Colors.cfg.primary, 0.4) : "transparent"
-                    border.width: 1
+                    radius: Config.m3ItemRadius
+                    color: isSelected ? Colors.m3SecondaryContainer : (rowArea.containsMouse ? Colors.m3SurfaceContainerHigh : "transparent")
+
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: 120
+                            easing.type: Easing.OutCubic
+                        }
+                    }
 
                     RowLayout {
                         anchors.fill: parent
@@ -1991,7 +2022,7 @@ PanelWindow {
                                 visible: !modelData.paletteData && (modelData.type === "command" || modelData.type === "calculator" || modelData.type === "shell" || modelData.type === "web")
                                 text: modelData.icon || ""
                                 font.pixelSize: Math.round(18 * root.uiScale)
-                                color: resultRow.isSelected ? Colors.cfg.primary : Colors.cfg.textSecondary
+                                color: resultRow.isSelected ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                             }
 
                             Image {
@@ -2012,7 +2043,7 @@ PanelWindow {
                                 font.family: "Google Sans"
                                 font.pixelSize: 15
                                 font.bold: true
-                                color: Colors.cfg.primary
+                                color: resultRow.isSelected ? Colors.m3OnSecondaryContainer : Colors.cfg.primary
                             }
                         }
 
@@ -2025,7 +2056,7 @@ PanelWindow {
                                 font.family: "Google Sans"
                                 font.pixelSize: Math.round(13 * root.uiScale)
                                 font.weight: resultRow.isSelected ? Font.Medium : Font.Normal
-                                color: resultRow.isSelected ? Colors.cfg.primary : Colors.cfg.text
+                                color: resultRow.isSelected ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
                                 elide: Text.ElideRight
                                 width: parent.width
                             }
@@ -2034,7 +2065,7 @@ PanelWindow {
                                 text: modelData.subtitle || modelData.genericName || modelData.comment || ""
                                 font.family: "Google Sans"
                                 font.pixelSize: Math.round(10.5 * root.uiScale)
-                                color: Qt.alpha(Colors.cfg.textSecondary, 0.75)
+                                color: resultRow.isSelected ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.78) : Qt.alpha(Colors.cfg.textSecondary, 0.75)
                                 elide: Text.ElideRight
                                 width: parent.width
                                 visible: text.length > 0
@@ -2045,8 +2076,8 @@ PanelWindow {
                             visible: !!modelData.badge || modelData.type === "calculator" || modelData.type === "shell"
                             Layout.preferredHeight: 20
                             Layout.preferredWidth: actionLabel.implicitWidth + 12
-                            radius: Config.scaledRadius(6)
-                            color: resultRow.isSelected ? Qt.alpha(Colors.cfg.primary, 0.25) : Qt.alpha(Colors.cfg.textSecondary, 0.12)
+                            radius: Config.m3PillRadius(height)
+                            color: resultRow.isSelected ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.14) : Colors.m3SurfaceContainerHigh
 
                             Text {
                                 id: actionLabel
@@ -2056,7 +2087,7 @@ PanelWindow {
                                 font.pixelSize: 9
                                 font.weight: Font.Bold
                                 font.letterSpacing: 0.8
-                                color: resultRow.isSelected ? Colors.cfg.primary : Qt.alpha(Colors.cfg.textSecondary, 0.8)
+                                color: resultRow.isSelected ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                             }
                         }
                     }
@@ -2130,10 +2161,15 @@ PanelWindow {
 
                             width: Math.floor((gridFlow.width - 30) / 6)
                             height: Math.round(76 * root.uiScale)
-                            radius: Config.scaledRadius(12)
-                            color: isSelected ? Qt.alpha(Colors.cfg.primary, 0.2) : (tileArea.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.1) : Colors.cfg.surface)
-                            border.color: isSelected ? Colors.cfg.primary : Qt.alpha(Colors.cfg.primary, 0.12)
-                            border.width: isSelected ? 1.5 : 1
+                            radius: Config.m3ItemRadius
+                            color: isSelected ? Colors.m3SecondaryContainer : (tileArea.containsMouse ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer)
+
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: 120
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
 
                             Column {
                                 anchors.centerIn: parent
@@ -2157,7 +2193,7 @@ PanelWindow {
                                     font.family: "Google Sans"
                                     font.pixelSize: 16
                                     font.bold: true
-                                    color: Colors.cfg.primary
+                                    color: gridTile.isSelected ? Colors.m3OnSecondaryContainer : Colors.cfg.primary
                                 }
 
                                 Text {
@@ -2166,7 +2202,7 @@ PanelWindow {
                                     font.family: "Google Sans"
                                     font.pixelSize: 10
                                     font.weight: gridTile.isSelected ? Font.Medium : Font.Normal
-                                    color: gridTile.isSelected ? Colors.cfg.primary : Colors.cfg.text
+                                    color: gridTile.isSelected ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
                                     horizontalAlignment: Text.AlignHCenter
                                     elide: Text.ElideRight
                                     maximumLineCount: 1
@@ -2206,15 +2242,13 @@ PanelWindow {
                     width: parent.width
                     columns: 2
                     rowSpacing: 6
-                    columnSpacing: 12
+                    columnSpacing: 8
 
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: Config.scaledRadius(8)
-                        color: Colors.cfg.surface
-                        border.color: Qt.alpha(Colors.cfg.primary, 0.15)
-                        border.width: 1
+                        radius: Config.m3ItemRadius
+                        color: Colors.m3SurfaceContainer
 
                         RowLayout {
                             anchors.fill: parent
@@ -2227,10 +2261,8 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: Config.scaledRadius(8)
-                        color: Colors.cfg.surface
-                        border.color: Qt.alpha(Colors.cfg.primary, 0.15)
-                        border.width: 1
+                        radius: Config.m3ItemRadius
+                        color: Colors.m3SurfaceContainer
 
                         RowLayout {
                             anchors.fill: parent
@@ -2243,10 +2275,8 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: Config.scaledRadius(8)
-                        color: Colors.cfg.surface
-                        border.color: Qt.alpha(Colors.cfg.primary, 0.15)
-                        border.width: 1
+                        radius: Config.m3ItemRadius
+                        color: Colors.m3SurfaceContainer
 
                         RowLayout {
                             anchors.fill: parent
@@ -2259,10 +2289,8 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: Config.scaledRadius(8)
-                        color: Colors.cfg.surface
-                        border.color: Qt.alpha(Colors.cfg.primary, 0.15)
-                        border.width: 1
+                        radius: Config.m3ItemRadius
+                        color: Colors.m3SurfaceContainer
 
                         RowLayout {
                             anchors.fill: parent
@@ -2275,10 +2303,8 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: Config.scaledRadius(8)
-                        color: Colors.cfg.surface
-                        border.color: Qt.alpha(Colors.cfg.primary, 0.15)
-                        border.width: 1
+                        radius: Config.m3ItemRadius
+                        color: Colors.m3SurfaceContainer
 
                         RowLayout {
                             anchors.fill: parent
@@ -2291,10 +2317,8 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: Config.scaledRadius(8)
-                        color: Colors.cfg.surface
-                        border.color: Qt.alpha(Colors.cfg.primary, 0.15)
-                        border.width: 1
+                        radius: Config.m3ItemRadius
+                        color: Colors.m3SurfaceContainer
 
                         RowLayout {
                             anchors.fill: parent
@@ -2307,10 +2331,8 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: Config.scaledRadius(8)
-                        color: Colors.cfg.surface
-                        border.color: Qt.alpha(Colors.cfg.primary, 0.15)
-                        border.width: 1
+                        radius: Config.m3ItemRadius
+                        color: Colors.m3SurfaceContainer
 
                         RowLayout {
                             anchors.fill: parent

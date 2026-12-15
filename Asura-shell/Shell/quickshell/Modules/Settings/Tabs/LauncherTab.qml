@@ -233,7 +233,7 @@ ColumnLayout {
                                     return qsTr("ZEN MODE");
 
                                 if (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado"))
-                                    return qsTr("CENTRALIZADO");
+                                    return qsTr("CENTERED");
 
                                 return qsTr("DEFAULT (BAR)");
                             }
@@ -1792,7 +1792,7 @@ ColumnLayout {
 
                                 Text {
                                     font.family: "Google Sans"
-                                    text: qsTr("Centralizado")
+                                    text: qsTr("Centered")
                                     font.pixelSize: 11
                                     font.bold: true
                                     color: parent.parent.parent.parent.isSelected ? root.color1 : root.textColor
@@ -1818,7 +1818,7 @@ ColumnLayout {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             MenuService.closeAll();
-                            Config.cfg.launcherPosition = "centralizado";
+                            Config.cfg.launcherPosition = "center";
                             Config.save();
                         }
                     }

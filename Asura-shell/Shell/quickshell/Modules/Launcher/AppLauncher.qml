@@ -646,9 +646,9 @@ Item {
 
         return calcItems.concat(matchingCommands).concat(matchingApps).concat(webItems);
     }
-    readonly property color background: Colors.cfg.background
+    readonly property color background: Colors.m3Surface
     readonly property color primary: Colors.cfg.primary
-    readonly property color text: Colors.cfg.text
+    readonly property color text: Colors.cfg.textBright
     property int maxVisible: 7
     readonly property int itemH: Math.round(42 * uiScale)
     property int panelW: Math.round(440 * uiScale)
@@ -1078,46 +1078,14 @@ Item {
 
                 width: parent.width
                 height: Math.round(45 * uiScale)
-                radius: Config.scaledRadius(20 * uiScale)
-                color: Qt.alpha(Colors.cfg.surfaceContainer, 0.5)
-                scale: focusPop
+                radius: Config.m3PillRadius(height)
+                color: searchInput.activeFocus ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.06) : Colors.m3SurfaceContainerHigh
+
+                Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
                 SequentialAnimation {
                     id: focusPopAnim
-
-                    NumberAnimation {
-                        target: searchBox
-                        property: "focusPop"
-                        to: 1.02
-                        duration: 110
-                        easing.type: Easing.OutQuad
-                    }
-
-                    NumberAnimation {
-                        target: searchBox
-                        property: "focusPop"
-                        to: 1
-                        duration: 320
-                        easing.type: Easing.OutQuint
-                    }
-
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: Config.scaledRadius(20 * uiScale)
-                    color: "transparent"
-                    border.color: root.primary
-                    border.width: 1
-                    opacity: searchInput.activeFocus ? 0.6 : 0
-
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: 150
-                        }
-
-                    }
-
+                    PauseAnimation { duration: 1 }
                 }
 
                 RowLayout {
@@ -1468,15 +1436,16 @@ Item {
 
                         Behavior on opacity {
                             NumberAnimation {
-                                duration: 150
+                                duration: 120
+                                easing.type: Easing.OutCubic
                             }
 
                         }
 
                         Behavior on scale {
                             NumberAnimation {
-                                duration: 150
-                                easing.type: Easing.OutBack
+                                duration: 120
+                                easing.type: Easing.OutCubic
                             }
 
                         }
@@ -1488,9 +1457,8 @@ Item {
 
                         Layout.preferredWidth: Math.round(28 * uiScale)
                         Layout.preferredHeight: Math.round(28 * uiScale)
-                        radius: Config.scaledRadius(7 * uiScale)
-                        color: (gridToggleMa.containsMouse || root.gridMode) ? Qt.alpha(root.primary, 0.2) : "transparent"
-                        scale: gridToggleMa.pressed ? 0.88 : (gridToggleMa.containsMouse ? 1.08 : 1)
+                        radius: Config.m3PillRadius(width)
+                        color: (gridToggleMa.containsMouse || root.gridMode) ? Colors.m3SecondaryContainer : "transparent"
 
                         Grid {
                             anchors.centerIn: parent
@@ -1505,11 +1473,12 @@ Item {
                                     width: Math.max(2, Math.round(3 * uiScale))
                                     height: Math.max(2, Math.round(3 * uiScale))
                                     radius: 1
-                                    color: (gridToggleMa.containsMouse || root.gridMode) ? root.primary : Qt.alpha(root.text, 0.45)
+                                    color: (gridToggleMa.containsMouse || root.gridMode) ? Colors.m3OnSecondaryContainer : Qt.alpha(root.text, 0.5)
 
                                     Behavior on color {
                                         ColorAnimation {
-                                            duration: 150
+                                            duration: 120
+                                            easing.type: Easing.OutCubic
                                         }
                                     }
                                 }
@@ -1544,14 +1513,8 @@ Item {
 
                         Behavior on color {
                             ColorAnimation {
-                                duration: 150
-                            }
-                        }
-
-                        Behavior on scale {
-                            NumberAnimation {
-                                duration: 150
-                                easing.type: Easing.OutBack
+                                duration: 120
+                                easing.type: Easing.OutCubic
                             }
                         }
                     }
@@ -1579,8 +1542,8 @@ Item {
                 visible: root.showingShellOutput
                 width: parent.width
                 height: Math.round(300 * uiScale)
-                radius: Config.scaledRadius(18 * uiScale)
-                color: Qt.alpha(Colors.cfg.surfaceContainer, 0.5)
+                radius: Config.m3CardRadius
+                color: Colors.m3SurfaceContainer
                 clip: true
 
                 Flickable {
@@ -1629,13 +1592,13 @@ Item {
                     x: 0
                     width: listView.width
                     height: root.itemH - Math.round(4 * uiScale)
-                    radius: Config.scaledRadius(20 * uiScale)
-                    color: root.primary
+                    radius: Config.m3ItemRadius
+                    color: Colors.m3SecondaryContainer
                     y: targetY
 
                     Behavior on y {
                         NumberAnimation {
-                            duration: 220
+                            duration: 160
                             easing.type: Easing.OutCubic
                         }
 
@@ -1701,8 +1664,8 @@ Item {
                         scale: rowMa.pressed ? 0.98 : 1
 
                         Rectangle {
-                            radius: Config.scaledRadius(20 * uiScale)
-                            color: Qt.alpha(Colors.cfg.surfaceContainer, 0.4)
+                            radius: Config.m3ItemRadius
+                            color: Colors.m3SurfaceContainerHigh
                             opacity: rowMa.containsMouse && !appRow.sel ? 1 : 0
 
                             anchors {
@@ -1732,18 +1695,17 @@ Item {
                             Rectangle {
                                 width: Math.round(36 * uiScale)
                                 height: Math.round(36 * uiScale)
-                                radius: Config.scaledRadius(18 * uiScale)
+                                radius: Config.m3PillRadius(width)
                                 anchors.verticalCenter: parent.verticalCenter
                                 color: modelData.paletteData ? (modelData.paletteData.bg || "#1e1e2e") : "transparent"
                                 border.color: modelData.paletteData ? (modelData.paletteData.color || "#89b4fa") : "transparent"
                                 border.width: modelData.paletteData ? Math.round(2 * uiScale) : 0
-                                scale: appRow.sel ? 1.06 : 1
 
                                 Text {
                                     anchors.centerIn: parent
                                     visible: modelData.customIcon === true && !modelData.paletteData
                                     text: modelData.icon || ""
-                                    color: appRow.sel ? root.background : root.primary
+                                    color: appRow.sel ? Colors.m3OnSecondaryContainer : root.primary
 
                                     font {
                                         pixelSize: Math.round(19 * uiScale)
@@ -1796,7 +1758,7 @@ Item {
                                     anchors.centerIn: parent
                                     visible: modelData.customIcon !== true && !modelData.paletteData && appIcon.status !== Image.Ready
                                     text: modelData.name.charAt(0).toUpperCase()
-                                    color: appRow.sel ? root.background : root.primary
+                                    color: appRow.sel ? Colors.m3OnSecondaryContainer : root.primary
 
                                     font {
                                         pixelSize: Math.round(15 * uiScale)
@@ -1813,14 +1775,6 @@ Item {
 
                                 }
 
-                                Behavior on scale {
-                                    NumberAnimation {
-                                        duration: 200
-                                        easing.type: Easing.OutBack
-                                    }
-
-                                }
-
                             }
 
                             Row {
@@ -1829,13 +1783,13 @@ Item {
 
                                 Text {
                                     text: modelData.name
-                                    color: appRow.sel ? root.background : root.text
+                                    color: appRow.sel ? Colors.m3OnSecondaryContainer : root.text
                                     anchors.verticalCenter: parent.verticalCenter
 
                                     font {
                                         pixelSize: Math.round(13 * uiScale)
                                         family: "Google Sans"
-                                        weight: appRow.sel ? Font.Medium : Font.Normal
+                                        weight: appRow.sel ? Font.DemiBold : Font.Normal
                                     }
 
                                     Behavior on color {
@@ -1851,15 +1805,15 @@ Item {
 
                                     visible:typeof modelData.badge === "string" && modelData.badge.length > 0
                                     anchors.verticalCenter: parent.verticalCenter
-                                    height: Math.round(16 * uiScale)
-                                    width: badgeText.implicitWidth + Math.round(10 * uiScale)
-                                    radius: Config.scaledRadius(8 * uiScale)
+                                    height: Math.round(18 * uiScale)
+                                    width: badgeText.implicitWidth + Math.round(12 * uiScale)
+                                    radius: Config.m3PillRadius(height)
                                     color: {
                                         var b = modelData.badge || "";
                                         if (b === "on" || b === "active" || b === "WEB")
-                                            return Qt.alpha(root.primary, appRow.sel ? 0.35 : 0.22);
+                                            return appRow.sel ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.2) : Colors.m3SecondaryContainer;
 
-                                        return Qt.alpha(Colors.cfg.surfaceContainer, appRow.sel ? 0.4 : 0.6);
+                                        return appRow.sel ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.16) : Colors.m3SurfaceContainerHigh;
                                     }
 
                                     Text {
@@ -1872,9 +1826,9 @@ Item {
                                         color: {
                                             var b = modelData.badge || "";
                                             if (b === "on" || b === "active" || b === "WEB")
-                                                return appRow.sel ? root.background : root.primary;
+                                                return Colors.m3OnSecondaryContainer;
 
-                                            return appRow.sel ? Qt.alpha(root.background, 0.7) : Qt.alpha(root.text, 0.5);
+                                            return appRow.sel ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary;
                                         }
                                     }
 
@@ -1884,9 +1838,8 @@ Item {
 
                             Behavior on anchors.leftMargin {
                                 NumberAnimation {
-                                    duration: 220
-                                    easing.type: Easing.OutBack
-                                    easing.overshoot: 1.15
+                                    duration: 150
+                                    easing.type: Easing.OutCubic
                                 }
 
                             }
@@ -1910,9 +1863,8 @@ Item {
 
                         Behavior on scale {
                             NumberAnimation {
-                                duration: 180
-                                easing.type: Easing.OutBack
-                                easing.overshoot: 1.2
+                                duration: 120
+                                easing.type: Easing.OutCubic
                             }
 
                         }
@@ -1957,10 +1909,12 @@ Item {
 
                             width: gridFlow.width > 0 ? Math.floor((gridFlow.width - (root.gridCols - 1) * gridFlow.spacing) / root.gridCols) : Math.round(80 * uiScale)
                             height: Math.round(76 * uiScale)
-                            radius: Config.scaledRadius(12 * uiScale)
-                            color: isSelected ? Qt.alpha(root.primary, 0.2) : (tileArea.containsMouse ? Qt.alpha(root.primary, 0.1) : Qt.alpha(Colors.cfg.surfaceContainer, 0.4))
-                            border.color: isSelected ? root.primary : Qt.alpha(root.primary, 0.12)
-                            border.width: isSelected ? 1.5 : 1
+                            radius: Config.m3ItemRadius
+                            color: isSelected
+                                ? Colors.m3SecondaryContainer
+                                : (tileArea.containsMouse ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer)
+
+                            Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                             Column {
                                 anchors.centerIn: parent
@@ -1993,8 +1947,8 @@ Item {
                                     text: (modelData && modelData.name) || ""
                                     font.family: "Google Sans"
                                     font.pixelSize: Math.round(10 * uiScale)
-                                    font.weight: gridTile.isSelected ? Font.Medium : Font.Normal
-                                    color: gridTile.isSelected ? root.primary : root.text
+                                    font.weight: gridTile.isSelected ? Font.DemiBold : Font.Normal
+                                    color: gridTile.isSelected ? Colors.m3OnSecondaryContainer : root.text
                                     horizontalAlignment: Text.AlignHCenter
                                     elide: Text.ElideRight
                                     maximumLineCount: 1
@@ -2034,7 +1988,7 @@ Item {
 
         Behavior on height {
             NumberAnimation {
-                duration: 500
+                duration: 240
                 easing.type: Easing.OutCubic
             }
 
@@ -2042,16 +1996,16 @@ Item {
 
         Behavior on opacity {
             NumberAnimation {
-                duration: 500
-                easing.type: Easing.InOutQuad
+                duration: 180
+                easing.type: Easing.OutCubic
             }
 
         }
 
         Behavior on scale {
             NumberAnimation {
-                duration: 500
-                easing.type: Easing.OutBack
+                duration: 180
+                easing.type: Easing.OutCubic
             }
 
         }
