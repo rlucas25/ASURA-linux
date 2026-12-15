@@ -20,10 +20,10 @@ RowLayout {
     property color primary: Colors.cfg.primary
     property color secondary: Colors.cfg.secondary
     property color tertiary: Colors.cfg.tertiary
-    property color background: Colors.cfg.background
-    property color surface: Qt.alpha(Colors.cfg.surface, Config.effectiveGeneralOpacity)
-    property color surfaceContainer: Colors.cfg.surfaceContainer
-    property color surfaceVariant: Colors.cfg.surfaceVariant
+    property color background: Colors.m3Surface
+    property color surface: Qt.alpha(Colors.m3SurfaceContainer, Config.effectiveGeneralOpacity)
+    property color surfaceContainer: Colors.m3SurfaceContainerHigh
+    property color surfaceVariant: Colors.m3SurfaceContainerHigh
     property color borderCol: Colors.cfg.border
     property color on_primary: Colors.cfg.on_primary
     property color text: Colors.cfg.text
@@ -54,7 +54,7 @@ RowLayout {
     readonly property bool clock24h: (Config.cfg && Config.cfg.clock24h !== undefined) ? Config.cfg.clock24h : false
     readonly property string clockFormat: (Config.cfg && Config.cfg.clockFormat) ? Config.cfg.clockFormat : "time_calendar"
     readonly property string currentEnergyMode: PowerProfileService.currentProfile
-    property bool nightLightActive: false
+    readonly property bool nightLightActive: NightLightService.active
     property bool caffeineActive: false
     property bool gameModeActive: false
     property bool taskIncludeDate: true
@@ -173,16 +173,7 @@ RowLayout {
     }
 
     function toggleNightLight() {
-        root.nightLightActive = !root.nightLightActive;
-        if (root.nightLightActive) {
-            nightLightProc.command = ["wlsunset", "-T", "4500", "-t", "3500"];
-            nightLightProc.running = false;
-            nightLightProc.running = true;
-        } else {
-            nightLightProc.command = ["pkill", "wlsunset"];
-            nightLightProc.running = false;
-            nightLightProc.running = true;
-        }
+        NightLightService.toggle();
     }
 
     function toggleCaffeine() {
@@ -239,9 +230,6 @@ RowLayout {
             root.player.positionChanged();
 
     }
-    Component.onDestruction: {
-        nightLightProc.running = false;
-    }
 
     Timer {
         interval: 500
@@ -264,12 +252,6 @@ RowLayout {
                 root.currentDate = n;
 
         }
-    }
-
-    Process {
-        id: nightLightProc
-
-        command: []
     }
 
     Process {
@@ -1064,7 +1046,7 @@ RowLayout {
                         radius: 11
                         color: todayH.hovered ? Qt.alpha(root.primary, 0.22) : Qt.alpha(root.primary, 0.1)
                         border.color: Qt.alpha(root.primary, 0.3)
-                        border.width: 1
+                        border.width: 0
 
                         Text {
                             id: todayText
@@ -1102,7 +1084,7 @@ RowLayout {
                         radius: 11
                         color: viewModeH.hovered ? Qt.alpha(root.primary, 0.18) : Qt.alpha(root.primary, 0.1)
                         border.color: Qt.alpha(root.primary, 0.3)
-                        border.width: 1
+                        border.width: 0
 
                         Text {
                             anchors.centerIn: parent
@@ -1130,7 +1112,7 @@ RowLayout {
                         radius: 11
                         color: prevMH.hovered ? root.surfaceContainer : Qt.alpha(root.surfaceContainer, 0.6)
                         border.color: Qt.alpha(root.text, 0.12)
-                        border.width: 1
+                        border.width: 0
 
                         Text {
                             anchors.centerIn: parent
@@ -1170,7 +1152,7 @@ RowLayout {
                         radius: 11
                         color: nextMH.hovered ? root.surfaceContainer : Qt.alpha(root.surfaceContainer, 0.6)
                         border.color: Qt.alpha(root.text, 0.12)
-                        border.width: 1
+                        border.width: 0
 
                         Text {
                             anchors.centerIn: parent
@@ -1535,7 +1517,7 @@ RowLayout {
                                             radius: 5
                                             color: modelData.done ? Qt.alpha(root.textMuted, 0.15) : Qt.alpha(root.primary, 0.22)
                                             border.color: modelData.done ? Qt.alpha(root.textMuted, 0.2) : Qt.alpha(root.primary, 0.5)
-                                            border.width: 1
+                                            border.width: 0
                                             clip: true
                                             ToolTip.visible: weekTaskH.hovered
                                             ToolTip.text: {
@@ -1601,7 +1583,7 @@ RowLayout {
                             radius: 13
                             color: prevYrH.hovered ? root.surfaceContainer : Qt.alpha(root.surfaceContainer, 0.6)
                             border.color: Qt.alpha(root.text, 0.12)
-                            border.width: 1
+                            border.width: 0
 
                             Text {
                                 anchors.centerIn: parent
@@ -1638,7 +1620,7 @@ RowLayout {
                             radius: 13
                             color: nextYrH.hovered ? root.surfaceContainer : Qt.alpha(root.surfaceContainer, 0.6)
                             border.color: Qt.alpha(root.text, 0.12)
-                            border.width: 1
+                            border.width: 0
 
                             Text {
                                 anchors.centerIn: parent
@@ -1707,7 +1689,7 @@ RowLayout {
                                 radius: 10
                                 color: isSelected ? root.primary : (isCurrentMonth ? Qt.alpha(root.primary, 0.15) : (mCellH.hovered ? root.surfaceContainer : Qt.alpha(root.surfaceContainer, 0.35)))
                                 border.color: isCurrentMonth && !isSelected ? root.primary : (isSelected ? root.primary : Qt.alpha(root.text, 0.08))
-                                border.width: 1
+                                border.width: 0
 
                                 Text {
                                     anchors.centerIn: parent
@@ -2173,7 +2155,7 @@ RowLayout {
                             implicitHeight: 28
                             radius: 8
                             color: prevDayH.hovered ? Qt.alpha(root.color1, 0.15) : Qt.alpha(root.textColor, 0.05)
-                            border.width: 1
+                            border.width: 0
                             border.color: Qt.alpha(root.textColor, 0.08)
                             Text { anchors.centerIn: parent; text: "chevron_left"; font.family: "Material Symbols Rounded"; font.pixelSize: 15; color: root.textColor }
                             HoverHandler { id: prevDayH }
@@ -2194,7 +2176,7 @@ RowLayout {
                             implicitHeight: 28
                             radius: 8
                             color: todayJumpH.hovered ? Qt.alpha(root.color1, 0.15) : Qt.alpha(root.textColor, 0.05)
-                            border.width: 1
+                            border.width: 0
                             border.color: Qt.alpha(root.textColor, 0.08)
                             Text {
                                 id: todayJumpText
@@ -2223,7 +2205,7 @@ RowLayout {
                             implicitHeight: 28
                             radius: 8
                             color: nextDayH.hovered ? Qt.alpha(root.color1, 0.15) : Qt.alpha(root.textColor, 0.05)
-                            border.width: 1
+                            border.width: 0
                             border.color: Qt.alpha(root.textColor, 0.08)
                             Text { anchors.centerIn: parent; text: "chevron_right"; font.family: "Material Symbols Rounded"; font.pixelSize: 15; color: root.textColor }
                             HoverHandler { id: nextDayH }
@@ -2247,7 +2229,7 @@ RowLayout {
                         implicitHeight: 30
                         radius: 10
                         color: Qt.alpha(root.textColor, 0.05)
-                        border.width: 1
+                        border.width: 0
                         border.color: Qt.alpha(root.textColor, 0.08)
 
                         RowLayout {
@@ -2329,7 +2311,7 @@ RowLayout {
                         implicitHeight: 30
                         radius: 10
                         color: openTodoHover.hovered ? Qt.alpha(root.color1, 0.18) : Qt.alpha(root.textColor, 0.05)
-                        border.width: 1
+                        border.width: 0
                         border.color: openTodoHover.hovered ? Qt.alpha(root.color1, 0.4) : Qt.alpha(root.textColor, 0.08)
                         scale: openTodoHover.hovered ? 1.08 : 1.0
                         ToolTip.visible: openTodoHover.hovered
@@ -2362,7 +2344,7 @@ RowLayout {
                         implicitHeight: 30
                         radius: 10
                         color: root.tasksExpanded ? root.color1 : (expandBtnHover.hovered ? Qt.alpha(root.textColor, 0.1) : Qt.alpha(root.textColor, 0.05))
-                        border.width: root.tasksExpanded ? 0 : 1
+                        border.width: root.tasksExpanded ? 0 : 0
                         border.color: root.tasksExpanded ? root.color1 : (expandBtnHover.hovered ? Qt.alpha(root.textColor, 0.15) : Qt.alpha(root.textColor, 0.08))
                         scale: expandBtnHover.hovered ? 1.08 : 1.0
                         ToolTip.visible: expandBtnHover.hovered
@@ -2397,7 +2379,7 @@ RowLayout {
                     Layout.preferredHeight: showTimeOptions ? 98 : 52
                     radius: Math.round(Config.effectiveCardRadius * 0.75)
                     color: root.surface
-                    border.width: taskInput.activeFocus || taskStartTimeInput.activeFocus || taskEndTimeInput.activeFocus ? 2 : 1
+                    border.width: taskInput.activeFocus || taskStartTimeInput.activeFocus || taskEndTimeInput.activeFocus ? 2 : 0
                     border.color: taskInput.activeFocus || taskStartTimeInput.activeFocus || taskEndTimeInput.activeFocus ? root.color1 : Qt.alpha(root.textColor, 0.08)
                     clip: true
 
@@ -2422,7 +2404,7 @@ RowLayout {
                                 Layout.preferredHeight: 30
                                 radius: 10
                                 color: Qt.alpha(root.textColor, 0.04)
-                                border.width: taskInput.activeFocus ? 2 : 1
+                                border.width: taskInput.activeFocus ? 2 : 0
                                 border.color: taskInput.activeFocus ? root.color1 : Qt.alpha(root.textColor, 0.08)
 
                                 TextInput {
@@ -2467,7 +2449,7 @@ RowLayout {
                                     if (tasksPanel.taskPriority === "low") return Qt.alpha(Colors.cfg.secondary, 0.16);
                                     return Qt.alpha(root.textColor, 0.04);
                                 }
-                                border.width: 1
+                                border.width: 0
                                 border.color: {
                                     if (tasksPanel.taskPriority === "high") return Qt.alpha(Colors.cfg.error, 0.5);
                                     if (tasksPanel.taskPriority === "medium") return Qt.alpha(Colors.cfg.warning, 0.5);
@@ -2566,7 +2548,7 @@ RowLayout {
                                 Layout.preferredHeight: 32
                                 radius: 10
                                 color: taskStartTimeInput.activeFocus ? Qt.alpha(root.color1, 0.08) : Qt.alpha(root.textColor, 0.04)
-                                border.width: taskStartTimeInput.activeFocus ? 2 : 1
+                                border.width: taskStartTimeInput.activeFocus ? 2 : 0
                                 border.color: taskStartTimeInput.activeFocus ? root.color1 : Qt.alpha(root.textColor, 0.08)
                                 clip: true
 
@@ -2662,7 +2644,7 @@ RowLayout {
                                 Layout.preferredHeight: 32
                                 radius: 10
                                 color: tasksPanel.hasTimeError ? Qt.alpha(root.error, 0.12) : (taskEndTimeInput.activeFocus ? Qt.alpha(root.color1, 0.08) : Qt.alpha(root.textColor, 0.04))
-                                border.width: tasksPanel.hasTimeError || taskEndTimeInput.activeFocus ? 2 : 1
+                                border.width: tasksPanel.hasTimeError || taskEndTimeInput.activeFocus ? 2 : 0
                                 border.color: tasksPanel.hasTimeError ? root.error : (taskEndTimeInput.activeFocus ? root.color1 : Qt.alpha(root.textColor, 0.08))
                                 clip: true
                                 ToolTip.visible: tasksPanel.hasTimeError && (endBoxHover.hovered || taskEndTimeInput.activeFocus)
@@ -2774,7 +2756,7 @@ RowLayout {
                                 Layout.preferredHeight: 30
                                 radius: 10
                                 color: root.taskNotify ? root.color1 : Qt.alpha(root.textColor, 0.04)
-                                border.width: 1
+                                border.width: 0
                                 border.color: root.taskNotify ? root.color1 : Qt.alpha(root.textColor, 0.08)
                                 ToolTip.visible: notifyHover.hovered
                                 ToolTip.text: root.taskNotify ? qsTr("Notifications active") : qsTr("Notifications disabled")
@@ -2865,7 +2847,7 @@ RowLayout {
                             Layout.preferredHeight: 32
                             radius: 10
                             color: isSelected ? root.color1 : (colTabH.hovered ? Qt.alpha(root.textColor, 0.08) : Qt.alpha(root.textColor, 0.03))
-                            border.width: 1
+                            border.width: 0
                             border.color: isSelected ? root.color1 : Qt.alpha(root.textColor, 0.08)
 
                             Behavior on color { ColorAnimation { duration: 150 } }
@@ -2945,9 +2927,9 @@ RowLayout {
                             opacity: visible ? 1 : 0
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            radius: Math.round(Config.effectiveCardRadius * 0.8)
-                            color: Qt.alpha(root.textColor, 0.03)
-                            border.width: 1
+                            radius: Config.m3CardRadius
+                            color: Colors.m3SurfaceContainerLow
+                            border.width: 0
                             border.color: Qt.alpha(root.textColor, 0.08)
                             z: isDraggingCard ? 50 : 1
                             clip: true
@@ -3073,9 +3055,9 @@ RowLayout {
                                                 Layout.fillWidth: true
                                                 Layout.preferredHeight: isEditing ? (kbEditCol.implicitHeight + 14) : (kbCardInnerCol.implicitHeight + (root.tasksExpanded ? 16 : 14))
                                                 implicitHeight: Layout.preferredHeight
-                                                radius: 10
-                                                color: isDragging ? Qt.alpha(root.surface, 0.98) : (isExpanded ? Qt.alpha(root.surface, 0.95) : (kbCardH.hovered ? Qt.alpha(root.textColor, 0.08) : Qt.alpha(root.surface, 0.85)))
-                                                border.width: 1
+                                                radius: Config.m3ItemRadius
+                                                color: isDragging ? Colors.m3SecondaryContainer : (isExpanded ? Colors.m3SecondaryContainer : (kbCardH.hovered ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.07) : Colors.m3SurfaceContainerHigh))
+                                                border.width: 0
                                                 border.color: isDragging ? root.color1 : (isExpanded ? Qt.alpha(root.color1, 0.35) : (kbCardH.hovered ? Qt.alpha(root.color1, 0.3) : Qt.alpha(root.textColor, 0.08)))
                                                 scale: isDragging ? 1.02 : (kbCardH.hovered ? 1.01 : 1.0)
 
@@ -3223,7 +3205,7 @@ RowLayout {
                                                         }
                                                         return Qt.alpha(root.textColor, 0.08);
                                                     }
-                                                    border.width: 1.5
+                                                    border.width: 0
                                                     border.color: Math.abs(kbCardRoot.dragX) > 20 ? root.color1 : Qt.alpha(root.textColor, 0.2)
                                                     z: 25
 
@@ -3429,7 +3411,7 @@ RowLayout {
                                                             implicitHeight: 20
                                                             radius: 10
                                                             color: kbCardRoot.isExpanded ? root.color1 : (subBadgeH.hovered ? Qt.alpha(root.textColor, 0.1) : Qt.alpha(root.textColor, 0.05))
-                                                            border.width: 1
+                                                            border.width: 0
                                                             border.color: kbCardRoot.isExpanded ? root.color1 : Qt.alpha(root.textColor, 0.08)
                                                             scale: subBadgeMa.pressed ? 0.92 : 1.0
                                                             z: 10
@@ -3568,7 +3550,7 @@ RowLayout {
                                                             Layout.preferredHeight: 24
                                                             radius: 6
                                                             color: Qt.alpha(root.textColor, 0.04)
-                                                            border.width: subtaskInput.activeFocus ? 1 : 0.6
+                                                            border.width: subtaskInput.activeFocus ? 1 : 0
                                                             border.color: subtaskInput.activeFocus ? root.color1 : Qt.alpha(root.textColor, 0.08)
                                                             z: 10
 
@@ -3648,7 +3630,7 @@ RowLayout {
                                                     implicitWidth: quickActionsRow.implicitWidth + 6
                                                     radius: 6
                                                     color: Qt.alpha(root.surface, 0.94)
-                                                    border.width: 1
+                                                    border.width: 0
                                                     border.color: Qt.alpha(root.textColor, 0.12)
                                                     z: 20
                                                     opacity: (kbCardH.hovered && !kbCardRoot.isDragging && !kbCardRoot.isEditing && tasksPanel.delConfirmId !== kbCardRoot.liveTask.id) ? 1.0 : 0.0

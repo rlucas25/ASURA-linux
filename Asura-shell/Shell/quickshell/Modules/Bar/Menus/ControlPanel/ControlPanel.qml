@@ -17,10 +17,10 @@ Item {
     property color primary: Colors.cfg.primary
     property color secondary: Colors.cfg.secondary
     property color tertiary: Colors.cfg.tertiary
-    property color background: Colors.cfg.background
-    property color surface: Qt.alpha(Colors.cfg.surface, Config.effectiveGeneralOpacity)
-    property color surfaceContainer: Qt.alpha(Colors.cfg.surfaceContainer, Config.effectiveGeneralOpacity)
-    property color surfaceVariant: Colors.cfg.surfaceVariant
+    property color background: Colors.m3Surface
+    property color surface: Qt.alpha(Colors.m3SurfaceContainer, Config.effectiveGeneralOpacity)
+    property color surfaceContainer: Qt.alpha(Colors.m3SurfaceContainerHigh, Config.effectiveGeneralOpacity)
+    property color surfaceVariant: Colors.m3SurfaceContainerHigh
     property color borderCol: Colors.cfg.border
     property color on_primary: Colors.cfg.on_primary
     property color text: Colors.cfg.text
@@ -245,8 +245,8 @@ Item {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: 44
                             height: 44
-                            radius: 16
-                            color: root.color1
+                            radius: Config.m3ClampedCardRadius(width)
+                            color: Colors.m3SecondaryContainer
                             y: {
                                 if (root.activeTab === "dashboard")
                                     return tabDash.y;
@@ -285,8 +285,8 @@ Item {
 
                                 width: parent.width
                                 height: 44
-                                radius: 16
-                                color: root.activeTab === "dashboard" ? "transparent" : (dashH.hovered ? Qt.alpha(root.textColor, 0.06) : "transparent")
+                                radius: Config.m3ClampedCardRadius(height)
+                                color: root.activeTab === "dashboard" ? "transparent" : (dashH.hovered ? Colors.m3SurfaceContainerHigh : "transparent")
                                 scale: dashMouse.pressed ? 0.92 : (dashH.hovered ? 1.04 : 1)
 
                                 Text {
@@ -294,7 +294,7 @@ Item {
                                     text: "dashboard"
                                     font.pixelSize: 22
                                     font.family: "Material Symbols Rounded"
-                                    color: root.activeTab === "dashboard" ? root.foreground : (dashH.hovered ? root.color1 : root.textMuted)
+                                    color: root.activeTab === "dashboard" ? Colors.m3OnSecondaryContainer : (dashH.hovered ? Colors.cfg.textBright : root.textMuted)
 
                                     Behavior on color {
                                         ColorAnimation {
@@ -341,8 +341,8 @@ Item {
 
                                 width: parent.width
                                 height: 44
-                                radius: 16
-                                color: root.activeTab === "timer" ? "transparent" : (timerH.hovered ? Qt.alpha(root.textColor, 0.06) : "transparent")
+                                radius: Config.m3ClampedCardRadius(height)
+                                color: root.activeTab === "timer" ? "transparent" : (timerH.hovered ? Colors.m3SurfaceContainerHigh : "transparent")
                                 scale: timerMouse.pressed ? 0.92 : (timerH.hovered ? 1.04 : 1)
 
                                 Text {
@@ -350,7 +350,7 @@ Item {
                                     text: "timer"
                                     font.pixelSize: 22
                                     font.family: "Material Symbols Rounded"
-                                    color: root.activeTab === "timer" ? root.foreground : (TimerService.isAnyActive ? root.color1 : (timerH.hovered ? root.color1 : root.textMuted))
+                                    color: root.activeTab === "timer" ? Colors.m3OnSecondaryContainer : (TimerService.isAnyActive ? root.color1 : (timerH.hovered ? Colors.cfg.textBright : root.textMuted))
 
                                     Behavior on color {
                                         ColorAnimation {
@@ -369,7 +369,7 @@ Item {
                                     width: 7
                                     height: 7
                                     radius: 3.5
-                                    color: root.activeTab === "timer" ? root.foreground : root.color1
+                                    color: root.activeTab === "timer" ? Colors.m3OnSecondaryContainer : root.color1
                                     visible: TimerService.isAnyActive
                                 }
 
@@ -408,8 +408,8 @@ Item {
 
                                 width: parent.width
                                 height: 44
-                                radius: 16
-                                color: root.activeTab === "notifications" ? "transparent" : (notifH.hovered ? Qt.alpha(root.textColor, 0.06) : "transparent")
+                                radius: Config.m3ClampedCardRadius(height)
+                                color: root.activeTab === "notifications" ? "transparent" : (notifH.hovered ? Colors.m3SurfaceContainerHigh : "transparent")
                                 scale: notifMouse.pressed ? 0.92 : (notifH.hovered ? 1.04 : 1)
 
                                 Text {
@@ -417,7 +417,7 @@ Item {
                                     text: "notifications"
                                     font.pixelSize: 22
                                     font.family: "Material Symbols Rounded"
-                                    color: root.activeTab === "notifications" ? root.foreground : (notifH.hovered ? root.color1 : root.textMuted)
+                                    color: root.activeTab === "notifications" ? Colors.m3OnSecondaryContainer : (notifH.hovered ? Colors.cfg.textBright : root.textMuted)
 
                                     Behavior on color {
                                         ColorAnimation {
@@ -485,8 +485,8 @@ Item {
 
                                 width: parent.width
                                 height: 44
-                                radius: 16
-                                color: root.activeTab === "system" ? "transparent" : (sysH.hovered ? Qt.alpha(root.textColor, 0.06) : "transparent")
+                                radius: Config.m3ClampedCardRadius(height)
+                                color: root.activeTab === "system" ? "transparent" : (sysH.hovered ? Colors.m3SurfaceContainerHigh : "transparent")
                                 scale: sysMouse.pressed ? 0.92 : (sysH.hovered ? 1.04 : 1)
 
                                 Text {
@@ -494,7 +494,7 @@ Item {
                                     text: "memory"
                                     font.pixelSize: 22
                                     font.family: "Material Symbols Rounded"
-                                    color: root.activeTab === "system" ? root.foreground : (sysH.hovered ? root.color1 : root.textMuted)
+                                    color: root.activeTab === "system" ? Colors.m3OnSecondaryContainer : (sysH.hovered ? Colors.cfg.textBright : root.textMuted)
 
                                     Behavior on color {
                                         ColorAnimation {
@@ -550,8 +550,8 @@ Item {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 44
-                        radius: 16
-                        color: setSideH.hovered ? Qt.alpha(root.textColor, 0.06) : "transparent"
+                        radius: Config.m3ClampedCardRadius(height)
+                        color: setSideH.hovered ? Colors.m3SurfaceContainerHigh : "transparent"
                         scale: setMouse.pressed ? 0.92 : (setSideH.hovered ? 1.04 : 1)
 
                         Text {
@@ -559,7 +559,7 @@ Item {
                             text: "settings"
                             font.pixelSize: 22
                             font.family: "Material Symbols Rounded"
-                            color: setSideH.hovered ? root.color1 : root.textMuted
+                            color: setSideH.hovered ? Colors.m3OnSecondaryContainer : root.textMuted
 
                             Behavior on color {
                                 ColorAnimation {
@@ -611,8 +611,8 @@ Item {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 44
-                        radius: 16
-                        color: closeSideH.hovered ? Qt.alpha(Colors.cfg.warning, 0.15) : "transparent"
+                        radius: Config.m3ClampedCardRadius(height)
+                        color: closeSideH.hovered ? Qt.alpha(Colors.cfg.error, 0.16) : "transparent"
                         scale: closeMouse.pressed ? 0.92 : (closeSideH.hovered ? 1.04 : 1)
 
                         Text {
@@ -620,7 +620,7 @@ Item {
                             text: "close"
                             font.pixelSize: 22
                             font.family: "Material Symbols Rounded"
-                            color: closeSideH.hovered ? Colors.cfg.warning : root.textMuted
+                            color: closeSideH.hovered ? Colors.cfg.error : root.textMuted
 
                             Behavior on color {
                                 ColorAnimation {

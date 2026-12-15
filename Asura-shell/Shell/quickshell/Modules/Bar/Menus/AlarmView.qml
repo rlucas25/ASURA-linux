@@ -9,9 +9,9 @@ Item {
 
     property color primary: Colors.cfg.primary
     property color secondary: Colors.cfg.secondary
-    property color surfaceContainer: Colors.cfg.surfaceContainer
-    property color surfaceVariant: Colors.cfg.surfaceVariant
-    property color background: Colors.cfg.background
+    property color surfaceContainer: Colors.m3SurfaceContainer
+    property color surfaceVariant: Colors.m3SurfaceContainerHigh
+    property color background: Colors.m3Surface
     property color text: Colors.cfg.text
     property color textSecondary: Colors.cfg.textSecondary
     property color textBright: Colors.cfg.textBright
@@ -82,10 +82,8 @@ Item {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: AlarmService.isRinging ? 52 : 0
-            radius: 12
-            color: Qt.alpha(root.errorCol, 0.22)
-            border.color: root.errorCol
-            border.width: 1
+            radius: Config.m3ItemRadius
+            color: Qt.alpha(root.errorCol, 0.20)
             visible: AlarmService.isRinging
             clip: true
 
@@ -383,10 +381,8 @@ Item {
 
                         width: alarmList.width
                         implicitHeight: 74
-                        radius: 14
-                        color: liveAlarm.enabled ? root.surfaceContainer : Qt.alpha(root.surfaceContainer, 0.45)
-                        border.color: liveAlarm.enabled ? Qt.alpha(root.primary, 0.2) : Qt.alpha(root.textSecondary, 0.08)
-                        border.width: 1
+                        radius: Config.m3ItemRadius
+                        color: liveAlarm.enabled ? root.surfaceContainer : Qt.alpha(root.surfaceContainer, 0.48)
 
                         RowLayout {
                             anchors.fill: parent
@@ -454,10 +450,8 @@ Item {
                                                 if (!cardRoot.liveAlarm.enabled)
                                                     return isDayActive ? Qt.alpha(root.textSecondary, 0.15) : "transparent";
 
-                                                return isDayActive ? Qt.alpha(root.primary, 0.22) : Qt.alpha(root.surfaceVariant, 0.3);
+                                                return isDayActive ? Colors.m3SecondaryContainer : Qt.alpha(root.surfaceVariant, 0.45);
                                             }
-                                            border.color: isDayActive && cardRoot.liveAlarm.enabled ? root.primary : "transparent"
-                                            border.width: 1
 
                                             Text {
                                                 anchors.centerIn: parent
@@ -599,10 +593,8 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 16
+                radius: Config.m3CardRadius
                 color: root.surfaceContainer
-                border.color: Qt.alpha(root.primary, 0.25)
-                border.width: 1
 
                 ColumnLayout {
                     anchors.fill: parent

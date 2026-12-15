@@ -19,10 +19,10 @@ ColumnLayout {
     property color primary: Colors.cfg.primary
     property color secondary: Colors.cfg.secondary
     property color tertiary: Colors.cfg.tertiary
-    property color background: Colors.cfg.background
-    property color surface: Qt.alpha(Colors.cfg.surface, Config.effectiveGeneralOpacity)
-    property color surfaceContainer: Colors.cfg.surfaceContainer
-    property color surfaceVariant: Colors.cfg.surfaceVariant
+    property color background: Colors.m3Surface
+    property color surface: Qt.alpha(Colors.m3SurfaceContainer, Config.effectiveGeneralOpacity)
+    property color surfaceContainer: Colors.m3SurfaceContainerHigh
+    property color surfaceVariant: Colors.m3SurfaceContainerHigh
     property color borderCol: Colors.cfg.border
     property color on_primary: Colors.cfg.on_primary
     property color text: Colors.cfg.text
@@ -85,8 +85,8 @@ ColumnLayout {
     RowLayout {
         id: modeSelectorRow
         Layout.fillWidth: true
-        Layout.preferredHeight: 36
-        spacing: 10
+        Layout.preferredHeight: 38
+        spacing: 3
         opacity: headerEntrance.opacity
         scale: headerEntrance.scale
         transform: Translate {
@@ -116,14 +116,18 @@ ColumnLayout {
                 id: modeBtn
                 required property var modelData
                 required property int index
+                readonly property bool isSelected: TimerService.activeMode === modelData.mode
 
                 Layout.fillWidth: true
-                implicitHeight: 36
-                radius: Math.round(Config.effectiveCardRadius * 0.7)
-                color: TimerService.activeMode === modelData.mode ? root.color1 : (modeHover.hovered ? root.surfaceContainer : "transparent")
-                border.color: TimerService.activeMode === modelData.mode ? root.color1 : Qt.alpha(root.textColor, 0.08)
-                border.width: 1
-                scale: modeMouse.pressed ? 0.94 : (modeHover.hovered ? 1.02 : 1.0)
+                implicitHeight: 38
+                topLeftRadius: index === 0 ? Config.m3PillRadius(height) : Config.m3SegmentHorizontalInnerRadius
+                bottomLeftRadius: index === 0 ? Config.m3PillRadius(height) : Config.m3SegmentHorizontalInnerRadius
+                topRightRadius: index === 3 ? Config.m3PillRadius(height) : Config.m3SegmentHorizontalInnerRadius
+                bottomRightRadius: index === 3 ? Config.m3PillRadius(height) : Config.m3SegmentHorizontalInnerRadius
+                color: isSelected
+                    ? Colors.m3SecondaryContainer
+                    : (modeHover.hovered ? Colors.m3SurfaceContainerHigh : Qt.alpha(Colors.m3SurfaceContainer, Config.effectiveGeneralOpacity))
+                scale: modeMouse.pressed ? 0.96 : 1.0
 
                 Behavior on scale {
                     NumberAnimation {
@@ -139,13 +143,6 @@ ColumnLayout {
                     }
                 }
 
-                Behavior on border.color {
-                    ColorAnimation {
-                        duration: 180
-                        easing.type: Easing.OutCubic
-                    }
-                }
-
                 RowLayout {
                     anchors.centerIn: parent
                     spacing: 6
@@ -154,7 +151,7 @@ ColumnLayout {
                         text: modelData.icon
                         font.family: "Material Symbols Rounded"
                         font.pixelSize: 16
-                        color: TimerService.activeMode === modelData.mode ? root.foreground : (modeHover.hovered ? root.textColor : root.textMuted)
+                        color: modeBtn.isSelected ? Colors.m3OnSecondaryContainer : (modeHover.hovered ? Colors.cfg.textBright : root.textMuted)
 
                         Behavior on color {
                             ColorAnimation {
@@ -169,7 +166,7 @@ ColumnLayout {
                         font.family: "Google Sans"
                         font.pixelSize: 12
                         font.bold: true
-                        color: TimerService.activeMode === modelData.mode ? root.foreground : (modeHover.hovered ? root.textColor : root.textMuted)
+                        color: modeBtn.isSelected ? Colors.m3OnSecondaryContainer : (modeHover.hovered ? Colors.cfg.textBright : root.textMuted)
 
                         Behavior on color {
                             ColorAnimation {
@@ -210,8 +207,6 @@ ColumnLayout {
                             Layout.preferredWidth: 480
                             radius: Math.round(Config.effectiveCardRadius * 0.88)
                             color: root.surface
-                            border.color: Qt.alpha(root.textColor, 0.08)
-                            border.width: 1
                             opacity: pomoLeftEntrance.opacity
                             scale: pomoLeftEntrance.scale
                             transform: Translate {
@@ -548,8 +543,6 @@ ColumnLayout {
                             Layout.fillWidth: true
                             radius: Math.round(Config.effectiveCardRadius * 0.88)
                             color: root.surface
-                            border.color: Qt.alpha(root.textColor, 0.08)
-                            border.width: 1
                             opacity: pomoRightEntrance.opacity
                             scale: pomoRightEntrance.scale
                             transform: Translate {
@@ -1031,8 +1024,6 @@ ColumnLayout {
                         Layout.fillHeight: true
                         radius: Math.round(Config.effectiveCardRadius * 0.88)
                         color: root.surface
-                        border.color: Qt.alpha(root.textColor, 0.08)
-                        border.width: 1
                         visible: TimerService.activeMode === "timer"
                         opacity: timerCardEntrance.opacity
                         scale: timerCardEntrance.scale
@@ -1178,10 +1169,10 @@ ColumnLayout {
                                 Layout.alignment: Qt.AlignHCenter
                                 width: 220
                                 height: 38
-                                radius: 10
+                                radius: Config.m3PillRadius(height)
                                 color: root.surfaceContainer
-                                border.width: timerManualIn.activeFocus ? 2 : 1
-                                border.color: timerManualIn.activeFocus ? root.color1 : Qt.alpha(root.textColor, 0.08)
+                                border.width: timerManualIn.activeFocus ? 2 : 0
+                                border.color: timerManualIn.activeFocus ? root.color1 : "transparent"
 
                                 Behavior on border.color {
                                     ColorAnimation {
@@ -1304,8 +1295,6 @@ ColumnLayout {
                         Layout.fillHeight: true
                         radius: Math.round(Config.effectiveCardRadius * 0.88)
                         color: root.surface
-                        border.color: Qt.alpha(root.textColor, 0.08)
-                        border.width: 1
                         visible: TimerService.activeMode === "stopwatch"
                         opacity: stopwatchCardEntrance.opacity
                         scale: stopwatchCardEntrance.scale

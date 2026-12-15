@@ -13,10 +13,10 @@ Rectangle {
     property color primary: Colors.cfg.primary
     property color secondary: Colors.cfg.secondary
     property color tertiary: Colors.cfg.tertiary
-    property color background: Colors.cfg.background
-    property color surface: Qt.alpha(Colors.cfg.surface, Config.effectiveGeneralOpacity)
-    property color surfaceContainer: Colors.cfg.surfaceContainer
-    property color surfaceVariant: Colors.cfg.surfaceVariant
+    property color background: Colors.m3Surface
+    property color surface: Qt.alpha(Colors.m3SurfaceContainerLow, Config.effectiveGeneralOpacity)
+    property color surfaceContainer: Colors.m3SurfaceContainer
+    property color surfaceVariant: Colors.m3SurfaceContainerHigh
     property color borderCol: Colors.cfg.border
     property color on_primary: Colors.cfg.on_primary
     property color text: Colors.cfg.text
@@ -34,8 +34,6 @@ Rectangle {
 
     radius: Config.effectiveCardRadius
     color: root.surface
-    border.color: Qt.alpha(root.textColor, 0.08)
-    border.width: 1
 
     CardEntrance {
         id: cpuEntrance
@@ -86,8 +84,6 @@ Rectangle {
                 Layout.fillHeight: true
                 radius: Math.round(Config.effectiveCardRadius * 0.88)
                 color: root.surfaceContainer
-                border.color: Qt.alpha(root.textColor, 0.08)
-                border.width: 1
                 opacity: cpuEntrance.opacity
                 transform: [
                     Scale {
@@ -195,8 +191,6 @@ Rectangle {
                 Layout.fillHeight: true
                 radius: Math.round(Config.effectiveCardRadius * 0.88)
                 color: root.surfaceContainer
-                border.color: Qt.alpha(root.textColor, 0.08)
-                border.width: 1
                 opacity: ramEntrance.opacity
                 transform: [
                     Scale {
@@ -304,8 +298,6 @@ Rectangle {
                 Layout.fillHeight: true
                 radius: Math.round(Config.effectiveCardRadius * 0.88)
                 color: root.surfaceContainer
-                border.color: Qt.alpha(root.textColor, 0.08)
-                border.width: 1
                 opacity: gpuEntrance.opacity
                 transform: [
                     Scale {
@@ -416,8 +408,6 @@ Rectangle {
             radius: Math.round(Config.effectiveCardRadius * 0.88)
             clip: true
             color: root.surfaceContainer
-            border.color: Qt.alpha(root.textColor, 0.08)
-            border.width: 1
             opacity: procEntrance.opacity
             scale: procEntrance.scale
 
@@ -515,11 +505,9 @@ Rectangle {
 
                             Rectangle {
                                 Layout.preferredWidth: 52
-                                Layout.preferredHeight: 18
-                                radius: 6
-                                color: Qt.alpha(root.color1, 0.18)
-                                border.color: Qt.alpha(root.color1, 0.35)
-                                border.width: 1
+                                Layout.preferredHeight: 20
+                                radius: 10
+                                color: Colors.m3SecondaryContainer
 
                                 Text {
                                     anchors.centerIn: parent
@@ -527,18 +515,16 @@ Rectangle {
                                     font.family: "Google Sans"
                                     font.pixelSize: 9
                                     font.bold: true
-                                    color: root.color1
+                                    color: Colors.m3OnSecondaryContainer
                                 }
 
                             }
 
                             Rectangle {
                                 Layout.preferredWidth: 62
-                                Layout.preferredHeight: 18
-                                radius: 6
-                                color: Qt.alpha(Colors.cfg.secondary, 0.18)
-                                border.color: Qt.alpha(Colors.cfg.secondary, 0.35)
-                                border.width: 1
+                                Layout.preferredHeight: 20
+                                radius: 10
+                                color: Colors.m3SurfaceContainerHigh
 
                                 Text {
                                     anchors.centerIn: parent

@@ -13,10 +13,10 @@ Rectangle {
     property color primary: Colors.cfg.primary
     property color secondary: Colors.cfg.secondary
     property color tertiary: Colors.cfg.tertiary
-    property color background: Colors.cfg.background
-    property color surface: Qt.alpha(Colors.cfg.surface, Config.effectiveGeneralOpacity)
-    property color surfaceContainer: Colors.cfg.surfaceContainer
-    property color surfaceVariant: Colors.cfg.surfaceVariant
+    property color background: Colors.m3Surface
+    property color surface: Qt.alpha(Colors.m3SurfaceContainerLow, Config.effectiveGeneralOpacity)
+    property color surfaceContainer: Colors.m3SurfaceContainer
+    property color surfaceVariant: Colors.m3SurfaceContainerHigh
     property color borderCol: Colors.cfg.border
     property color on_primary: Colors.cfg.on_primary
     property color text: Colors.cfg.text
@@ -34,8 +34,6 @@ Rectangle {
 
     radius: Config.effectiveCardRadius
     color: root.surface
-    border.color: Qt.alpha(root.textColor, 0.08)
-    border.width: 1
 
     CardEntrance {
         id: notifHeaderEntrance
@@ -87,13 +85,11 @@ Rectangle {
                 id: clearAllBtn
 
                 visible: NotificationService.notifications.length > 0
-                implicitWidth: 84
-                implicitHeight: 28
-                radius: Math.round(Config.effectiveCardRadius * 0.5)
-                color: clearAllH.hovered ? Qt.alpha(Colors.cfg.warning, 0.18) : root.surfaceContainer
-                border.color: clearAllH.hovered ? Colors.cfg.warning : Qt.alpha(Colors.cfg.warning, 0.35)
-                border.width: 1
-                scale: clearAllMouse.pressed ? 0.92 : (clearAllH.hovered ? 1.04 : 1)
+                implicitWidth: 88
+                implicitHeight: 30
+                radius: Config.m3PillRadius(height)
+                color: clearAllH.hovered ? Qt.alpha(Colors.cfg.error, 0.22) : Qt.alpha(Colors.cfg.error, 0.12)
+                scale: clearAllMouse.pressed ? 0.94 : 1
 
                 Behavior on scale {
                     NumberAnimation {
@@ -119,7 +115,7 @@ Rectangle {
                     font.family: "Google Sans"
                     font.pixelSize: 11
                     font.bold: true
-                    color: Colors.cfg.warning
+                    color: Colors.cfg.error
                 }
 
                 MouseArea {
@@ -161,9 +157,10 @@ Rectangle {
                     id: notifCol
 
                     width: notifFlickable.width
-                    spacing: 8
+                    spacing: 3
 
                     Repeater {
+                        id: notifRepeater
                         model: (NotificationService.notifications || []).slice(0, 20)
 
                         delegate: Rectangle {
@@ -173,17 +170,20 @@ Rectangle {
                             required property int index
 
                             readonly property var notifId: (modelData && modelData.id !== undefined) ? modelData.id : null
+                            readonly property bool isFirst: index === 0
+                            readonly property bool isLast: index === (notifRepeater.count - 1)
                             property bool dismissing: false
 
                             Layout.fillWidth: true
                             Layout.preferredHeight: dismissing ? 0 : 84
-                            radius: Math.round(Config.effectiveCardRadius * 0.88)
-                            color: cardH.hovered ? Qt.alpha(root.surfaceVariant, 0.6) : root.surfaceContainer
-                            border.color: cardH.hovered ? Qt.alpha(root.color1, 0.35) : Qt.alpha(root.textColor, 0.08)
-                            border.width: 1
+                            topLeftRadius: isFirst ? Config.m3CardRadius : Config.m3SegmentInnerRadius
+                            topRightRadius: isFirst ? Config.m3CardRadius : Config.m3SegmentInnerRadius
+                            bottomLeftRadius: isLast ? Config.m3CardRadius : Config.m3SegmentInnerRadius
+                            bottomRightRadius: isLast ? Config.m3CardRadius : Config.m3SegmentInnerRadius
+                            color: cardH.hovered ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer
                             clip: true
                             opacity: dismissing ? 0.0 : 1.0
-                            scale: dismissing ? 0.95 : (cardH.hovered ? 1.01 : 1.0)
+                            scale: dismissing ? 0.95 : 1.0
 
                             Behavior on Layout.preferredHeight {
                                 NumberAnimation {
@@ -250,10 +250,8 @@ Rectangle {
                                 Rectangle {
                                     Layout.preferredWidth: 42
                                     Layout.preferredHeight: 42
-                                    radius: 21
-                                    color: Qt.alpha(root.color1, 0.15)
-                                    border.color: Qt.alpha(root.color1, 0.3)
-                                    border.width: 1
+                                    radius: Config.m3PillRadius(width)
+                                    color: Colors.m3IconContainer
 
                                     ThemedIcon {
                                         anchors.centerIn: parent
@@ -323,13 +321,11 @@ Rectangle {
                                 }
 
                                 Rectangle {
-                                    Layout.preferredWidth: 26
-                                    Layout.preferredHeight: 26
-                                    radius: 13
-                                    color: notifCloseH.hovered ? Qt.alpha(Colors.cfg.warning, 0.2) : Qt.alpha(root.textColor, 0.06)
-                                    border.color: notifCloseH.hovered ? Qt.alpha(Colors.cfg.warning, 0.4) : "transparent"
-                                    border.width: 1
-                                    scale: notifCloseMouse.pressed ? 0.90 : (notifCloseH.hovered ? 1.08 : 1)
+                                    Layout.preferredWidth: 28
+                                    Layout.preferredHeight: 28
+                                    radius: 14
+                                    color: notifCloseH.hovered ? Qt.alpha(Colors.cfg.error, 0.18) : "transparent"
+                                    scale: notifCloseMouse.pressed ? 0.90 : 1
 
                                     Behavior on scale {
                                         NumberAnimation {
@@ -348,9 +344,9 @@ Rectangle {
                                     Text {
                                         anchors.centerIn: parent
                                         text: "close"
-                                        font.pixelSize: 14
+                                        font.pixelSize: 15
                                         font.family: "Material Symbols Rounded"
-                                        color: notifCloseH.hovered ? Colors.cfg.warning : Qt.alpha(root.textColor, 0.6)
+                                        color: notifCloseH.hovered ? Colors.cfg.error : Qt.alpha(root.textColor, 0.5)
                                     }
 
                                     HoverHandler {
