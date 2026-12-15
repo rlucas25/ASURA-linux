@@ -232,7 +232,7 @@ def install_dependencies():
             "hyprland",
             # "hyprpm",
             "hypridle", "quickshell", "kitty", "fastfetch", "flameshot", "micro", "starship", "btop", "fish",
-            "nautilus", "pavucontrol", "vivaldi", "code", "cava", "nwg-look", "awww", "wlsunset",
+            "nautilus", "pavucontrol", "vivaldi", "code", "cava", "awww", "wlsunset",
             # Fish Shell Tools
             "bat", "zoxide", "eza", "fzf", "fd",
             # Hyprland session helpers & build tools for hyprpm
@@ -302,7 +302,7 @@ def install_dependencies():
             "xdg-desktop-portal", "xdg-desktop-portal-hyprland", "xdg-desktop-portal-gtk",
             "wireplumber", "pulseaudio-utils", "sound-theme-freedesktop",
             "NetworkManager", "bluez", "brightnessctl",
-            "wl-clipboard", "wtype", "zenity", "nwg-look", "xdg-utils", "jq", "ffmpeg",
+            "wl-clipboard", "wtype", "zenity", "xdg-utils", "jq", "ffmpeg",
             "cava", "kitty", "fastfetch", "flameshot", "micro", "btop", "fish",
             "python3-pillow", "python3-numpy",
             # Screen recording, screenshots & notifications
