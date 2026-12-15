@@ -136,6 +136,7 @@ RowLayout {
         taskEndTimeInput.internalTime = "";
         taskNotify = true;
         tasksPanel.taskPriority = "none";
+        taskComposerCard.scheduleExpanded = false;
         if (calendarCard.calendarViewMode === "weekly")
             Qt.callLater(calendarCard.scrollToFirstTask);
 
@@ -2374,110 +2375,127 @@ RowLayout {
                 }
 
                 Rectangle {
-                    readonly property bool showTimeOptions: taskInput.text.trim().length > 0
+                    id: taskComposerCard
+
+                    property bool scheduleExpanded: false
+                    readonly property bool composerFocused: taskInput.activeFocus || taskStartTimeInput.activeFocus || taskEndTimeInput.activeFocus
+                    readonly property bool hasAnyTime: taskStartTimeInput.text.trim().length > 0 || taskEndTimeInput.text.trim().length > 0
+                    readonly property bool showTimeOptions: scheduleExpanded || hasAnyTime
+                    readonly property bool compactInlineSchedule: !root.tasksExpanded && showTimeOptions
+
                     Layout.fillWidth: true
-                    Layout.preferredHeight: showTimeOptions ? 98 : 52
-                    radius: Math.round(Config.effectiveCardRadius * 0.75)
-                    color: root.surface
-                    border.width: taskInput.activeFocus || taskStartTimeInput.activeFocus || taskEndTimeInput.activeFocus ? 2 : 0
-                    border.color: taskInput.activeFocus || taskStartTimeInput.activeFocus || taskEndTimeInput.activeFocus ? root.color1 : Qt.alpha(root.textColor, 0.08)
+                    Layout.preferredHeight: composerCol.implicitHeight + 28
+                    radius: Config.m3CardRadius
+                    color: Colors.m3SurfaceContainer
+                    border.width: composerFocused ? 1 : 0
+                    border.color: composerFocused ? Qt.alpha(root.color1, 0.22) : "transparent"
                     clip: true
 
-                    Behavior on Layout.preferredHeight {
-                        NumberAnimation {
-                            duration: 240
+                    Behavior on border.color {
+                        ColorAnimation {
+                            duration: 150
                             easing.type: Easing.OutCubic
                         }
                     }
 
                     ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 8
+                        id: composerCol
 
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.margins: 14
+                        spacing: 12
+
+                        // Top Area: Full-width borderless transparent task input
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 28
+
+                            TextInput {
+                                id: taskInput
+
+                                anchors.fill: parent
+                                verticalAlignment: TextInput.AlignVCenter
+                                font.family: "Google Sans"
+                                font.pixelSize: 13
+                                color: root.textBright
+                                selectionColor: Qt.alpha(root.color1, 0.3)
+                                selectedTextColor: root.textBright
+                                clip: true
+                                selectByMouse: true
+                                onAccepted: root.submitNewTask()
+
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: qsTr("Add a task...")
+                                    font.family: "Google Sans"
+                                    font.pixelSize: 13
+                                    color: Qt.alpha(root.textMuted, 0.85)
+                                    visible: !taskInput.text
+                                }
+                            }
+                        }
+
+                        // Footer Area: Metadata chips + inline Schedule selector aligned left + Primary Add pill aligned right
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 8
+                            spacing: taskComposerCard.compactInlineSchedule ? 6 : 8
 
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 30
-                                radius: 10
-                                color: Qt.alpha(root.textColor, 0.04)
-                                border.width: taskInput.activeFocus ? 2 : 0
-                                border.color: taskInput.activeFocus ? root.color1 : Qt.alpha(root.textColor, 0.08)
-
-                                TextInput {
-                                    id: taskInput
-
-                                    anchors.fill: parent
-                                    leftPadding: 12
-                                    rightPadding: 12
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    font.family: "Google Sans"
-                                    font.pixelSize: 11
-                                    color: root.textColor
-                                    clip: true
-                                    selectByMouse: true
-                                    onAccepted: root.submitNewTask()
-
-                                    Text {
-                                        anchors.left: parent.left
-                                        anchors.leftMargin: 12
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: "New task"
-                                        font.family: "Google Sans"
-                                        font.pixelSize: 11
-                                        color: root.textMuted
-                                        visible: !taskInput.text && !taskInput.activeFocus
-                                    }
-
-                                }
-
-                            }
-
+                            // Priority Chip (M3 pill, tonal color by level)
                             Rectangle {
                                 id: priorityBtn
-                                Layout.minimumWidth: 30
-                                Layout.maximumWidth: 64
-                                Layout.preferredWidth: tasksPanel.taskPriority !== "none" ? 56 : 30
+
+                                Layout.preferredWidth: taskComposerCard.compactInlineSchedule ? 30 : (priorityRow.implicitWidth + 20)
                                 Layout.preferredHeight: 30
-                                radius: 10
+                                radius: Config.m3PillRadius(height)
                                 color: {
                                     if (tasksPanel.taskPriority === "high") return Qt.alpha(Colors.cfg.error, 0.16);
                                     if (tasksPanel.taskPriority === "medium") return Qt.alpha(Colors.cfg.warning, 0.16);
-                                    if (tasksPanel.taskPriority === "low") return Qt.alpha(Colors.cfg.secondary, 0.16);
-                                    return Qt.alpha(root.textColor, 0.04);
-                                }
-                                border.width: 0
-                                border.color: {
-                                    if (tasksPanel.taskPriority === "high") return Qt.alpha(Colors.cfg.error, 0.5);
-                                    if (tasksPanel.taskPriority === "medium") return Qt.alpha(Colors.cfg.warning, 0.5);
-                                    if (tasksPanel.taskPriority === "low") return Qt.alpha(Colors.cfg.secondary, 0.5);
-                                    return Qt.alpha(root.textColor, 0.08);
+                                    if (tasksPanel.taskPriority === "low") return Qt.alpha(Colors.cfg.secondary, 0.18);
+                                    return priorityHover.hovered ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh;
                                 }
                                 ToolTip.visible: priorityHover.hovered
                                 ToolTip.text: qsTr("Priority: ") + TaskService.getPriorityLabel(tasksPanel.taskPriority)
 
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: 140
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
+
                                 RowLayout {
+                                    id: priorityRow
+
                                     anchors.centerIn: parent
-                                    spacing: 3
+                                    spacing: 5
 
                                     Text {
                                         text: "flag"
                                         font.family: "Material Symbols Rounded"
                                         font.pixelSize: 15
-                                        color: TaskService.getPriorityColor(tasksPanel.taskPriority)
+                                        color: tasksPanel.taskPriority === "none" ? (priorityHover.hovered ? Colors.m3OnSecondaryContainer : root.textMuted) : TaskService.getPriorityColor(tasksPanel.taskPriority)
                                     }
 
                                     Text {
-                                        visible: tasksPanel.taskPriority !== "none"
-                                        text: tasksPanel.taskPriority === "high" ? "HIGH" : (tasksPanel.taskPriority === "medium" ? "MED" : "LOW")
+                                        visible: !taskComposerCard.compactInlineSchedule
+                                        text: {
+                                            if (tasksPanel.taskPriority === "high") return qsTr("High");
+                                            if (tasksPanel.taskPriority === "medium") return qsTr("Medium");
+                                            if (tasksPanel.taskPriority === "low") return qsTr("Low");
+                                            return qsTr("Priority");
+                                        }
                                         font.family: "Google Sans"
-                                        font.pixelSize: 9
-                                        font.weight: Font.Bold
-                                        color: TaskService.getPriorityColor(tasksPanel.taskPriority)
+                                        font.pixelSize: 11
+                                        font.weight: Font.Medium
+                                        color: tasksPanel.taskPriority === "none" ? (priorityHover.hovered ? Colors.m3OnSecondaryContainer : root.textMuted) : TaskService.getPriorityColor(tasksPanel.taskPriority)
                                     }
+                                }
+
+                                HoverHandler {
+                                    id: priorityHover
                                 }
 
                                 MouseArea {
@@ -2487,91 +2505,120 @@ RowLayout {
                                         tasksPanel.taskPriority = TaskService.getNextPriority(tasksPanel.taskPriority);
                                     }
                                 }
+                            }
 
-                                HoverHandler {
-                                    id: priorityHover
-                                }
+                            // Schedule Chip (M3 pill, expands inline Start/End selectors on click)
+                            Rectangle {
+                                id: scheduleToggleBtn
 
-                                Behavior on Layout.preferredWidth {
-                                    NumberAnimation {
-                                        duration: 160
+                                Layout.preferredWidth: taskComposerCard.compactInlineSchedule ? 30 : (scheduleChipRow.implicitWidth + 20)
+                                Layout.preferredHeight: 30
+                                radius: Config.m3PillRadius(height)
+                                color: (taskComposerCard.showTimeOptions || scheduleChipHover.hovered) ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh
+                                ToolTip.visible: scheduleChipHover.hovered
+                                ToolTip.text: taskComposerCard.showTimeOptions ? qsTr("Hide time schedule") : qsTr("Set start & end time")
+
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: 140
                                         easing.type: Easing.OutCubic
                                     }
                                 }
-                            }
 
-                            Rectangle {
-                                Layout.preferredWidth: 30
-                                Layout.preferredHeight: 30
-                                radius: 15
-                                color: tasksPanel.hasTimeError ? Qt.alpha(root.error, 0.4) : root.color1
+                                RowLayout {
+                                    id: scheduleChipRow
 
-                                Text {
                                     anchors.centerIn: parent
-                                    text: "󰐕"
-                                    font.family: "Material Symbols Rounded"
-                                    font.pixelSize: 18
-                                    color: tasksPanel.hasTimeError ? Qt.alpha(root.foreground, 0.6) : root.foreground
+                                    spacing: 5
+
+                                    Text {
+                                        text: "schedule"
+                                        font.family: "Material Symbols Rounded"
+                                        font.pixelSize: 15
+                                        color: (taskComposerCard.showTimeOptions || scheduleChipHover.hovered) ? Colors.m3OnSecondaryContainer : root.textMuted
+                                    }
+
+                                    Text {
+                                        visible: !taskComposerCard.compactInlineSchedule
+                                        text: qsTr("Schedule")
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 11
+                                        font.weight: Font.Medium
+                                        color: (taskComposerCard.showTimeOptions || scheduleChipHover.hovered) ? Colors.m3OnSecondaryContainer : root.textMuted
+                                    }
+                                }
+
+                                HoverHandler {
+                                    id: scheduleChipHover
                                 }
 
                                 MouseArea {
                                     anchors.fill: parent
-                                    cursorShape: tasksPanel.hasTimeError ? Qt.ForbiddenCursor : Qt.PointingHandCursor
-                                    onClicked: root.submitNewTask()
-                                }
-
-                            }
-
-                        }
-
-                        RowLayout {
-                            id: taskOptionsRow
-
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: 0
-                            spacing: 6
-                            visible: opacity > 0
-                            opacity: parent.parent.showTimeOptions ? 1 : 0
-
-                            Behavior on opacity {
-                                NumberAnimation {
-                                    duration: 200
-                                    easing.type: Easing.OutCubic
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (taskComposerCard.showTimeOptions) {
+                                            taskStartTimeInput.text = "";
+                                            taskStartTimeInput.internalTime = "";
+                                            taskEndTimeInput.text = "";
+                                            taskEndTimeInput.internalTime = "";
+                                            taskComposerCard.scheduleExpanded = false;
+                                        } else {
+                                            taskComposerCard.scheduleExpanded = true;
+                                            Qt.callLater(function() {
+                                                taskStartTimeInput.forceActiveFocus();
+                                            });
+                                        }
+                                    }
                                 }
                             }
 
+                            // Inline Start – End Schedule Selector Pill
                             Rectangle {
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 80
-                                Layout.preferredWidth: 86
-                                Layout.maximumWidth: 120
-                                Layout.preferredHeight: 32
-                                radius: 10
-                                color: taskStartTimeInput.activeFocus ? Qt.alpha(root.color1, 0.08) : Qt.alpha(root.textColor, 0.04)
-                                border.width: taskStartTimeInput.activeFocus ? 2 : 0
-                                border.color: taskStartTimeInput.activeFocus ? root.color1 : Qt.alpha(root.textColor, 0.08)
+                                id: schedulePill
+
+                                visible: taskComposerCard.showTimeOptions
+                                Layout.preferredWidth: schedulePillRow.implicitWidth + 18
+                                Layout.preferredHeight: 30
+                                radius: Config.m3PillRadius(height)
+                                color: tasksPanel.hasTimeError ? Qt.alpha(root.error, 0.14) : Colors.m3SurfaceContainerHigh
+                                border.width: tasksPanel.hasTimeError ? 1 : 0
+                                border.color: tasksPanel.hasTimeError ? Qt.alpha(root.error, 0.6) : "transparent"
                                 clip: true
+                                ToolTip.visible: tasksPanel.hasTimeError && (endBoxHover.hovered || taskEndTimeInput.activeFocus)
+                                ToolTip.text: taskStartTimeInput.text.trim().length === 0 ? qsTr("Start time required") : qsTr("End time must be after start time")
+
+                                HoverHandler {
+                                    id: endBoxHover
+                                }
+
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: 140
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
 
                                 RowLayout {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 4
-                                    spacing: 2
+                                    id: schedulePillRow
+
+                                    anchors.centerIn: parent
+                                    spacing: 4
 
                                     TextInput {
                                         id: taskStartTimeInput
 
                                         property string internalTime: ""
 
-                                        Layout.fillWidth: true
-                                        Layout.minimumWidth: 26
-                                        Layout.preferredHeight: 28
+                                        Layout.preferredWidth: 42
+                                        Layout.preferredHeight: 24
                                         verticalAlignment: TextInput.AlignVCenter
                                         horizontalAlignment: TextInput.AlignHCenter
                                         font.family: "Google Sans"
-                                        font.pixelSize: 10
+                                        font.pixelSize: 11
                                         font.weight: Font.Medium
-                                        color: root.textColor
+                                        color: root.textBright
+                                        selectionColor: Qt.alpha(root.color1, 0.3)
+                                        selectedTextColor: root.textBright
                                         clip: true
                                         selectByMouse: true
                                         maximumLength: 5
@@ -2586,35 +2633,32 @@ RowLayout {
                                             anchors.fill: parent
                                             verticalAlignment: Text.AlignVCenter
                                             horizontalAlignment: Text.AlignHCenter
-                                            text: "Start"
+                                            text: "--:--"
                                             font.family: "Google Sans"
-                                            font.pixelSize: 9
-                                            color: root.textMuted
+                                            font.pixelSize: 11
+                                            color: Qt.alpha(root.textColor, 0.5)
                                             visible: !taskStartTimeInput.text && !taskStartTimeInput.activeFocus
                                         }
 
                                         validator: RegularExpressionValidator {
                                             regularExpression: tasksPanel.is24 ? /^$|^([0-1]?[0-9]|2[0-3])(:([0-5]?[0-9])?)?$/ : /^$|^([1-9]|1[0-2])(:([0-5]?[0-9])?)?$/
                                         }
-
                                     }
 
                                     Rectangle {
                                         visible: !tasksPanel.is24
-                                        Layout.preferredWidth: visible ? 32 : 0
-                                        Layout.minimumWidth: visible ? 32 : 0
-                                        Layout.maximumWidth: visible ? 32 : 0
-                                        Layout.preferredHeight: 24
-                                        radius: 8
-                                        color: Qt.alpha(root.color1, 0.14)
+                                        Layout.preferredWidth: visible ? 26 : 0
+                                        Layout.preferredHeight: 20
+                                        radius: Config.m3PillRadius(height)
+                                        color: Colors.m3SecondaryContainer
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: tasksPanel.taskStartPeriod
                                             font.family: "Google Sans"
-                                            font.pixelSize: 8
+                                            font.pixelSize: 9
                                             font.weight: Font.DemiBold
-                                            color: root.color1
+                                            color: Colors.m3OnSecondaryContainer
                                         }
 
                                         MouseArea {
@@ -2629,51 +2673,30 @@ RowLayout {
                                                 }
                                             }
                                         }
-
                                     }
 
-                                }
-
-                            }
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 80
-                                Layout.preferredWidth: 86
-                                Layout.maximumWidth: 120
-                                Layout.preferredHeight: 32
-                                radius: 10
-                                color: tasksPanel.hasTimeError ? Qt.alpha(root.error, 0.12) : (taskEndTimeInput.activeFocus ? Qt.alpha(root.color1, 0.08) : Qt.alpha(root.textColor, 0.04))
-                                border.width: tasksPanel.hasTimeError || taskEndTimeInput.activeFocus ? 2 : 0
-                                border.color: tasksPanel.hasTimeError ? root.error : (taskEndTimeInput.activeFocus ? root.color1 : Qt.alpha(root.textColor, 0.08))
-                                clip: true
-                                ToolTip.visible: tasksPanel.hasTimeError && (endBoxHover.hovered || taskEndTimeInput.activeFocus)
-                                ToolTip.text: taskStartTimeInput.text.trim().length === 0 ? "Start time required" : "End time must be after start time"
-
-                                HoverHandler {
-                                    id: endBoxHover
-                                }
-
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 4
-                                    spacing: 2
+                                    Text {
+                                        text: "–"
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 11
+                                        color: Qt.alpha(root.textMuted, 0.7)
+                                    }
 
                                     TextInput {
                                         id: taskEndTimeInput
 
                                         property string internalTime: ""
 
-                                        Layout.fillWidth: true
-                                        Layout.minimumWidth: 26
-                                        Layout.preferredHeight: 28
+                                        Layout.preferredWidth: 42
+                                        Layout.preferredHeight: 24
                                         verticalAlignment: TextInput.AlignVCenter
                                         horizontalAlignment: TextInput.AlignHCenter
                                         font.family: "Google Sans"
-                                        font.pixelSize: 10
+                                        font.pixelSize: 11
                                         font.weight: Font.Medium
-                                        color: root.textColor
+                                        color: root.textBright
+                                        selectionColor: Qt.alpha(root.color1, 0.3)
+                                        selectedTextColor: root.textBright
                                         clip: true
                                         selectByMouse: true
                                         maximumLength: 5
@@ -2688,37 +2711,34 @@ RowLayout {
                                             anchors.fill: parent
                                             verticalAlignment: Text.AlignVCenter
                                             horizontalAlignment: Text.AlignHCenter
-                                            text: "End"
+                                            text: "--:--"
                                             font.family: "Google Sans"
-                                            font.pixelSize: 9
-                                            color: root.textMuted
+                                            font.pixelSize: 11
+                                            color: Qt.alpha(root.textColor, 0.5)
                                             visible: !taskEndTimeInput.text && !taskEndTimeInput.activeFocus
                                         }
 
                                         validator: RegularExpressionValidator {
                                             regularExpression: tasksPanel.is24 ? /^$|^([0-1]?[0-9]|2[0-3])(:([0-5]?[0-9])?)?$/ : /^$|^([1-9]|1[0-2])(:([0-5]?[0-9])?)?$/
                                         }
-
                                     }
 
                                     Rectangle {
                                         visible: !tasksPanel.is24
-                                        Layout.preferredWidth: visible ? 32 : 0
-                                        Layout.minimumWidth: visible ? 32 : 0
-                                        Layout.maximumWidth: visible ? 32 : 0
-                                        Layout.preferredHeight: 24
-                                        radius: 8
-                                        color: tasksPanel.taskStartPeriod === "PM" ? Qt.alpha(root.color1, 0.22) : Qt.alpha(root.color1, 0.14)
+                                        Layout.preferredWidth: visible ? 26 : 0
+                                        Layout.preferredHeight: 20
+                                        radius: Config.m3PillRadius(height)
+                                        color: Colors.m3SecondaryContainer
                                         ToolTip.visible: endPeriodHover.hovered && tasksPanel.taskStartPeriod === "PM"
-                                        ToolTip.text: "End period must be PM when start is PM"
+                                        ToolTip.text: qsTr("End period must be PM when start is PM")
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: tasksPanel.taskEndPeriod
                                             font.family: "Google Sans"
-                                            font.pixelSize: 8
+                                            font.pixelSize: 9
                                             font.weight: Font.DemiBold
-                                            color: root.color1
+                                            color: Colors.m3OnSecondaryContainer
                                         }
 
                                         HoverHandler {
@@ -2736,54 +2756,35 @@ RowLayout {
                                                 taskEndTimeInput.internalTime = tasksPanel.convertTo24Hour(taskEndTimeInput.text, tasksPanel.taskEndPeriod);
                                             }
                                         }
-
                                     }
-
                                 }
-
                             }
 
+                            // Notification toggle chip (appears inline when a start time is set)
                             Rectangle {
                                 readonly property bool hasStartTime: taskStartTimeInput.text.trim().length > 0
 
-                                visible: hasStartTime
-                                opacity: hasStartTime ? 1 : 0
-                                scale: hasStartTime ? 1 : 0.8
-
-                                Layout.minimumWidth: 20
-                                Layout.maximumWidth: 40
+                                visible: taskComposerCard.showTimeOptions && hasStartTime
                                 Layout.preferredWidth: 30
                                 Layout.preferredHeight: 30
-                                radius: 10
-                                color: root.taskNotify ? root.color1 : Qt.alpha(root.textColor, 0.04)
-                                border.width: 0
-                                border.color: root.taskNotify ? root.color1 : Qt.alpha(root.textColor, 0.08)
+                                radius: Config.m3PillRadius(height)
+                                color: root.taskNotify ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh
                                 ToolTip.visible: notifyHover.hovered
                                 ToolTip.text: root.taskNotify ? qsTr("Notifications active") : qsTr("Notifications disabled")
 
-                                Behavior on color { ColorAnimation { duration: 150 } }
-                                Behavior on border.color { ColorAnimation { duration: 150 } }
-
-                                Behavior on opacity {
-                                    NumberAnimation {
-                                        duration: 180
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: 140
                                         easing.type: Easing.OutCubic
-                                    }
-                                }
-
-                                Behavior on scale {
-                                    NumberAnimation {
-                                        duration: 200
-                                        easing.type: Easing.OutBack
                                     }
                                 }
 
                                 Text {
                                     anchors.centerIn: parent
-                                    text: root.taskNotify ? "󰂚" : "󰂛"
+                                    text: root.taskNotify ? "notifications_active" : "notifications_off"
                                     font.family: "Material Symbols Rounded"
-                                    font.pixelSize: 16
-                                    color: root.taskNotify ? root.foreground : root.textMuted
+                                    font.pixelSize: 15
+                                    color: root.taskNotify ? Colors.m3OnSecondaryContainer : root.textMuted
                                 }
 
                                 HoverHandler {
@@ -2797,7 +2798,6 @@ RowLayout {
                                         root.taskNotify = !root.taskNotify;
                                     }
                                 }
-
                             }
 
                             Item {
@@ -2805,10 +2805,59 @@ RowLayout {
                                 Layout.minimumWidth: 0
                             }
 
+                            // Primary Add Button (aligned right, pill shape)
+                            Rectangle {
+                                id: addTaskBtn
+
+                                readonly property bool hasTitle: taskInput.text.trim().length > 0
+
+                                Layout.preferredWidth: taskComposerCard.compactInlineSchedule ? 30 : (addTaskRow.implicitWidth + 22)
+                                Layout.preferredHeight: 30
+                                radius: Config.m3PillRadius(height)
+                                color: tasksPanel.hasTimeError ? Qt.alpha(root.error, 0.35) : (hasTitle ? root.color1 : (addBtnHover.hovered ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh))
+
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: 140
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
+
+                                RowLayout {
+                                    id: addTaskRow
+
+                                    anchors.centerIn: parent
+                                    spacing: 4
+
+                                    Text {
+                                        text: "add"
+                                        font.family: "Material Symbols Rounded"
+                                        font.pixelSize: 16
+                                        color: tasksPanel.hasTimeError ? Qt.alpha(root.foreground, 0.7) : (addTaskBtn.hasTitle ? root.foreground : Colors.m3OnSecondaryContainer)
+                                    }
+
+                                    Text {
+                                        visible: !taskComposerCard.compactInlineSchedule
+                                        text: qsTr("Add")
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 11
+                                        font.weight: Font.DemiBold
+                                        color: tasksPanel.hasTimeError ? Qt.alpha(root.foreground, 0.7) : (addTaskBtn.hasTitle ? root.foreground : Colors.m3OnSecondaryContainer)
+                                    }
+                                }
+
+                                HoverHandler {
+                                    id: addBtnHover
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: tasksPanel.hasTimeError ? Qt.ForbiddenCursor : Qt.PointingHandCursor
+                                    onClicked: root.submitNewTask()
+                                }
+                            }
                         }
-
                     }
-
                 }
 
                 // Kanban Column Switcher (Visible in Compact Mode for single-column focus)
