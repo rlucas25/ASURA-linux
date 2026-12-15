@@ -59,6 +59,15 @@ def get_ethernet_info():
         'ip': ''
     }
 
+def is_bluetooth_powered():
+    bcode, bout, _ = run_cmd(['bluetoothctl', 'show'])
+    if bcode == 0 and bout:
+        for line in bout.splitlines():
+            if 'Powered:' in line:
+                return line.split(':', 1)[1].strip().lower() == 'yes'
+    return False
+
+
 def get_airplane_mode():
     code, out, _ = run_cmd(['nmcli', 'radio', 'wifi'])
     wifi_off = (code == 0 and out.strip().lower() == 'disabled')
@@ -67,12 +76,20 @@ def get_airplane_mode():
     wcode, wout, _ = run_cmd(['nmcli', 'radio', 'wwan'])
     if wcode == 0 and wout.strip().lower() == 'enabled':
         return False
+    if is_bluetooth_powered():
+        return False
     return True
 
 
 def set_airplane_mode(enabled: bool):
     action = 'off' if enabled else 'on'
     code, out, err = run_cmd(['nmcli', 'radio', 'all', action])
+    if enabled:
+        run_cmd(['bluetoothctl', 'power', 'off'])
+        run_cmd(['rfkill', 'block', 'bluetooth'])
+    else:
+        run_cmd(['rfkill', 'unblock', 'bluetooth'])
+        run_cmd(['bluetoothctl', 'power', 'on'])
     return {
         'success': code == 0,
         'airplane': bool(enabled) if code == 0 else get_airplane_mode(),

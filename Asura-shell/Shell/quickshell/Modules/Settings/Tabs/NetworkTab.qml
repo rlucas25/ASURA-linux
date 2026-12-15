@@ -29,7 +29,7 @@ ColumnLayout {
         SettingToggle {
             icon: "airplanemode_active"
             title: qsTr("Airplane Mode")
-            description: qsTr("Disable all wireless radios (Wi-Fi and WWAN)")
+            description: qsTr("Disable all wireless radios (Wi-Fi, Bluetooth, and WWAN)")
             checked: WifiService.airplaneMode
             onToggled: (newState) => {
                 WifiService.setAirplaneMode(newState);

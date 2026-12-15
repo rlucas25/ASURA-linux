@@ -20,10 +20,24 @@ class WifiManagerExtensionsTestCase(unittest.TestCase):
                 return 0, "disabled", ""
             if cmd == ["nmcli", "radio", "wwan"]:
                 return 0, "disabled", ""
+            if cmd == ["bluetoothctl", "show"]:
+                return 0, "Controller AA:BB:CC\n\tPowered: no", ""
             return 0, "", ""
 
         with patch.object(wifi_manager, "run_cmd", side_effect=fake_cmd):
             self.assertTrue(wifi_manager.get_airplane_mode())
+
+        def fake_cmd_bt_on(cmd):
+            if cmd == ["nmcli", "radio", "wifi"]:
+                return 0, "disabled", ""
+            if cmd == ["nmcli", "radio", "wwan"]:
+                return 0, "disabled", ""
+            if cmd == ["bluetoothctl", "show"]:
+                return 0, "Controller AA:BB:CC\n\tPowered: yes", ""
+            return 0, "", ""
+
+        with patch.object(wifi_manager, "run_cmd", side_effect=fake_cmd_bt_on):
+            self.assertFalse(wifi_manager.get_airplane_mode())
 
         def fake_cmd_wifi_on(cmd):
             if cmd == ["nmcli", "radio", "wifi"]:
@@ -49,7 +63,11 @@ class WifiManagerExtensionsTestCase(unittest.TestCase):
         self.assertTrue(res_off["success"])
         self.assertFalse(res_off["airplane"])
         self.assertIn(["nmcli", "radio", "all", "off"], calls)
+        self.assertIn(["bluetoothctl", "power", "off"], calls)
+        self.assertIn(["rfkill", "block", "bluetooth"], calls)
         self.assertIn(["nmcli", "radio", "all", "on"], calls)
+        self.assertIn(["rfkill", "unblock", "bluetooth"], calls)
+        self.assertIn(["bluetoothctl", "power", "on"], calls)
 
     def test_hotspot_validation_and_lifecycle(self) -> None:
         res_empty = wifi_manager.start_hotspot("", "12345678")

@@ -251,7 +251,9 @@ Item {
             }
 
             Flickable {
+                id: btFlickable
                 anchors.fill: parent
+                contentWidth: width
                 contentHeight: deviceCol.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
@@ -260,7 +262,7 @@ Item {
                 ColumnLayout {
                     id: deviceCol
 
-                    width: parent.width
+                    width: btFlickable.width
                     spacing: 10
 
                     ColumnLayout {
@@ -624,30 +626,34 @@ Item {
                         }
                     }
 
-                    ColumnLayout {
+                    Item {
                         Layout.fillWidth: true
-                        Layout.topMargin: 20
-                        spacing: 8
+                        Layout.preferredHeight: Math.max(btFlickable.height - 20, 140)
                         visible: BluetoothService.connectedDevices.length === 0 && BluetoothService.pairedDevices.length === 0 && BluetoothService.availableDevices.length === 0
 
-                        Text {
-                            text: BluetoothService.isScanning ? "bluetooth_searching" : "bluetooth_disabled"
-                            color: Qt.alpha(root.textColor, 0.25)
-                            font {
-                                family: "Material Symbols Rounded"
-                                pixelSize: 36
-                            }
-                            Layout.alignment: Qt.AlignHCenter
-                        }
+                        ColumnLayout {
+                            anchors.centerIn: parent
+                            spacing: 10
 
-                        Text {
-                            text: BluetoothService.isScanning ? "Searching for nearby devices..." : "No Bluetooth devices found"
-                            color: Qt.alpha(root.textColor, 0.5)
-                            font {
-                                family: "GeistMono Nerd Font Propo"
-                                pixelSize: 11
+                            Text {
+                                text: BluetoothService.isScanning ? "bluetooth_searching" : "bluetooth_disabled"
+                                color: Qt.alpha(root.textColor, 0.35)
+                                font {
+                                    family: "Material Symbols Rounded"
+                                    pixelSize: 38
+                                }
+                                Layout.alignment: Qt.AlignHCenter
                             }
-                            Layout.alignment: Qt.AlignHCenter
+
+                            Text {
+                                text: BluetoothService.isScanning ? "Searching for nearby devices..." : "No Bluetooth devices found"
+                                color: Qt.alpha(root.textColor, 0.55)
+                                font {
+                                    family: "Google Sans"
+                                    pixelSize: 12
+                                }
+                                Layout.alignment: Qt.AlignHCenter
+                            }
                         }
                     }
                 }
