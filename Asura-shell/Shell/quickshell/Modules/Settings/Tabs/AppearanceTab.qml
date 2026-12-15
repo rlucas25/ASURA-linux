@@ -538,7 +538,7 @@ ColumnLayout {
             SettingNavItem {
                 icon: "toolbar"
                 title: qsTr("Bar")
-                description: qsTr("Layout, position, widgets, capsules, and melt effects")
+                description: qsTr("Layout, position, applets, capsules, and melt effects")
                 statusText: Config.barPosition ? Config.barPosition.charAt(0).toUpperCase() + Config.barPosition.slice(1) : ""
                 onClicked: root.pushSubpage("bar", qsTr("Bar"), "toolbar")
             }

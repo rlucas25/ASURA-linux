@@ -531,7 +531,7 @@ PanelWindow {
                 id: "cmd_power_menu_widget",
                 type: "command",
                 name: "Open Bar Power Menu",
-                subtitle: "Open the hold-to-confirm power menu bar widget",
+                subtitle: "Open the hold-to-confirm power menu bar applet",
                 icon: "󰐥",
                 badge: "BAR",
                 execute: function() {
@@ -672,7 +672,7 @@ PanelWindow {
                 id: "cmd_settings",
                 type: "command",
                 name: "Settings & Control Panel",
-                subtitle: "Configure Asura shell, bar, wallpaper and widgets",
+                subtitle: "Configure Asura shell, bar, wallpaper and applets",
                 icon: "󰒓",
                 badge: "SYSTEM",
                 execute: function() {

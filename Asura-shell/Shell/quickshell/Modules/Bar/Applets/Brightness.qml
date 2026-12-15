@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.Services
-import qs.Modules.Bar.Widgets
+import qs.Modules.Bar.Applets
 import qs.Asura
 
 Item {

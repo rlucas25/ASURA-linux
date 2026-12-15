@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
-import qs.Modules.Bar.Widgets
+import qs.Modules.Bar.Applets
 import qs.Services
 import qs.Asura
 

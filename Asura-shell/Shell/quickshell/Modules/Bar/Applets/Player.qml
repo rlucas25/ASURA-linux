@@ -6,7 +6,7 @@ import Quickshell.Io
 import Quickshell.Services.Mpris
 import qs.Asura
 import qs.Components
-import qs.Modules.Bar.Widgets
+import qs.Modules.Bar.Applets
 import qs.Services
 
 Item {

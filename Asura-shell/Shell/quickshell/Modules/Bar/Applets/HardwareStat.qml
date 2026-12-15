@@ -3,7 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import qs.Asura
 import qs.Components
-import qs.Modules.Bar.Widgets
+import qs.Modules.Bar.Applets
 import qs.Services
 
 Item {

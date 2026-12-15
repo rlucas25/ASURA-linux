@@ -3,7 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import qs.Asura
-import qs.Modules.Bar.Widgets
+import qs.Modules.Bar.Applets
 import qs.Services
 
 Item {
@@ -18,9 +18,8 @@ Item {
     property alias hovered: root.isHovered
     property alias opened: root.isHovered
 
-    readonly property string layoutName: WindowModeService.currentLayoutName
-    readonly property string layoutIcon: WindowModeService.currentLayoutIcon
-    readonly property string layoutDesc: WindowModeService.currentLayoutDesc
+    readonly property string shortCode: KeyboardLayoutService.shortLayout || "EN"
+    readonly property string fullLayout: KeyboardLayoutService.currentLayout || ""
 
     signal clicked()
 
@@ -46,7 +45,7 @@ Item {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onClicked: {
-            WindowModeService.cycleLayout();
+            KeyboardLayoutService.nextLayout();
             root.clicked();
         }
     }
@@ -71,46 +70,24 @@ Item {
         id: contentRow
 
         anchors.centerIn: parent
-        spacing: root.isVertical ? 0 : 6
+        spacing: root.isVertical ? 0 : 5
 
-        Text {
-            id: modeIcon
+        Icon {
+            id: kbdIcon
 
-            text: root.layoutIcon
-            font.family: "GeistMono Nerd Font Propo"
-            font.pixelSize: Math.round((root.isVertical ? 15 : 16) * Config.barIconScale)
+            visible: !root.isVertical
+            name: "keyboard"
+            size: 16
             color: root.color1
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
             Layout.alignment: Qt.AlignVCenter
-
-            Behavior on text {
-                SequentialAnimation {
-                    NumberAnimation {
-                        target: modeIcon
-                        property: "scale"
-                        to: 1.25
-                        duration: 80
-                        easing.type: Easing.OutQuad
-                    }
-                    NumberAnimation {
-                        target: modeIcon
-                        property: "scale"
-                        to: 1.0
-                        duration: 120
-                        easing.type: Easing.OutQuad
-                    }
-                }
-            }
         }
 
         Text {
-            id: modeLabel
+            id: langLabel
 
-            visible: !root.isVertical
-            text: root.layoutName
+            text: root.shortCode
             font.family: "Google Sans"
-            font.pixelSize: Math.round(12 * Config.barIconScale)
+            font.pixelSize: Math.round((root.isVertical ? 11 : 12) * Config.barIconScale)
             font.weight: 600
             color: root.color1
             verticalAlignment: Text.AlignVCenter
@@ -119,14 +96,14 @@ Item {
             Behavior on text {
                 SequentialAnimation {
                     NumberAnimation {
-                        target: modeLabel
+                        target: langLabel
                         property: "scale"
-                        to: 1.12
+                        to: 1.15
                         duration: 80
                         easing.type: Easing.OutQuad
                     }
                     NumberAnimation {
-                        target: modeLabel
+                        target: langLabel
                         property: "scale"
                         to: 1.0
                         duration: 120
@@ -137,7 +114,7 @@ Item {
         }
     }
 
-    ToolTip.visible: root.isHovered
-    ToolTip.text: qsTr("Window Layout: ") + root.layoutName + " (" + root.layoutDesc + ")\n" + qsTr("Click to cycle layout (Super+Tab)")
+    ToolTip.visible: root.isHovered && root.fullLayout.length > 0
+    ToolTip.text: qsTr("Keyboard: ") + root.fullLayout
     ToolTip.delay: 400
 }

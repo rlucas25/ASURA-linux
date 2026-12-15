@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import qs.Asura
-import qs.Modules.Bar.Widgets
+import qs.Modules.Bar.Applets
 
 Item {
     id: root

@@ -10,38 +10,38 @@ import qs.Services
 import "../Components"
 
 Item {
-    id: widgetConfigModalRoot
+    id: appletConfigModalRoot
 
     required property var settingsRoot
     readonly property var root: settingsRoot
 
         anchors.fill: parent
-        visible: root.showWidgetConfigModal
+        visible: root.showAppletConfigModal
         z: 99990
-        opacity: root.showWidgetConfigModal ? 1 : 0
+        opacity: root.showAppletConfigModal ? 1 : 0
 
         Behavior on opacity {
             NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
         }
 
-        readonly property bool currentWidgetHasCapsule: {
-            if (!root.activeConfigWidget || !root.activeConfigZone) return false;
-            var dummy = BarWidgetService.leftWidgets.length + BarWidgetService.centerWidgets.length + BarWidgetService.rightWidgets.length;
-            var list = (root.activeConfigZone === "left" ? BarWidgetService.leftWidgets :
-                       (root.activeConfigZone === "center" ? BarWidgetService.centerWidgets : BarWidgetService.rightWidgets));
+        readonly property bool currentAppletHasCapsule: {
+            if (!root.activeConfigApplet || !root.activeConfigZone) return false;
+            var dummy = BarAppletService.leftApplets.length + BarAppletService.centerApplets.length + BarAppletService.rightApplets.length;
+            var list = (root.activeConfigZone === "left" ? BarAppletService.leftApplets :
+                       (root.activeConfigZone === "center" ? BarAppletService.centerApplets : BarAppletService.rightApplets));
             if (list) {
                 for (var i = 0; i < list.length; i++) {
-                    if (list[i].id === root.activeConfigWidget.id) {
-                        return BarWidgetService.itemHasBackground(list[i]);
+                    if (list[i].id === root.activeConfigApplet.id) {
+                        return BarAppletService.itemHasBackground(list[i]);
                     }
                 }
             }
-            return BarWidgetService.itemHasBackground(root.activeConfigWidget);
+            return BarAppletService.itemHasBackground(root.activeConfigApplet);
         }
 
         function toggleCapsule() {
-            if (!root.activeConfigWidget || !root.activeConfigZone) return;
-            BarWidgetService.toggleBackground(root.activeConfigZone, root.activeConfigWidget.id);
+            if (!root.activeConfigApplet || !root.activeConfigZone) return;
+            BarAppletService.toggleBackground(root.activeConfigZone, root.activeConfigApplet.id);
         }
 
         Rectangle {
@@ -51,12 +51,12 @@ Item {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.closeWidgetConfigModal()
+                onClicked: root.closeAppletConfigModal()
             }
         }
 
         Rectangle {
-            id: widgetModalCard
+            id: appletModalCard
             anchors.centerIn: parent
             width: Math.min(520, parent.width - 40)
             height: Math.min(parent.height - 60, modalCol.implicitHeight + 36)
@@ -65,7 +65,7 @@ Item {
             border.color: Qt.alpha(root.color1, 0.45)
             border.width: 0
             clip: true
-            scale: root.showWidgetConfigModal ? 1 : 0.95
+            scale: root.showAppletConfigModal ? 1 : 0.95
 
             Behavior on scale {
                 NumberAnimation { duration: 200; easing.type: Easing.OutBack }
@@ -101,7 +101,7 @@ Item {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: root.activeConfigWidget ? BarWidgetService.getWidgetInfo(root.activeConfigWidget.type).icon : "widgets"
+                                text: root.activeConfigApplet ? BarAppletService.getAppletInfo(root.activeConfigApplet.type).icon : "widgets"
                                 font.pixelSize: 18
                                 font.family: "Material Symbols Rounded"
                                 color: root.color1
@@ -116,7 +116,7 @@ Item {
                                 spacing: 8
 
                                 Text {
-                                    text: root.activeConfigWidget ? BarWidgetService.getWidgetInfo(root.activeConfigWidget.type).name : ""
+                                    text: root.activeConfigApplet ? BarAppletService.getAppletInfo(root.activeConfigApplet.type).name : ""
                                     font.pixelSize: 14
                                     font.bold: true
                                     font.family: "Google Sans"
@@ -148,7 +148,7 @@ Item {
                             }
 
                             Text {
-                                text: root.activeConfigWidget ? BarWidgetService.getWidgetInfo(root.activeConfigWidget.type).description : ""
+                                text: root.activeConfigApplet ? BarAppletService.getAppletInfo(root.activeConfigApplet.type).description : ""
                                 font.pixelSize: 10
                                 font.family: "Google Sans"
                                 color: root.textMuted
@@ -161,7 +161,7 @@ Item {
                             variant: "ghost"
                             icon: "close"
                             compact: true
-                            onClicked: root.closeWidgetConfigModal()
+                            onClicked: root.closeAppletConfigModal()
                         }
                     }
 
@@ -173,16 +173,16 @@ Item {
                         Layout.fillWidth: true
 
                         SettingToggle {
-                            icon: widgetConfigModalRoot.currentWidgetHasCapsule ? "crop_din" : "crop_free"
+                            icon: appletConfigModalRoot.currentAppletHasCapsule ? "crop_din" : "crop_free"
                             title: qsTr("Capsule Background")
-                            description: qsTr("Enclose inside status capsule pill. Consecutive capsule widgets merge into sleek connected pills.")
-                            checked: widgetConfigModalRoot.currentWidgetHasCapsule
-                            onToggled: (val) => widgetConfigModalRoot.toggleCapsule()
+                            description: qsTr("Enclose inside status capsule pill. Consecutive capsule applets merge into sleek connected pills.")
+                            checked: appletConfigModalRoot.currentAppletHasCapsule
+                            onToggled: (val) => appletConfigModalRoot.toggleCapsule()
                         }
                     }
 
                     ColumnLayout {
-                        visible: root.activeConfigWidget && root.activeConfigWidget.type === "workspaces"
+                        visible: root.activeConfigApplet && root.activeConfigApplet.type === "workspaces"
                         Layout.fillWidth: true
                         spacing: 12
 
@@ -302,7 +302,7 @@ Item {
                     }
 
                     ColumnLayout {
-                        visible: root.activeConfigWidget && root.activeConfigWidget.type === "clock"
+                        visible: root.activeConfigApplet && root.activeConfigApplet.type === "clock"
                         Layout.fillWidth: true
                         spacing: 12
 
@@ -385,7 +385,7 @@ Item {
                     }
 
                     ColumnLayout {
-                        visible: root.activeConfigWidget && (["cpu", "ram", "gpu", "disk"].indexOf(root.activeConfigWidget.type) !== -1)
+                        visible: root.activeConfigApplet && (["cpu", "ram", "gpu", "disk"].indexOf(root.activeConfigApplet.type) !== -1)
                         Layout.fillWidth: true
                         spacing: 12
 
@@ -424,7 +424,7 @@ Item {
                     }
 
                     SettingCard {
-                        visible: root.activeConfigWidget && root.activeConfigWidget.type === "launcher"
+                        visible: root.activeConfigApplet && root.activeConfigApplet.type === "launcher"
                         Layout.fillWidth: true
 
                         RowLayout {
@@ -475,7 +475,7 @@ Item {
                                 compact: true
                                 onClicked: {
                                     root.openTab("launcher");
-                                    root.closeWidgetConfigModal();
+                                    root.closeAppletConfigModal();
                                 }
                             }
                         }
@@ -490,7 +490,7 @@ Item {
                         SettingButton {
                             text: qsTr("Done")
                             variant: "primary"
-                            onClicked: root.closeWidgetConfigModal()
+                            onClicked: root.closeAppletConfigModal()
                         }
                     }
                 }

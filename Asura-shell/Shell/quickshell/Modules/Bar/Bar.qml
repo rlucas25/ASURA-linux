@@ -10,7 +10,7 @@ import qs.Components
 import qs.Modules
 import qs.Modules.Bar.Menus
 import qs.Modules.Bar.Menus.ControlPanel
-import qs.Modules.Bar.Widgets
+import qs.Modules.Bar.Applets
 import qs.Modules.Clipboard
 import qs.Modules.Launcher
 import qs.Services
@@ -87,22 +87,22 @@ PanelWindow {
     property color warning: Colors.cfg.warning
     property color error: Colors.cfg.error
     property color success: Colors.cfg.success
-    readonly property bool hasLeftWidgets: {
-        var groups = BarWidgetService.getGroupedWidgets(BarWidgetService.leftWidgets);
+    readonly property bool hasLeftApplets: {
+        var groups = BarAppletService.getGroupedApplets(BarAppletService.leftApplets);
         if (!groups || groups.length === 0)
             return false;
 
         return leftElementsLayout.implicitWidth > 0 || leftElementsLayout.children.length > 1;
     }
-    readonly property bool hasCenterWidgets: {
-        var groups = BarWidgetService.getGroupedWidgets(BarWidgetService.centerWidgets);
+    readonly property bool hasCenterApplets: {
+        var groups = BarAppletService.getGroupedApplets(BarAppletService.centerApplets);
         if (!groups || groups.length === 0)
             return false;
 
         return centerElementsLayout.implicitWidth > 0 || centerElementsLayout.children.length > 1;
     }
-    readonly property bool hasRightWidgets: {
-        var groups = BarWidgetService.getGroupedWidgets(BarWidgetService.rightWidgets);
+    readonly property bool hasRightApplets: {
+        var groups = BarAppletService.getGroupedApplets(BarAppletService.rightApplets);
         if (!groups || groups.length === 0)
             return false;
 
@@ -117,7 +117,7 @@ PanelWindow {
     property alias textColor: root.text
     property alias foreground: root.on_primary
     property alias base02: root.surfaceContainer
-    property real activeWidgetCenterY: -1
+    property real activeAppletCenterY: -1
     readonly property bool hoverMenusEnabled: (Config.cfg && Config.cfg.barHoverMenusEnabled !== undefined) ? Config.cfg.barHoverMenusEnabled : false
     readonly property var hoverEligibleMenus: ["volume", "brightness", "clipboard", "bluetooth", "wifi", "battery", "power"]
     property string pendingHoverMenu: ""
@@ -162,7 +162,7 @@ PanelWindow {
         if (menuName === "controlpanel" || menuName === "launcher" || menuName === "wallpaper" || menuName === "presets")
             targetZone = "center";
         else if (!targetZone || targetZone === "")
-            targetZone = BarWidgetService.findWidgetZone(menuName) || "right";
+            targetZone = BarAppletService.findAppletZone(menuName) || "right";
         if (activeMenuName === menuName && activeMenuZone === targetZone) {
             closeMenus();
         } else {
@@ -176,7 +176,7 @@ PanelWindow {
     function toggleWidgetMenu(menuName, zone, sourceItem) {
         var targetZone = zone;
         if (!targetZone || targetZone === "")
-            targetZone = BarWidgetService.findWidgetZone(menuName) || "right";
+            targetZone = BarAppletService.findAppletZone(menuName) || "right";
 
         toggleMenu(menuName, targetZone);
     }
@@ -186,7 +186,7 @@ PanelWindow {
         if (menuName === "controlpanel" || menuName === "launcher" || menuName === "wallpaper" || menuName === "presets")
             targetZone = "center";
         else if (!targetZone || targetZone === "")
-            targetZone = BarWidgetService.findWidgetZone(menuName) || "right";
+            targetZone = BarAppletService.findAppletZone(menuName) || "right";
         activeMenuName = menuName;
         activeMenuZone = targetZone;
         lastMenuName = menuName;
@@ -208,7 +208,7 @@ PanelWindow {
     function openWidgetMenu(menuName, zone, sourceItem) {
         var targetZone = zone;
         if (!targetZone || targetZone === "")
-            targetZone = BarWidgetService.findWidgetZone(menuName) || "right";
+            targetZone = BarAppletService.findAppletZone(menuName) || "right";
 
         openMenu(menuName, targetZone);
     }
@@ -400,7 +400,7 @@ PanelWindow {
         activeMenuZone = "";
         trayMenuOpen = false;
         root.mouseInBar = false;
-        root.activeWidgetCenterY = -1;
+        root.activeAppletCenterY = -1;
         pendingHoverMenu = "";
         hoverOpenTimer.stop();
         hoverCloseTimer.stop();
@@ -440,7 +440,7 @@ PanelWindow {
     }
     onPlayerMenuOpenChanged: {
         if (playerMenuOpen && activeMenuName !== "player") {
-            var zone = BarWidgetService.findWidgetZone("player") || "center";
+            var zone = BarAppletService.findAppletZone("player") || "center";
             toggleMenu("player", zone);
         } else if (!playerMenuOpen && activeMenuName === "player") {
             closeMenus();
@@ -671,7 +671,7 @@ PanelWindow {
 
         function onTogglePlayerRequested(monitorName) {
             if (!monitorName || root.screen.name === monitorName) {
-                var zone = BarWidgetService.findWidgetZone("player") || "center";
+                var zone = BarAppletService.findAppletZone("player") || "center";
                 root.toggleMenu("player", zone);
             } else {
                 root.closeMenus();
@@ -680,7 +680,7 @@ PanelWindow {
 
         function onToggleRightMenuRequested(menuType, monitorName) {
             if (!monitorName || root.screen.name === monitorName) {
-                var zone = BarWidgetService.findWidgetZone(menuType) || "right";
+                var zone = BarAppletService.findAppletZone(menuType) || "right";
                 root.toggleMenu(menuType, zone);
             } else {
                 root.closeMenus();
@@ -888,15 +888,15 @@ PanelWindow {
 
                 y: root.barPosition === "bottom" ? (parent.height - height) : 0
                 anchors.left: parent.left
-                width: leftOpen ? Math.max(leftMenuHost.contentImplicitWidth, leftElementsLayout.implicitWidth + 24) : ((mode === 2 && !root.hasLeftWidgets) ? 0 : (leftElementsLayout.implicitWidth + 24))
+                width: leftOpen ? Math.max(leftMenuHost.contentImplicitWidth, leftElementsLayout.implicitWidth + 24) : ((mode === 2 && !root.hasLeftApplets) ? 0 : (leftElementsLayout.implicitWidth + 24))
                 height: leftOpen ? (leftMenuHost.contentImplicitHeight + root.barThickness) : root.barThickness
-                visible: mode !== 2 || root.hasLeftWidgets || leftOpen
+                visible: mode !== 2 || root.hasLeftApplets || leftOpen
                 radius: 0
                 bottomRightRadius: root.barPosition === "top" ? (leftOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : 0
                 bottomLeftRadius: root.barPosition === "top" && mode === 0 ? (leftOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : 0
                 topRightRadius: root.barPosition === "bottom" ? (leftOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : 0
                 topLeftRadius: root.barPosition === "bottom" && mode === 0 ? (leftOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : 0
-                color: (leftOpen || leftCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasLeftWidgets)) ? root.barBackground : "transparent"
+                color: (leftOpen || leftCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasLeftApplets)) ? root.barBackground : "transparent"
 
                 Behavior on height {
                     Anim {
@@ -952,7 +952,7 @@ PanelWindow {
 
             ConcaveCorner {
                 // Left top right
-                visible: root.barPosition === "top" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (leftOpen || leftCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasLeftWidgets))
+                visible: root.barPosition === "top" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (leftOpen || leftCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasLeftApplets))
                 width: (leftOpen || leftCapsule.height > (root.barThickness + 0.5)) ? Config.effectiveBarMeltRadius : root.safeCapsuleMeltSize
                 height: (leftOpen || leftCapsule.height > (root.barThickness + 0.5)) ? Config.effectiveBarMeltRadius : root.safeCapsuleMeltSize
                 anchors.top: leftCapsule.top
@@ -974,7 +974,7 @@ PanelWindow {
 
             ConcaveCorner {
                 // Left bottom right
-                visible: root.barPosition === "bottom" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (leftOpen || leftCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasLeftWidgets))
+                visible: root.barPosition === "bottom" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (leftOpen || leftCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasLeftApplets))
                 width: (leftOpen || leftCapsule.height > (root.barThickness + 0.5)) ? Config.effectiveBarMeltRadius : root.safeCapsuleMeltSize
                 height: (leftOpen || leftCapsule.height > (root.barThickness + 0.5)) ? Config.effectiveBarMeltRadius : root.safeCapsuleMeltSize
                 anchors.bottom: leftCapsule.bottom
@@ -1023,15 +1023,15 @@ PanelWindow {
 
                 y: root.barPosition === "bottom" ? (parent.height - height) : 0
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: centerOpen ? Math.max(centerMenuHost.contentImplicitWidth, centerElementsLayout.implicitWidth < 136 ? 200 : centerElementsLayout.implicitWidth + 64) : ((mode === 2 && !root.hasCenterWidgets) ? 0 : (centerElementsLayout.implicitWidth < 136 ? (root.hasCenterWidgets ? 200 : 0) : centerElementsLayout.implicitWidth + 64))
+                width: centerOpen ? Math.max(centerMenuHost.contentImplicitWidth, centerElementsLayout.implicitWidth < 136 ? 200 : centerElementsLayout.implicitWidth + 64) : ((mode === 2 && !root.hasCenterApplets) ? 0 : (centerElementsLayout.implicitWidth < 136 ? (root.hasCenterApplets ? 200 : 0) : centerElementsLayout.implicitWidth + 64))
                 height: centerOpen ? (centerMenuHost.contentImplicitHeight + root.barThickness) : root.barThickness
-                visible: mode !== 2 || root.hasCenterWidgets || centerOpen
+                visible: mode !== 2 || root.hasCenterApplets || centerOpen
                 radius: 0
                 bottomLeftRadius: root.barPosition === "top" ? (centerOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : 0
                 bottomRightRadius: root.barPosition === "top" ? (centerOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : 0
                 topLeftRadius: root.barPosition === "bottom" ? (centerOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : 0
                 topRightRadius: root.barPosition === "bottom" ? (centerOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : 0
-                color: (centerOpen || centerCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasCenterWidgets)) ? root.barBackground : "transparent"
+                color: (centerOpen || centerCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasCenterApplets)) ? root.barBackground : "transparent"
 
                 HoverHandler {
                     enabled: root.hoverMenusEnabled && !root.centerOpen
@@ -1092,7 +1092,7 @@ PanelWindow {
 
             ConcaveCorner {
                 // Center top left
-                visible: root.barPosition === "top" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (centerOpen || centerCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasCenterWidgets))
+                visible: root.barPosition === "top" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (centerOpen || centerCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasCenterApplets))
                 width: (centerOpen || centerCapsule.height > (root.barThickness + 0.5)) ? Config.effectiveBarMeltRadius : root.safeCapsuleMeltSize
                 height: (centerOpen || centerCapsule.height > (root.barThickness + 0.5)) ? Config.effectiveBarMeltRadius : root.safeCapsuleMeltSize
                 anchors.top: centerCapsule.top
@@ -1114,7 +1114,7 @@ PanelWindow {
 
             ConcaveCorner {
                 // Center top right
-                visible: root.barPosition === "top" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (centerOpen || centerCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasCenterWidgets))
+                visible: root.barPosition === "top" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (centerOpen || centerCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasCenterApplets))
                 width: (centerCapsule.height > (root.barThickness + 0.5)) ? Config.effectiveBarMeltRadius : root.safeCapsuleMeltSize
                 height: (centerCapsule.height > (root.barThickness + 0.5)) ? Config.effectiveBarMeltRadius : root.safeCapsuleMeltSize
                 anchors.top: centerCapsule.top
@@ -1136,7 +1136,7 @@ PanelWindow {
 
             ConcaveCorner {
                 // Center bottom left
-                visible: root.barPosition === "bottom" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (centerOpen || centerCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasCenterWidgets))
+                visible: root.barPosition === "bottom" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (centerOpen || centerCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasCenterApplets))
                 width: (centerOpen || centerCapsule.height > (root.barThickness + 0.5)) ? Config.effectiveBarMeltRadius : root.safeCapsuleMeltSize
                 height: (centerOpen || centerCapsule.height > (root.barThickness + 0.5)) ? Config.effectiveBarMeltRadius : root.safeCapsuleMeltSize
                 anchors.bottom: centerCapsule.bottom
@@ -1158,7 +1158,7 @@ PanelWindow {
 
             ConcaveCorner {
                 // Center bottom right
-                visible: root.barPosition === "bottom" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (centerOpen || centerCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasCenterWidgets))
+                visible: root.barPosition === "bottom" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (centerOpen || centerCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasCenterApplets))
                 width: (centerOpen || centerCapsule.height > (root.barThickness + 0.5)) ? Config.effectiveBarMeltRadius : root.safeCapsuleMeltSize
                 height: (centerOpen || centerCapsule.height > (root.barThickness + 0.5)) ? Config.effectiveBarMeltRadius : root.safeCapsuleMeltSize
                 anchors.bottom: centerCapsule.bottom
@@ -1183,15 +1183,15 @@ PanelWindow {
 
                 y: root.barPosition === "bottom" ? (parent.height - height) : 0
                 anchors.right: parent.right
-                width: rightOpen ? Math.max(rightMenuHost.contentImplicitWidth, rightElementsLayout.implicitWidth + 24) : ((mode === 2 && !root.hasRightWidgets) ? 0 : (rightElementsLayout.implicitWidth + 24))
+                width: rightOpen ? Math.max(rightMenuHost.contentImplicitWidth, rightElementsLayout.implicitWidth + 24) : ((mode === 2 && !root.hasRightApplets) ? 0 : (rightElementsLayout.implicitWidth + 24))
                 height: rightOpen ? (rightMenuHost.contentImplicitHeight + root.barThickness) : root.barThickness
-                visible: mode !== 2 || root.hasRightWidgets || rightOpen
+                visible: mode !== 2 || root.hasRightApplets || rightOpen
                 radius: 0
                 bottomLeftRadius: root.barPosition === "top" ? (rightOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : 0
                 bottomRightRadius: root.barPosition === "top" && mode === 0 ? (rightOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : 0
                 topLeftRadius: root.barPosition === "bottom" ? (rightOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : 0
                 topRightRadius: root.barPosition === "bottom" && mode === 0 ? (rightOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : 0
-                color: (rightOpen || rightCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasRightWidgets)) ? root.barBackground : "transparent"
+                color: (rightOpen || rightCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasRightApplets)) ? root.barBackground : "transparent"
 
                 Behavior on bottomLeftRadius {
                     Anim {
@@ -1247,7 +1247,7 @@ PanelWindow {
 
             ConcaveCorner {
                 // Right top right
-                visible: root.barPosition === "top" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (rightOpen || rightCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasRightWidgets))
+                visible: root.barPosition === "top" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (rightOpen || rightCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasRightApplets))
                 width: (rightOpen || rightCapsule.height > (root.barThickness + 0.5)) ? Config.effectiveBarMeltRadius : root.safeCapsuleMeltSize
                 height: (rightOpen || rightCapsule.height > (root.barThickness + 0.5)) ? Config.effectiveBarMeltRadius : root.safeCapsuleMeltSize
                 anchors.top: rightCapsule.top
@@ -1269,7 +1269,7 @@ PanelWindow {
 
             ConcaveCorner {
                 // Right bottom right
-                visible: root.barPosition === "bottom" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (rightOpen || rightCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasRightWidgets))
+                visible: root.barPosition === "bottom" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (rightOpen || rightCapsule.height > (root.barThickness + 0.5) || (mode === 2 && root.hasRightApplets))
                 width: (rightOpen || rightCapsule.height > (root.barThickness + 0.5)) ? Config.effectiveBarMeltRadius : root.safeCapsuleMeltSize
                 height: (rightOpen || rightCapsule.height > (root.barThickness + 0.5)) ? Config.effectiveBarMeltRadius : root.safeCapsuleMeltSize
                 anchors.bottom: rightCapsule.bottom
@@ -1764,14 +1764,14 @@ PanelWindow {
         Row {
             id: leftElementsLayout
 
-            visible: mode !== 2 || root.hasLeftWidgets
+            visible: mode !== 2 || root.hasLeftApplets
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             anchors.leftMargin: Config.effectiveBarEdgeSpacing
             spacing: Config.effectiveBarWidgetSpacing
 
             Repeater {
-                model: BarWidgetService.getGroupedWidgets(BarWidgetService.leftWidgets)
+                model: BarAppletService.getGroupedApplets(BarAppletService.leftApplets)
 
                 delegate: WidgetGroupDelegate {
                     zone: "left"
@@ -1800,12 +1800,12 @@ PanelWindow {
         Row {
             id: centerElementsLayout
 
-            visible: mode !== 2 || root.hasCenterWidgets
+            visible: mode !== 2 || root.hasCenterApplets
             anchors.centerIn: parent
             spacing: Config.effectiveBarWidgetSpacing
 
             Repeater {
-                model: BarWidgetService.getGroupedWidgets(BarWidgetService.centerWidgets)
+                model: BarAppletService.getGroupedApplets(BarAppletService.centerApplets)
 
                 delegate: WidgetGroupDelegate {
                     zone: "center"
@@ -1826,14 +1826,14 @@ PanelWindow {
         Row {
             id: rightElementsLayout
 
-            visible: mode !== 2 || root.hasRightWidgets
+            visible: mode !== 2 || root.hasRightApplets
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             anchors.rightMargin: Config.effectiveBarEdgeSpacing
             spacing: Config.effectiveBarWidgetSpacing
 
             Repeater {
-                model: BarWidgetService.getGroupedWidgets(BarWidgetService.rightWidgets)
+                model: BarAppletService.getGroupedApplets(BarAppletService.rightApplets)
 
                 delegate: WidgetGroupDelegate {
                     zone: "right"
@@ -2230,19 +2230,19 @@ PanelWindow {
 
         property string zone: ""
         required property var modelData
-        readonly property var widgetData: modelData
+        readonly property var appletData: modelData
         property string targetZone: zone
 
-        visible: widgetData && widgetData.visible !== false
+        visible: appletData && appletData.visible !== false
         active: visible
         Layout.preferredWidth: item ? (item.implicitWidth > 0 ? item.implicitWidth : item.width) : implicitWidth
         Layout.preferredHeight: item ? (item.implicitHeight > 0 ? item.implicitHeight : item.height) : implicitHeight
         Layout.alignment: Qt.AlignCenter
         sourceComponent: {
-            if (!widgetData)
+            if (!appletData)
                 return null;
 
-            var t = BarWidgetService.normalizeType(widgetData.type);
+            var t = BarAppletService.normalizeType(appletData.type);
             switch (t) {
             case "launcher":
                 return launcherComponent;

@@ -30,7 +30,7 @@ Singleton {
         { "id": "right-7", "type": "power", "category": "general_icons", "visible": true, "hasBackground": false }
     ]
 
-    property var leftWidgets: [
+    property var leftApplets: [
         { "id": "left-1", "type": "launcher", "category": "general_icons", "visible": true },
         { "id": "left-2", "type": "workspaces", "category": "general_icons", "visible": true, "hasBackground": false },
         { "id": "left-cpu", "type": "cpu", "category": "status_capsule", "visible": true },
@@ -39,11 +39,11 @@ Singleton {
         { "id": "left-3", "type": "tray", "category": "general_icons", "visible": true, "hasBackground": false }
     ]
 
-    property var centerWidgets: [
+    property var centerApplets: [
         { "id": "center-1", "type": "player", "category": "general_icons", "visible": true, "hasBackground": false }
     ]
 
-    property var rightWidgets: [
+    property var rightApplets: [
         { "id": "right-1", "type": "clock", "category": "general_icons", "visible": true, "hasBackground": false },
         { "id": "right-3", "type": "volume", "category": "status_capsule", "visible": true, "hasBackground": true },
         { "id": "right-bluetooth", "type": "bluetooth", "category": "status_capsule", "visible": true },
@@ -79,7 +79,7 @@ Singleton {
         "arrow_forward": "\ue5c8"
     })
 
-    readonly property var availableWidgets: [
+    readonly property var availableApplets: [
         { "type": "window_mode", "name": "Window Layout", "icon": "\ue66b", "category": "status_capsule", "description": "Switch workspace window tiling layout (scrolling, dwindle, master, monocle)" },
         { "type": "keyboard", "name": "Keyboard Layout", "icon": "\ue312", "category": "status_capsule", "description": "Keyboard language layout indicator and switcher" },
         { "type": "volume", "name": "Volume", "icon": "\ue050", "category": "status_capsule", "description": "Audio output control and menu" },
@@ -107,19 +107,19 @@ Singleton {
 
     function normalizeType(t) {
         if (!t) return "";
-        return t.replace("_widget", "");
+        return t.replace("_widget", "").replace("_applet", "");
     }
 
-    function getWidgetInfo(t) {
+    function getAppletInfo(t) {
         var norm = normalizeType(t);
-        for (var i = 0; i < availableWidgets.length; i++) {
-            if (availableWidgets[i].type === norm) return availableWidgets[i];
+        for (var i = 0; i < availableApplets.length; i++) {
+            if (availableApplets[i].type === norm) return availableApplets[i];
         }
         var fallbackIcon = iconMap[norm] || "\ue1bd";
         return { "type": norm, "name": norm, "icon": fallbackIcon, "category": "general_icons", "description": "" };
     }
 
-    function findWidgetZone(rawType) {
+    function findAppletZone(rawType) {
         var t = normalizeType(rawType);
         var checkZone = function(list) {
             for (var i = 0; i < list.length; i++) {
@@ -127,24 +127,24 @@ Singleton {
             }
             return false;
         };
-        if (checkZone(leftWidgets)) return "left";
-        if (checkZone(centerWidgets)) return "center";
-        if (checkZone(rightWidgets)) return "right";
+        if (checkZone(leftApplets)) return "left";
+        if (checkZone(centerApplets)) return "center";
+        if (checkZone(rightApplets)) return "right";
         var checkAny = function(list) {
             for (var i = 0; i < list.length; i++) {
                 if (normalizeType(list[i].type) === t) return true;
             }
             return false;
         };
-        if (checkAny(leftWidgets)) return "left";
-        if (checkAny(centerWidgets)) return "center";
-        if (checkAny(rightWidgets)) return "right";
+        if (checkAny(leftApplets)) return "left";
+        if (checkAny(centerApplets)) return "center";
+        if (checkAny(rightApplets)) return "right";
         return "right";
     }
 
-    function addWidget(zone, type, category) {
+    function addApplet(zone, type, category) {
         var norm = normalizeType(type);
-        var cat = category || (getWidgetInfo(norm).category || "general_icons");
+        var cat = category || (getAppletInfo(norm).category || "general_icons");
         var item = {
             "id": generateId(),
             "type": norm,
@@ -152,23 +152,23 @@ Singleton {
             "visible": true
         };
         if (zone === "left") {
-            var l = leftWidgets.slice();
+            var l = leftApplets.slice();
             l.push(item);
-            leftWidgets = l;
+            leftApplets = l;
         } else if (zone === "center") {
-            var c = centerWidgets.slice();
+            var c = centerApplets.slice();
             c.push(item);
-            centerWidgets = c;
+            centerApplets = c;
         } else {
-            var r = rightWidgets.slice();
+            var r = rightApplets.slice();
             r.push(item);
-            rightWidgets = r;
+            rightApplets = r;
         }
         saveConfig();
     }
 
-    function removeWidget(zone, id) {
-        var list = (zone === "left" ? leftWidgets : (zone === "center" ? centerWidgets : rightWidgets)).slice();
+    function removeApplet(zone, id) {
+        var list = (zone === "left" ? leftApplets : (zone === "center" ? centerApplets : rightApplets)).slice();
         var idx = -1;
         for (var i = 0; i < list.length; i++) {
             if (list[i].id === id) {
@@ -178,15 +178,15 @@ Singleton {
         }
         if (idx !== -1) {
             list.splice(idx, 1);
-            if (zone === "left") leftWidgets = list;
-            else if (zone === "center") centerWidgets = list;
-            else rightWidgets = list;
+            if (zone === "left") leftApplets = list;
+            else if (zone === "center") centerApplets = list;
+            else rightApplets = list;
             saveConfig();
         }
     }
 
     function toggleVisibility(zone, id) {
-        var list = (zone === "left" ? leftWidgets : (zone === "center" ? centerWidgets : rightWidgets)).slice();
+        var list = (zone === "left" ? leftApplets : (zone === "center" ? centerApplets : rightApplets)).slice();
         for (var i = 0; i < list.length; i++) {
             if (list[i].id === id) {
                 var clone = Object.assign({}, list[i]);
@@ -195,39 +195,39 @@ Singleton {
                 break;
             }
         }
-        if (zone === "left") leftWidgets = list;
-        else if (zone === "center") centerWidgets = list;
-        else rightWidgets = list;
+        if (zone === "left") leftApplets = list;
+        else if (zone === "center") centerApplets = list;
+        else rightApplets = list;
         saveConfig();
     }
 
-    function moveWidgetUp(zone, index) {
+    function moveAppletUp(zone, index) {
         if (index <= 0) return;
-        var list = (zone === "left" ? leftWidgets : (zone === "center" ? centerWidgets : rightWidgets)).slice();
+        var list = (zone === "left" ? leftApplets : (zone === "center" ? centerApplets : rightApplets)).slice();
         var temp = list[index];
         list[index] = list[index - 1];
         list[index - 1] = temp;
-        if (zone === "left") leftWidgets = list;
-        else if (zone === "center") centerWidgets = list;
-        else rightWidgets = list;
+        if (zone === "left") leftApplets = list;
+        else if (zone === "center") centerApplets = list;
+        else rightApplets = list;
         saveConfig();
     }
 
-    function moveWidgetDown(zone, index) {
-        var list = (zone === "left" ? leftWidgets : (zone === "center" ? centerWidgets : rightWidgets)).slice();
+    function moveAppletDown(zone, index) {
+        var list = (zone === "left" ? leftApplets : (zone === "center" ? centerApplets : rightApplets)).slice();
         if (index < 0 || index >= list.length - 1) return;
         var temp = list[index];
         list[index] = list[index + 1];
         list[index + 1] = temp;
-        if (zone === "left") leftWidgets = list;
-        else if (zone === "center") centerWidgets = list;
-        else rightWidgets = list;
+        if (zone === "left") leftApplets = list;
+        else if (zone === "center") centerApplets = list;
+        else rightApplets = list;
         saveConfig();
     }
 
-    function transferWidget(id, fromZone, toZone, targetIndex) {
+    function transferApplet(id, fromZone, toZone, targetIndex) {
         if (fromZone === toZone) return;
-        var sourceList = (fromZone === "left" ? leftWidgets : (fromZone === "center" ? centerWidgets : rightWidgets)).slice();
+        var sourceList = (fromZone === "left" ? leftApplets : (fromZone === "center" ? centerApplets : rightApplets)).slice();
         var foundItem = null;
         for (var i = 0; i < sourceList.length; i++) {
             if (sourceList[i].id === id) {
@@ -236,25 +236,25 @@ Singleton {
             }
         }
         if (!foundItem) return;
-        var targetList = (toZone === "left" ? leftWidgets : (toZone === "center" ? centerWidgets : rightWidgets)).slice();
+        var targetList = (toZone === "left" ? leftApplets : (toZone === "center" ? centerApplets : rightApplets)).slice();
         var insertIdx = targetList.length;
         if (typeof targetIndex === "number" && targetIndex >= 0) {
             insertIdx = Math.min(targetIndex, targetList.length);
         }
         targetList.splice(insertIdx, 0, foundItem);
 
-        if (fromZone === "left") leftWidgets = sourceList;
-        else if (fromZone === "center") centerWidgets = sourceList;
-        else rightWidgets = sourceList;
+        if (fromZone === "left") leftApplets = sourceList;
+        else if (fromZone === "center") centerApplets = sourceList;
+        else rightApplets = sourceList;
 
-        if (toZone === "left") leftWidgets = targetList;
-        else if (toZone === "center") centerWidgets = targetList;
-        else rightWidgets = targetList;
+        if (toZone === "left") leftApplets = targetList;
+        else if (toZone === "center") centerApplets = targetList;
+        else rightApplets = targetList;
         saveConfig();
     }
 
-    function moveWidget(zone, fromIndex, toIndex) {
-        var list = (zone === "left" ? leftWidgets : (zone === "center" ? centerWidgets : rightWidgets)).slice();
+    function moveApplet(zone, fromIndex, toIndex) {
+        var list = (zone === "left" ? leftApplets : (zone === "center" ? centerApplets : rightApplets)).slice();
         if (fromIndex < 0 || fromIndex >= list.length || toIndex < 0 || toIndex > list.length) return;
         if (toIndex === fromIndex || toIndex === fromIndex + 1) return;
         var item = list.splice(fromIndex, 1)[0];
@@ -265,9 +265,9 @@ Singleton {
         if (insertIdx < 0) insertIdx = 0;
         if (insertIdx > list.length) insertIdx = list.length;
         list.splice(insertIdx, 0, item);
-        if (zone === "left") leftWidgets = list;
-        else if (zone === "center") centerWidgets = list;
-        else rightWidgets = list;
+        if (zone === "left") leftApplets = list;
+        else if (zone === "center") centerApplets = list;
+        else rightApplets = list;
         saveConfig();
     }
 
@@ -278,7 +278,7 @@ Singleton {
     }
 
     function toggleBackground(zone, id) {
-        var list = (zone === "left" ? leftWidgets : (zone === "center" ? centerWidgets : rightWidgets)).slice();
+        var list = (zone === "left" ? leftApplets : (zone === "center" ? centerApplets : rightApplets)).slice();
         for (var i = 0; i < list.length; i++) {
             if (list[i].id === id) {
                 var clone = Object.assign({}, list[i]);
@@ -289,29 +289,29 @@ Singleton {
                 break;
             }
         }
-        if (zone === "left") leftWidgets = list;
-        else if (zone === "center") centerWidgets = list;
-        else rightWidgets = list;
+        if (zone === "left") leftApplets = list;
+        else if (zone === "center") centerApplets = list;
+        else rightApplets = list;
         saveConfig();
     }
 
     function isTypeCapsule(type) {
         var norm = normalizeType(type);
-        var all = [].concat(leftWidgets, centerWidgets, rightWidgets);
+        var all = [].concat(leftApplets, centerApplets, rightApplets);
         for (var i = 0; i < all.length; i++) {
             if (normalizeType(all[i].type) === norm) {
                 return itemHasBackground(all[i]);
             }
         }
-        return getWidgetInfo(norm).category === "status_capsule";
+        return getAppletInfo(norm).category === "status_capsule";
     }
 
     function toggleBackgroundByType(type) {
         var norm = normalizeType(type);
         var zones = [
-            { name: "left", getList: function() { return leftWidgets; }, setList: function(l) { leftWidgets = l; } },
-            { name: "center", getList: function() { return centerWidgets; }, setList: function(l) { centerWidgets = l; } },
-            { name: "right", getList: function() { return rightWidgets; }, setList: function(l) { rightWidgets = l; } }
+            { name: "left", getList: function() { return leftApplets; }, setList: function(l) { leftApplets = l; } },
+            { name: "center", getList: function() { return centerApplets; }, setList: function(l) { centerApplets = l; } },
+            { name: "right", getList: function() { return rightApplets; }, setList: function(l) { rightApplets = l; } }
         ];
         var found = false;
         for (var z = 0; z < zones.length; z++) {
@@ -337,22 +337,22 @@ Singleton {
         }
     }
 
-    function dropMove(srcZone, srcIndex, widgetId, dstZone, dstIndex) {
+    function dropMove(srcZone, srcIndex, appletId, dstZone, dstIndex) {
         if (srcZone === dstZone) {
-            moveWidget(srcZone, srcIndex, dstIndex);
+            moveApplet(srcZone, srcIndex, dstIndex);
         } else {
-            transferWidget(widgetId, srcZone, dstZone, dstIndex);
+            transferApplet(appletId, srcZone, dstZone, dstIndex);
         }
     }
 
     function resetToDefaults() {
-        leftWidgets = JSON.parse(JSON.stringify(defaultLeft));
-        centerWidgets = JSON.parse(JSON.stringify(defaultCenter));
-        rightWidgets = JSON.parse(JSON.stringify(defaultRight));
+        leftApplets = JSON.parse(JSON.stringify(defaultLeft));
+        centerApplets = JSON.parse(JSON.stringify(defaultCenter));
+        rightApplets = JSON.parse(JSON.stringify(defaultRight));
         saveConfig();
     }
 
-    function getGroupedWidgets(list) {
+    function getGroupedApplets(list) {
         if (!list || !Array.isArray(list)) return [];
         var result = [];
         var currentGroup = [];
@@ -383,9 +383,9 @@ Singleton {
 
     function saveConfig() {
         var data = {
-            "left": leftWidgets,
-            "center": centerWidgets,
-            "right": rightWidgets
+            "left": leftApplets,
+            "center": centerApplets,
+            "right": rightApplets
         };
         var jsonStr = JSON.stringify(data);
         var pyScript = "import os, json; p = os.path.expanduser('~/.config/asura/bar_widgets.json'); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w').write(" + JSON.stringify(jsonStr) + ")";
@@ -404,9 +404,9 @@ Singleton {
                     try {
                         var parsed = JSON.parse(this.text.trim());
                         if (parsed && typeof parsed === "object") {
-                            if (Array.isArray(parsed.left)) root.leftWidgets = parsed.left;
-                            if (Array.isArray(parsed.center)) root.centerWidgets = parsed.center;
-                            if (Array.isArray(parsed.right)) root.rightWidgets = parsed.right;
+                            if (Array.isArray(parsed.left)) root.leftApplets = parsed.left;
+                            if (Array.isArray(parsed.center)) root.centerApplets = parsed.center;
+                            if (Array.isArray(parsed.right)) root.rightApplets = parsed.right;
                         }
                     } catch (e) {
                         root.resetToDefaults();

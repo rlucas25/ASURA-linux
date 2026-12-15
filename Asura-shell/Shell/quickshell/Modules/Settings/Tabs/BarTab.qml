@@ -71,7 +71,7 @@ ColumnLayout {
             SettingPills {
                 icon: "dock"
                 title: qsTr("Bar Display Style")
-                hint: qsTr("Switch between single continuous bar, floating island or individual widget capsules")
+                hint: qsTr("Switch between single continuous bar, floating island or individual applet capsules")
                 currentValue: Config.cfg ? Config.cfg.barMode : 1
                 model: [{
                     "id": 1,
@@ -120,7 +120,7 @@ ColumnLayout {
 
             SettingSlider {
                 title: qsTr("Bar Icon Scale")
-                hint: qsTr("Scales widget glyphs and icons without altering the bar outer dimensions")
+                hint: qsTr("Scales applet glyphs and icons without altering the bar outer dimensions")
                 from: 0.7
                 to: 1.4
                 stepSize: 0.05
@@ -202,15 +202,15 @@ ColumnLayout {
 
     }
 
-    // Bar Widgets & Capsules
+    // Bar Applets & Capsules
     SettingSectionHeader {
         id: sec4Header
 
         icon: "widgets"
-        title: qsTr("Bar Widgets & Capsules")
-        description: qsTr("Capsule arrangement, zone placement, and widget catalog")
+        title: qsTr("Bar Applets & Capsules")
+        description: qsTr("Capsule arrangement, zone placement, and applet catalog")
         collapsible: true
-        hint: qsTr("Add, configure, and reorder widgets across the left, center, and right capsules")
+        hint: qsTr("Add, configure, and reorder applets across the left, center, and right capsules")
         targetContent: sec4Content
     }
 
@@ -243,7 +243,7 @@ ColumnLayout {
                 SettingToggle {
                     icon: "touch_app"
                     title: qsTr("Open Menus on Hover")
-                    hint: qsTr("Opens Control Panel, Launcher, or widget popups simply by hovering them without clicking")
+                    hint: qsTr("Opens Control Panel, Launcher, or applet popups simply by hovering them without clicking")
                     checked: Config.barHoverMenusEnabled
                     onToggled: (val) => {
                         Config.cfg.barHoverMenusEnabled = val;
@@ -259,10 +259,10 @@ ColumnLayout {
             Layout.fillWidth: true
             radius: Config.m3ContainerRadius
             color: Colors.m3SurfaceContainerLow
-            implicitHeight: widgetManagerCol.implicitHeight + 36
+            implicitHeight: appletManagerCol.implicitHeight + 36
 
             ColumnLayout {
-                id: widgetManagerCol
+                id: appletManagerCol
 
                 anchors.fill: parent
                 anchors.margins: 18
@@ -277,7 +277,7 @@ ColumnLayout {
                         spacing: 3
 
                         Text {
-                            text: qsTr("Bar Widgets Management")
+                            text: qsTr("Bar Applets Management")
                             font.family: "Google Sans"
                             font.pixelSize: 15
                             font.bold: true
@@ -285,7 +285,7 @@ ColumnLayout {
                         }
 
                         Text {
-                            text: qsTr("Drag to reorder or move between capsules, and use + on any capsule to add widgets")
+                            text: qsTr("Drag to reorder or move between capsules, and use + on any capsule to add applets")
                             font.family: "Google Sans"
                             font.pixelSize: 12
                             color: Colors.cfg.textSecondary
@@ -299,14 +299,14 @@ ColumnLayout {
                         variant: "ghost"
                         compact: true
                         onClicked: {
-                            BarWidgetService.resetToDefaults();
+                            BarAppletService.resetToDefaults();
                         }
                     }
 
                 }
 
                 Rectangle {
-                    visible: root.showAddWidgetModal
+                    visible: root.showAddAppletModal
                     Layout.fillWidth: true
                     radius: Config.m3CardRadius
                     color: Colors.m3SurfaceContainer
@@ -324,7 +324,7 @@ ColumnLayout {
                             spacing: 10
 
                             Text {
-                                text: qsTr("Select Widget to Add")
+                                text: qsTr("Select Applet to Add")
                                 font.family: "Google Sans"
                                 font.pixelSize: 13
                                 font.bold: true
@@ -385,7 +385,7 @@ ColumnLayout {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.showAddWidgetModal = false
+                                    onClicked: root.showAddAppletModal = false
                                 }
                             }
 
@@ -406,7 +406,7 @@ ColumnLayout {
                                 }
 
                                 Text {
-                                    text: qsTr("Status Capsule Widgets")
+                                    text: qsTr("Status Capsule Applets")
                                     font.family: "Google Sans"
                                     font.pixelSize: 12
                                     font.bold: true
@@ -427,7 +427,7 @@ ColumnLayout {
                                 spacing: 8
 
                                 Repeater {
-                                    model: BarWidgetService.availableWidgets.filter((w) => {
+                                    model: BarAppletService.availableApplets.filter((w) => {
                                         return w.category === "status_capsule";
                                     })
 
@@ -471,7 +471,7 @@ ColumnLayout {
                                                 }
 
                                                 Text {
-                                                    text: qsTr("Add widget")
+                                                    text: qsTr("Add applet")
                                                     font.family: "Google Sans"
                                                     font.pixelSize: 10
                                                     color: addStatusH.hovered ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.78) : Colors.cfg.textSecondary
@@ -485,7 +485,7 @@ ColumnLayout {
                                             anchors.fill: parent
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
-                                                BarWidgetService.addWidget(root.selectedAddZone, modelData.type, "status_capsule");
+                                                BarAppletService.addApplet(root.selectedAddZone, modelData.type, "status_capsule");
                                             }
                                         }
 
@@ -533,7 +533,7 @@ ColumnLayout {
                                 spacing: 8
 
                                 Repeater {
-                                    model: BarWidgetService.availableWidgets.filter((w) => {
+                                    model: BarAppletService.availableApplets.filter((w) => {
                                         return w.category === "general_icons";
                                     })
 
@@ -577,7 +577,7 @@ ColumnLayout {
                                                 }
 
                                                 Text {
-                                                    text: qsTr("Add widget")
+                                                    text: qsTr("Add applet")
                                                     font.family: "Google Sans"
                                                     font.pixelSize: 10
                                                     color: addGenH.hovered ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.78) : Colors.cfg.textSecondary
@@ -591,7 +591,7 @@ ColumnLayout {
                                             anchors.fill: parent
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
-                                                BarWidgetService.addWidget(root.selectedAddZone, modelData.type, "general_icons");
+                                                BarAppletService.addApplet(root.selectedAddZone, modelData.type, "general_icons");
                                             }
                                         }
 
@@ -611,444 +611,45 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 14
 
-                    ZoneWidgetsColumn {
+                    ZoneAppletsColumn {
                         id: leftZoneCol
 
+                        settingsRoot: tabRoot.settingsRoot
                         zoneName: "left"
                         zoneTitle: qsTr("Left Capsule")
                         zoneIcon: "\uf7e5"
-                        widgetsList: BarWidgetService.leftWidgets
+                        appletsList: BarAppletService.leftApplets
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.preferredWidth: 1
                     }
 
-                    ZoneWidgetsColumn {
+                    ZoneAppletsColumn {
                         id: centerZoneCol
 
+                        settingsRoot: tabRoot.settingsRoot
                         zoneName: "center"
                         zoneTitle: qsTr("Center Capsule")
                         zoneIcon: "\ue00f"
-                        widgetsList: BarWidgetService.centerWidgets
+                        appletsList: BarAppletService.centerApplets
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.preferredWidth: 1
                     }
 
-                    ZoneWidgetsColumn {
+                    ZoneAppletsColumn {
                         id: rightZoneCol
 
+                        settingsRoot: tabRoot.settingsRoot
                         zoneName: "right"
                         zoneTitle: qsTr("Right Capsule")
                         zoneIcon: "\uf7e4"
-                        widgetsList: BarWidgetService.rightWidgets
+                        appletsList: BarAppletService.rightApplets
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.preferredWidth: 1
                     }
 
-                }
-
-            }
-
-        }
-
-        component ZoneWidgetsColumn: Rectangle {
-            id: zwc
-
-            required property string zoneName
-            required property string zoneTitle
-            required property string zoneIcon
-            required property var widgetsList
-            readonly property bool isDropTarget: root.isDraggingWidget && root.widgetDragHoverZone === zwc.zoneName
-
-            function calculateInsertIndex(localY) {
-                if (!widgetsList || widgetsList.length === 0)
-                    return 0;
-
-                var listY = localY - 56;
-                if (listY <= 0)
-                    return 0;
-
-                var rowPitch = 56;
-                var idx = Math.floor((listY + rowPitch / 2) / rowPitch);
-                return Math.max(0, Math.min(idx, widgetsList.length));
-            }
-
-            radius: Config.m3CardRadius
-            color: isDropTarget ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainer
-            implicitHeight: Math.max(columnLayout.implicitHeight + 32, 220)
-
-            Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
-
-            Component.onCompleted: {
-                root.registerZoneCol(zwc.zoneName, zwc);
-            }
-            Component.onDestruction: {
-                if (root && typeof root.registerZoneCol === "function")
-                    root.registerZoneCol(zwc.zoneName, null);
-
-            }
-
-            ColumnLayout {
-                id: columnLayout
-
-                anchors.fill: parent
-                anchors.margins: 16
-                spacing: 8
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.bottomMargin: 4
-                    spacing: 8
-
-                    Text {
-                        text: zwc.zoneIcon
-                        font.family: "Material Symbols Rounded"
-                        font.pixelSize: 15
-                        color: zwc.isDropTarget ? Colors.m3OnSecondaryContainer : Colors.cfg.primary
-                    }
-
-                    Text {
-                        text: zwc.zoneTitle
-                        font.family: "Google Sans"
-                        font.pixelSize: 13
-                        font.bold: true
-                        color: zwc.isDropTarget ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
-                    }
-
-                    Rectangle {
-                        implicitWidth: countBadge.implicitWidth + 12
-                        implicitHeight: 20
-                        radius: 10
-                        color: Colors.m3IconContainer
-
-                        Text {
-                            id: countBadge
-
-                            anchors.centerIn: parent
-                            text: (zwc.widgetsList ? zwc.widgetsList.length : 0).toString()
-                            font.family: "Google Sans"
-                            font.pixelSize: 10
-                            font.bold: true
-                            color: Colors.cfg.primary
-                        }
-
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-
-                    Rectangle {
-                        implicitWidth: 28
-                        implicitHeight: 28
-                        radius: Config.m3PillRadius(width)
-                        color: (root.showAddWidgetModal && root.selectedAddZone === zwc.zoneName)
-                            ? Colors.m3SecondaryContainer
-                            : (addZoneBtnH.hovered ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh)
-
-                        Behavior on color { ColorAnimation { duration: 140 } }
-
-                        HoverHandler {
-                            id: addZoneBtnH
-                        }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: (root.showAddWidgetModal && root.selectedAddZone === zwc.zoneName) ? "close" : "add"
-                            font.family: "Material Symbols Rounded"
-                            font.pixelSize: 16
-                            color: (addZoneBtnH.hovered || (root.showAddWidgetModal && root.selectedAddZone === zwc.zoneName))
-                                ? Colors.m3OnSecondaryContainer
-                                : Colors.cfg.primary
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (root.showAddWidgetModal && root.selectedAddZone === zwc.zoneName) {
-                                    root.showAddWidgetModal = false;
-                                } else {
-                                    root.selectedAddZone = zwc.zoneName;
-                                    root.showAddWidgetModal = true;
-                                }
-                            }
-                        }
-
-                    }
-
-                }
-
-                Repeater {
-                    model: zwc.widgetsList
-
-                    delegate: ColumnLayout {
-                        id: itemRowWrap
-
-                        required property var modelData
-                        required property int index
-
-                        Layout.fillWidth: true
-                        spacing: 4
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            implicitHeight: 3
-                            radius: 1.5
-                            color: Colors.cfg.primary
-                            visible: root.isDraggingWidget && root.widgetDragHoverZone === zwc.zoneName && root.widgetDragHoverIndex === index
-                        }
-
-                        Rectangle {
-                            id: itemCard
-
-                            readonly property bool isHidden: modelData.visible === false
-                            readonly property bool isDraggingThis: root.isDraggingWidget && root.widgetDragData && root.widgetDragData.id === modelData.id
-
-                            Layout.fillWidth: true
-                            implicitHeight: 48
-                            radius: Config.m3ItemRadius
-                            color: cardDragMa.pressed
-                                ? Colors.m3SecondaryContainer
-                                : (itemCardH.hovered ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.07) : Colors.m3SurfaceContainerHigh)
-                            opacity: isDraggingThis ? 0.35 : (isHidden ? 0.45 : 1.0)
-
-                            Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                            Behavior on opacity { NumberAnimation { duration: 160 } }
-
-                            HoverHandler {
-                                id: itemCardH
-                            }
-
-                            MouseArea {
-                                id: cardDragMa
-
-                                anchors.fill: parent
-                                z: 0
-                                cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                                preventStealing: true
-                                onPressed: (mouse) => {
-                                    var glob = cardDragMa.mapToItem(root.windowRootItem, mouse.x, mouse.y);
-                                    var hasBg = BarWidgetService.itemHasBackground(modelData);
-                                    root.startWidgetDrag(zwc.zoneName, index, modelData.id, BarWidgetService.getWidgetInfo(modelData.type).name, BarWidgetService.getWidgetInfo(modelData.type).icon, hasBg, glob.x, glob.y);
-                                }
-                                onPositionChanged: (mouse) => {
-                                    if (!root.isDraggingWidget)
-                                        return ;
-
-                                    var glob = cardDragMa.mapToItem(root.windowRootItem, mouse.x, mouse.y);
-                                    var foundZone = "";
-                                    var foundIdx = -1;
-                                    var zoneTargets = [{
-                                        "name": "left",
-                                        "col": (typeof leftZoneCol !== "undefined" ? leftZoneCol : root.registeredZones["left"])
-                                    }, {
-                                        "name": "center",
-                                        "col": (typeof centerZoneCol !== "undefined" ? centerZoneCol : root.registeredZones["center"])
-                                    }, {
-                                        "name": "right",
-                                        "col": (typeof rightZoneCol !== "undefined" ? rightZoneCol : root.registeredZones["right"])
-                                    }];
-                                    for (var i = 0; i < zoneTargets.length; i++) {
-                                        var zt = zoneTargets[i];
-                                        if (!zt.col)
-                                            continue;
-
-                                        var pt = cardDragMa.mapToItem(zt.col, mouse.x, mouse.y);
-                                        if (pt.x >= -20 && pt.x <= zt.col.width + 20 && pt.y >= 0 && pt.y <= zt.col.height + 30) {
-                                            foundZone = zt.name;
-                                            foundIdx = zt.col.calculateInsertIndex(pt.y);
-                                            break;
-                                        }
-                                    }
-                                    root.updateWidgetDrag(glob.x, glob.y, foundZone, foundIdx);
-                                }
-                                onReleased: {
-                                    root.finishWidgetDrag();
-                                }
-                                onCanceled: {
-                                    root.cancelWidgetDrag();
-                                }
-                            }
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 8
-                                spacing: 8
-                                z: 1
-
-                                Text {
-                                    text: "drag_indicator"
-                                    font.family: "Material Symbols Rounded"
-                                    font.pixelSize: 16
-                                    color: Colors.cfg.textSecondary
-                                    opacity: itemCardH.hovered ? 0.75 : 0.35
-
-                                    Behavior on opacity { NumberAnimation { duration: 140 } }
-                                }
-
-                                Text {
-                                    text: BarWidgetService.getWidgetInfo(modelData.type).icon
-                                    font.family: "Material Symbols Rounded"
-                                    font.pixelSize: 18
-                                    color: itemCard.isHidden
-                                        ? Colors.cfg.textSecondary
-                                        : (BarWidgetService.itemHasBackground(modelData) ? Colors.cfg.primary : Colors.cfg.secondary)
-                                }
-
-                                Text {
-                                    text: BarWidgetService.getWidgetInfo(modelData.type).name
-                                    font.family: "Google Sans"
-                                    font.pixelSize: 13
-                                    font.bold: true
-                                    color: itemCard.isHidden ? Colors.cfg.textSecondary : Colors.cfg.textBright
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
-                                    verticalAlignment: Text.AlignVCenter
-                                }
-
-                                Rectangle {
-                                    id: visBtn
-
-                                    z: 2
-                                    implicitWidth: 28
-                                    implicitHeight: 28
-                                    radius: 14
-                                    color: visBtnH.hovered ? Colors.m3SecondaryContainer : "transparent"
-                                    opacity: (itemCard.isHidden || itemCardH.hovered || visBtnH.hovered) ? 1.0 : 0.28
-
-                                    Behavior on color { ColorAnimation { duration: 140 } }
-                                    Behavior on opacity { NumberAnimation { duration: 140 } }
-
-                                    HoverHandler {
-                                        id: visBtnH
-                                    }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: itemCard.isHidden ? "visibility_off" : "visibility"
-                                        font.family: "Material Symbols Rounded"
-                                        font.pixelSize: 16
-                                        color: visBtnH.hovered
-                                            ? Colors.m3OnSecondaryContainer
-                                            : (itemCard.isHidden ? Colors.cfg.textBright : Colors.cfg.textSecondary)
-                                    }
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            BarWidgetService.toggleVisibility(zwc.zoneName, modelData.id);
-                                        }
-                                    }
-                                }
-
-                                Rectangle {
-                                    id: widgetConfigBtn
-
-                                    z: 2
-                                    implicitWidth: 28
-                                    implicitHeight: 28
-                                    radius: 14
-                                    color: widgetConfigH.hovered ? Colors.m3SecondaryContainer : "transparent"
-                                    opacity: (itemCardH.hovered || widgetConfigH.hovered) ? 1.0 : 0.35
-
-                                    Behavior on color { ColorAnimation { duration: 140 } }
-                                    Behavior on opacity { NumberAnimation { duration: 140 } }
-
-                                    HoverHandler {
-                                        id: widgetConfigH
-                                    }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "tune"
-                                        font.family: "Material Symbols Rounded"
-                                        font.pixelSize: 16
-                                        color: widgetConfigH.hovered ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
-                                    }
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            root.openWidgetConfigModal(modelData, zwc.zoneName);
-                                        }
-                                    }
-
-                                }
-
-                                Rectangle {
-                                    id: delBtn
-
-                                    z: 2
-                                    implicitWidth: 28
-                                    implicitHeight: 28
-                                    radius: 14
-                                    color: delBtnH.hovered ? Qt.alpha(Colors.cfg.error || "#ff5555", 0.16) : "transparent"
-                                    opacity: (itemCardH.hovered || delBtnH.hovered) ? 1.0 : 0.32
-
-                                    Behavior on color { ColorAnimation { duration: 140 } }
-                                    Behavior on opacity { NumberAnimation { duration: 140 } }
-
-                                    HoverHandler {
-                                        id: delBtnH
-                                    }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "delete"
-                                        font.family: "Material Symbols Rounded"
-                                        font.pixelSize: 16
-                                        color: delBtnH.hovered ? (Colors.cfg.error || "#ff5555") : Colors.cfg.textSecondary
-                                    }
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            BarWidgetService.removeWidget(zwc.zoneName, modelData.id);
-                                        }
-                                    }
-
-                                }
-
-                            }
-
-                        }
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            implicitHeight: 3
-                            radius: 1.5
-                            color: Colors.cfg.primary
-                            visible: root.isDraggingWidget && root.widgetDragHoverZone === zwc.zoneName && root.widgetDragHoverIndex === zwc.widgetsList.length && index === zwc.widgetsList.length - 1
-                        }
-
-                    }
-
-                }
-
-                Item {
-                    id: dropHintArea
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.minimumHeight: (!zwc.widgetsList || zwc.widgetsList.length === 0) ? 96 : 24
-
-                    Text {
-                        anchors.centerIn: parent
-                        visible: dropHintArea.height >= 44 || !zwc.widgetsList || zwc.widgetsList.length === 0 || zwc.isDropTarget
-                        text: qsTr("Drop widgets here")
-                        font.family: "Google Sans"
-                        font.pixelSize: 12
-                        color: zwc.isDropTarget ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
-                        opacity: zwc.isDropTarget ? 0.85 : 0.32
-
-                        Behavior on opacity { NumberAnimation { duration: 160 } }
-                    }
                 }
 
             }
@@ -1063,9 +664,9 @@ ColumnLayout {
 
         icon: "rounded_corner"
         title: qsTr("Geometry & Spacing")
-        description: qsTr("Corner curvature, outer margins, paddings, and widget gaps")
+        description: qsTr("Corner curvature, outer margins, paddings, and applet gaps")
         collapsible: true
-        hint: qsTr("Configure capsule corner rounding, screen edge gaps, and widget spacing")
+        hint: qsTr("Configure capsule corner rounding, screen edge gaps, and applet spacing")
         targetContent: sec2Content
     }
 
@@ -1139,7 +740,7 @@ ColumnLayout {
             }
 
             SettingToggle {
-                title: qsTr("Sync Widget Capsules with Bar Curvature")
+                title: qsTr("Sync Applet Capsules with Bar Curvature")
                 checked: (Config.cfg && Config.cfg.barWidgetCapsuleFollowsBarRadius !== undefined) ? Config.cfg.barWidgetCapsuleFollowsBarRadius : true
                 onToggled: (val) => {
                     Config.cfg.barWidgetCapsuleFollowsBarRadius = val;
@@ -1156,7 +757,7 @@ ColumnLayout {
                 }
 
                 SettingSlider {
-                    title: qsTr("Widget Capsule Corner Radius")
+                    title: qsTr("Applet Capsule Corner Radius")
                     from: 0
                     to: 24
                     stepSize: 1
@@ -1293,7 +894,7 @@ ColumnLayout {
             }
 
             SettingSlider {
-                title: qsTr("Bar Widget Spacing")
+                title: qsTr("Bar Applet Spacing")
                 from: 0
                 to: 24
                 stepSize: 1
@@ -1342,7 +943,7 @@ ColumnLayout {
             }
 
             SettingSlider {
-                title: qsTr("Capsule Widget Spacing")
+                title: qsTr("Capsule Applet Spacing")
                 from: 0
                 to: 16
                 stepSize: 1
