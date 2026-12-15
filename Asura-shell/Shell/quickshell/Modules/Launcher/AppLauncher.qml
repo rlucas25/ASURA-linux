@@ -39,6 +39,19 @@ Item {
         });
     }
 
+    function syncLauncherIcons() {
+        var icons = [];
+        var list = allApps || [];
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].icon)
+                icons.push(list[i].icon);
+        }
+        if (icons.length > 0)
+            GtkThemeService.resolveIcons(icons);
+    }
+
+    onAllAppsChanged: syncLauncherIcons()
+
     readonly property string trimmedQuery: searchQuery.trim()
     readonly property bool isSearching: trimmedQuery !== ""
     readonly property bool isCommandMode: trimmedQuery.startsWith(">")
@@ -948,6 +961,7 @@ Item {
     }
     onIsOpenChanged: {
         if (isOpen) {
+            syncLauncherIcons();
             searchInput.text = "";
             root.searchQuery = "";
             root.selectedIndex = 0;
@@ -1745,7 +1759,7 @@ Item {
                                     visible: modelData.customIcon !== true && !modelData.paletteData
                                     width: Math.round(32 * uiScale)
                                     height: Math.round(32 * uiScale)
-                                    source: modelData.icon !== "" ? ("image://icon/" + modelData.icon) : ""
+                                    source: modelData.icon !== "" ? IconService.resolveLauncherIcon(modelData.icon) : ""
                                     smooth: true
                                     mipmap: true
                                 }
@@ -1923,7 +1937,7 @@ Item {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     width: Math.round(30 * uiScale)
                                     height: Math.round(30 * uiScale)
-                                    source: (modelData && modelData.icon) ? ("image://icon/" + modelData.icon) : ""
+                                    source: (modelData && modelData.icon) ? IconService.resolveLauncherIcon(modelData.icon) : ""
                                     smooth: true
                                     mipmap: true
                                 }

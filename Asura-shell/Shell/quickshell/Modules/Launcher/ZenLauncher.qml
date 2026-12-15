@@ -86,6 +86,7 @@ PanelWindow {
 
     onIsOpenChanged: {
         if (isOpen) {
+            syncLauncherIcons();
             MenuService.registerMenuOpen(root);
             AppLauncherState.show();
             currentTime = new Date();
@@ -794,6 +795,19 @@ PanelWindow {
             return a.name.localeCompare(b.name);
         });
     }
+
+    function syncLauncherIcons() {
+        var icons = [];
+        var list = allApps || [];
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].icon)
+                icons.push(list[i].icon);
+        }
+        if (icons.length > 0)
+            GtkThemeService.resolveIcons(icons);
+    }
+
+    onAllAppsChanged: syncLauncherIcons()
 
     readonly property var filteredResults: {
         var q = root.searchQuery.trim();
@@ -1911,7 +1925,7 @@ PanelWindow {
                                             id: recIcon
                                             Layout.preferredWidth: Math.round(24 * root.uiScale)
                                             Layout.preferredHeight: Math.round(24 * root.uiScale)
-                                            source: modelData.icon ? ("image://icon/" + modelData.icon) : ""
+                                            source: modelData.icon ? IconService.resolveLauncherIcon(modelData.icon) : ""
                                             smooth: true
                                             mipmap: true
                                         }
@@ -2029,7 +2043,7 @@ PanelWindow {
                                 visible: !modelData.paletteData && modelData.type !== "command" && modelData.type !== "calculator" && modelData.type !== "shell" && modelData.type !== "web"
                                 width: Math.round(26 * root.uiScale)
                                 height: Math.round(26 * root.uiScale)
-                                source: (modelData.icon && modelData.type !== "command" && modelData.type !== "calculator" && modelData.type !== "shell" && modelData.type !== "web") ? ("image://icon/" + modelData.icon) : ""
+                                source: (modelData.icon && modelData.type !== "command" && modelData.type !== "calculator" && modelData.type !== "shell" && modelData.type !== "web") ? IconService.resolveLauncherIcon(modelData.icon) : ""
                                 smooth: true
                                 mipmap: true
                             }
@@ -2179,7 +2193,7 @@ PanelWindow {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     width: Math.round(30 * root.uiScale)
                                     height: Math.round(30 * root.uiScale)
-                                    source: modelData.icon ? ("image://icon/" + modelData.icon) : ""
+                                    source: modelData.icon ? IconService.resolveLauncherIcon(modelData.icon) : ""
                                     smooth: true
                                     mipmap: true
                                 }

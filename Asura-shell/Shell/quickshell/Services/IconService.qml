@@ -208,4 +208,24 @@ Singleton {
 
         return fallback ? root.getIconUrl(fallback) : "";
     }
+
+    function resolveLauncherIcon(iconName) {
+        if (!iconName)
+            return "";
+        var s = String(iconName).trim();
+        if (!s)
+            return "";
+        if (s.startsWith("file:") || s.startsWith("image:"))
+            return s;
+        if (s.startsWith("/"))
+            return "file://" + s;
+
+        // Subscribe reactively to live icon theme changes
+        var _rev = GtkThemeService.iconThemeRevision;
+        var map = GtkThemeService.resolvedIconMap;
+        if (map && map[s]) {
+            return "file://" + map[s];
+        }
+        return "image://icon/" + s;
+    }
 }
