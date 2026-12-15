@@ -986,6 +986,7 @@ ColumnLayout {
         description: qsTr("Arrange screens by dragging, adjust scale, resolution and refresh rate")
 
         SettingButton {
+            Layout.rightMargin: 8
             icon: "refresh"
             text: qsTr("Detect")
             variant: "secondary"
@@ -1148,10 +1149,8 @@ ColumnLayout {
 
         Layout.fillWidth: true
         Layout.preferredHeight: 280
-        radius: 18
-        color: root.surface
-        border.color: Qt.alpha(root.borderCol, 0.35)
-        border.width: 0
+        radius: Config.m3CardRadius
+        color: Colors.m3SurfaceContainer
         clip: true
 
         ColumnLayout {
@@ -1718,56 +1717,49 @@ ColumnLayout {
 
     }
 
-    Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 72
-        radius: 14
-        color: root.surface
+    SettingCard {
         visible: tabRoot.activeMon !== null
 
         RowLayout {
-            anchors.fill: parent
-            anchors.margins: 14
-            spacing: 12
+            Layout.fillWidth: true
+            spacing: 14
 
             Rectangle {
-                implicitWidth: 40
-                implicitHeight: 40
-                radius: 10
-                color: Qt.alpha(root.color1, 0.15)
-                border.color: Qt.alpha(root.color1, 0.25)
-                border.width: 0
+                implicitWidth: 42
+                implicitHeight: 42
+                radius: Config.m3PillRadius(width)
+                color: Colors.m3IconContainer
 
                 Text {
                     anchors.centerIn: parent
                     text: "desktop_windows"
                     font.family: "Material Symbols Rounded"
-                    font.pixelSize: 22
-                    color: root.color1
+                    font.pixelSize: 21
+                    color: Colors.cfg.primary
                 }
-
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 2
+                spacing: 3
 
                 RowLayout {
+                    Layout.fillWidth: true
                     spacing: 8
 
                     Text {
                         text: tabRoot.activeMon ? (tabRoot.activeMon.name) : ""
                         font.family: "Google Sans"
-                        font.pixelSize: 13
+                        font.pixelSize: 14
                         font.bold: true
-                        color: root.textBright
+                        color: Colors.cfg.textBright
                     }
 
                     Rectangle {
-                        implicitHeight: 18
-                        implicitWidth: dpmsTxt.implicitWidth + 12
-                        radius: 9
-                        color: (tabRoot.activeMon && tabRoot.activeMon.dpmsStatus) ? Qt.alpha(root.color1, 0.2) : Qt.alpha(root.borderCol, 0.3)
+                        implicitHeight: 20
+                        implicitWidth: dpmsTxt.implicitWidth + 14
+                        radius: Config.m3PillRadius(height)
+                        color: (tabRoot.activeMon && tabRoot.activeMon.dpmsStatus) ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh
 
                         Text {
                             id: dpmsTxt
@@ -1775,379 +1767,519 @@ ColumnLayout {
                             anchors.centerIn: parent
                             text: (tabRoot.activeMon && tabRoot.activeMon.dpmsStatus) ? qsTr("Active") : qsTr("Suspended")
                             font.family: "Google Sans"
-                            font.pixelSize: 8
+                            font.pixelSize: 10
                             font.bold: true
-                            color: (tabRoot.activeMon && tabRoot.activeMon.dpmsStatus) ? root.color1 : root.textMuted
+                            color: (tabRoot.activeMon && tabRoot.activeMon.dpmsStatus) ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                         }
-
                     }
 
+                    Item { Layout.fillWidth: true }
                 }
 
                 Text {
+                    Layout.fillWidth: true
                     text: tabRoot.activeMon ? ((tabRoot.activeMon.description && tabRoot.activeMon.description.length > 0) ? tabRoot.activeMon.description : (tabRoot.activeMon.make + " " + tabRoot.activeMon.model)) : ""
                     font.family: "Google Sans"
-                    font.pixelSize: 10
-                    color: root.textMuted
+                    font.pixelSize: 12
+                    color: Colors.cfg.textSecondary
                     elide: Text.ElideRight
-                    Layout.maximumWidth: 420
                 }
-
             }
 
             Rectangle {
-                implicitWidth: 100
-                implicitHeight: 32
-                radius: 16
-                color: dpmsBtnH.hovered ? Qt.alpha(root.color1, 0.25) : root.surfaceContainer
-                border.color: Qt.alpha(root.color1, 0.3)
-                border.width: 0
+                id: dpmsBtn
+
+                readonly property bool isTurningOff: !!(tabRoot.activeMon && tabRoot.activeMon.dpmsStatus)
+                readonly property bool isOnlyActiveScreen: isTurningOff && tabRoot.monitorCount <= 1
+
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                implicitWidth: dpmsBtnRow.implicitWidth + 24
+                implicitHeight: 36
+                radius: Config.m3PillRadius(height)
+                color: isOnlyActiveScreen
+                    ? Colors.m3SurfaceContainerHigh
+                    : (dpmsBtnH.hovered ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh)
+                opacity: isOnlyActiveScreen ? 0.42 : 1.0
+
+                Behavior on color { ColorAnimation { duration: 140 } }
 
                 RowLayout {
+                    id: dpmsBtnRow
                     anchors.centerIn: parent
                     spacing: 6
 
                     Text {
                         text: "power_settings_new"
                         font.family: "Material Symbols Rounded"
-                        font.pixelSize: 15
-                        color: (tabRoot.activeMon && tabRoot.activeMon.dpmsStatus) ? root.color1 : root.textMuted
+                        font.pixelSize: 16
+                        color: (!dpmsBtn.isOnlyActiveScreen && dpmsBtnH.hovered)
+                            ? Colors.m3OnSecondaryContainer
+                            : (dpmsBtn.isTurningOff ? Colors.cfg.primary : Colors.cfg.textSecondary)
                     }
 
                     Text {
-                        text: (tabRoot.activeMon && tabRoot.activeMon.dpmsStatus) ? qsTr("Turn Off") : qsTr("Turn On")
+                        text: dpmsBtn.isTurningOff ? qsTr("Turn Off") : qsTr("Turn On")
                         font.family: "Google Sans"
-                        font.pixelSize: 10
+                        font.pixelSize: 12
                         font.bold: true
-                        color: root.textBright
+                        color: (!dpmsBtn.isOnlyActiveScreen && dpmsBtnH.hovered) ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
                     }
-
                 }
 
                 HoverHandler {
                     id: dpmsBtnH
                 }
 
+                ToolTip.visible: dpmsBtnH.hovered && dpmsBtn.isOnlyActiveScreen
+                ToolTip.text: qsTr("Cannot turn off the only active display")
+                ToolTip.delay: 200
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: !dpmsBtn.isOnlyActiveScreen
+                    cursorShape: dpmsBtn.isOnlyActiveScreen ? Qt.ArrowCursor : Qt.PointingHandCursor
+                    onClicked: {
+                        if (tabRoot.activeMon && !dpmsBtn.isOnlyActiveScreen)
+                            MonitorService.setDpms(tabRoot.activeMon.name, !tabRoot.activeMon.dpmsStatus);
+                    }
+                }
+            }
+        }
+    }
+
+    SettingCard {
+        visible: tabRoot.activeMon !== null && tabRoot.monitorCount >= 2
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Text {
+                text: "content_copy"
+                font.family: "Material Symbols Rounded"
+                font.pixelSize: 17
+                color: Colors.cfg.primary
+            }
+
+            Text {
+                text: qsTr("Screen Mirroring")
+                font.family: "Google Sans"
+                font.pixelSize: 13
+                font.bold: true
+                color: Colors.cfg.textBright
+            }
+
+            Item { Layout.fillWidth: true }
+
+            Text {
+                text: tabRoot.stagedMirror !== ""
+                    ? qsTr("Mirroring %1 (cursor confined)").arg(tabRoot.stagedMirror)
+                    : qsTr("Independent extended workspace")
+                font.family: "Google Sans"
+                font.pixelSize: 11
+                color: tabRoot.stagedMirror !== "" ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
+            }
+        }
+
+        SettingPills {
+            model: tabRoot.mirrorSourceOptions
+            currentValue: tabRoot.stagedMirror
+            fillWidth: true
+            onSelected: (val) => {
+                tabRoot.applySingleMirror(val);
+            }
+        }
+    }
+
+    // Grouped Resolution & Refresh Rate Card with Material Design 3 Dropdowns
+    SettingCard {
+        visible: tabRoot.activeMon !== null
+
+        // Row 1: Resolution
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 14
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+
+                Text {
+                    text: qsTr("Resolution")
+                    font.family: "Google Sans"
+                    font.pixelSize: 14
+                    font.bold: true
+                    color: Colors.cfg.textBright
+                }
+
+                Text {
+                    text: qsTr("Choose native or custom display resolution")
+                    font.family: "Google Sans"
+                    font.pixelSize: 12
+                    color: Colors.cfg.textSecondary
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+            }
+
+            Rectangle {
+                id: resDropdownBtn
+
+                readonly property string currentLabel: {
+                    var list = tabRoot.availableResolutions || [];
+                    for (var i = 0; i < list.length; i++) {
+                        var item = list[i];
+                        var sel = (item.res === "preferred")
+                            ? (tabRoot.stagedMode === "preferred")
+                            : (tabRoot.stagedMode !== "preferred" && tabRoot.currentResolution === item.res);
+                        if (sel)
+                            return item.desc ? (item.label + " (" + item.desc + ")") : item.label;
+                    }
+                    return (tabRoot.stagedMode === "preferred") ? qsTr("Preferred (Auto)") : tabRoot.currentResolution;
+                }
+
+                implicitWidth: Math.max(210, resDropRow.implicitWidth + 28)
+                implicitHeight: 40
+                radius: Config.m3ItemRadius
+                color: (resPopup.opened || resDropH.hovered) ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh
+
+                Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
+
+                RowLayout {
+                    id: resDropRow
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 12
+                    spacing: 8
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: resDropdownBtn.currentLabel
+                        font.family: "Google Sans"
+                        font.pixelSize: 13
+                        font.bold: true
+                        color: (resPopup.opened || resDropH.hovered) ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
+                        elide: Text.ElideRight
+                    }
+
+                    Text {
+                        text: "expand_more"
+                        font.family: "Material Symbols Rounded"
+                        font.pixelSize: 19
+                        color: (resPopup.opened || resDropH.hovered) ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
+                        rotation: resPopup.opened ? 180 : 0
+
+                        Behavior on rotation { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    }
+                }
+
+                HoverHandler { id: resDropH }
+
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        if (tabRoot.activeMon)
-                            MonitorService.setDpms(tabRoot.activeMon.name, !tabRoot.activeMon.dpmsStatus);
-
+                        if (resPopup.opened)
+                            resPopup.close();
+                        else
+                            resPopup.open();
                     }
                 }
 
-            }
+                Popup {
+                    id: resPopup
 
-        }
+                    y: parent.height + 6
+                    x: parent.width - width
+                    width: Math.max(parent.width, 250)
+                    padding: 6
+                    modal: false
+                    focus: true
+                    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
 
-    }
+                    background: Rectangle {
+                        radius: Math.max(Config.m3ItemRadius, Config.effectiveGeneralRadius >= 16 ? 16 : Config.m3ItemRadius)
+                        color: Colors.m3SurfaceContainerHigh
 
-    Rectangle {
-        Layout.fillWidth: true
-        implicitHeight: mirrorCardCol.implicitHeight + 28
-        radius: 14
-        color: root.surface
-        visible: tabRoot.activeMon !== null && tabRoot.monitorCount >= 2
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            z: -1
+                            radius: parent.radius + 4
+                            color: Qt.rgba(0, 0, 0, 0.28)
+                        }
+                    }
 
-        ColumnLayout {
-            id: mirrorCardCol
-
-            anchors.fill: parent
-            anchors.margins: 14
-            spacing: 8
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                Text {
-                    text: "content_copy"
-                    font.family: "Material Symbols Rounded"
-                    font.pixelSize: 16
-                    color: root.color1
-                }
-
-                Text {
-                    text: qsTr("Screen Mirroring")
-                    font.family: "Google Sans"
-                    font.pixelSize: 13
-                    font.bold: true
-                    color: root.textBright
-                }
-
-                Item { Layout.fillWidth: true }
-
-                Text {
-                    text: tabRoot.stagedMirror !== ""
-                        ? qsTr("Mirroring %1 (cursor confined)").arg(tabRoot.stagedMirror)
-                        : qsTr("Independent extended workspace")
-                    font.family: "Google Sans"
-                    font.pixelSize: 10
-                    color: tabRoot.stagedMirror !== "" ? root.color1 : root.textMuted
-                }
-
-            }
-
-            SettingPills {
-                model: tabRoot.mirrorSourceOptions
-                currentValue: tabRoot.stagedMirror
-                fillWidth: true
-                onSelected: (val) => {
-                    tabRoot.applySingleMirror(val);
-                }
-            }
-
-        }
-
-    }
-
-    Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 140
-        radius: 14
-        color: root.surface
-        visible: tabRoot.activeMon !== null
-
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 14
-            spacing: 8
-
-            SettingSlider {
-                title: qsTr("Display Scaling")
-                description: qsTr("Proportionally scales UI elements and text size for high density displays.")
-                from: 0.5
-                to: 2.25
-                stepSize: 0.05
-                value: tabRoot.stagedScale
-                showReset: true
-                resetValue: 1.0
-                customValueText: Math.round(tabRoot.stagedScale * 100) + "% (" + Number(tabRoot.stagedScale).toFixed(2) + "x)"
-                onValueModified: (val) => {
-                    tabRoot.stagedScale = val;
-                }
-                onValueCommitted: (val) => {
-                    tabRoot.stagedScale = val;
-                    tabRoot.applyPropertyChange(tabRoot.stagedMode, tabRoot.stagedPosition, val, tabRoot.stagedTransform, tabRoot.stagedVrr);
-                }
-            }
-
-            SettingPills {
-                model: [
-                    { "label": "50%", "val": 0.5 },
-                    { "label": "75%", "val": 0.75 },
-                    { "label": "80%", "val": 0.8 },
-                    { "label": "90%", "val": 0.9 },
-                    { "label": "100%", "val": 1 },
-                    { "label": "125%", "val": 1.25 },
-                    { "label": "150%", "val": 1.5 },
-                    { "label": "175%", "val": 1.75 },
-                    { "label": "200%", "val": 2 }
-                ]
-                currentValue: tabRoot.stagedScale
-                fillWidth: true
-                onSelected: (val) => {
-                    tabRoot.applyPropertyChange(tabRoot.stagedMode, tabRoot.stagedPosition, val, tabRoot.stagedTransform, tabRoot.stagedVrr);
-                }
-            }
-
-        }
-
-    }
-
-    Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 116
-        radius: 14
-        color: root.surface
-        visible: tabRoot.activeMon !== null
-
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 14
-            spacing: 8
-
-            RowLayout {
-                Layout.fillWidth: true
-
-                Text {
-                    text: qsTr("Resolution:")
-                    font.family: "Google Sans"
-                    font.pixelSize: 11
-                    font.bold: true
-                    color: root.textColor
-                    Layout.fillWidth: true
-                }
-
-                Text {
-                    text: (tabRoot.stagedMode === "preferred") ? qsTr("Preferred (Auto)") : tabRoot.currentResolution
-                    font.family: "Google Sans"
-                    font.pixelSize: 11
-                    font.bold: true
-                    color: root.color1
-                }
-            }
-
-            Text {
-                text: qsTr("Choose standard mode or preferred native display timings.")
-                font.family: "Google Sans"
-                font.pixelSize: 10
-                color: root.textMuted
-            }
-
-            RowLayout {
-                spacing: 6
-                Layout.fillWidth: true
-
-                Repeater {
-                    model: tabRoot.availableResolutions
-
-                    Rectangle {
-                        id: resChip
-
-                        required property var modelData
-                        readonly property bool isSelected: (modelData.res === "preferred")
-                            ? (tabRoot.stagedMode === "preferred")
-                            : (tabRoot.stagedMode !== "preferred" && tabRoot.currentResolution === modelData.res)
-
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 34
-                        radius: 8
-                        color: isSelected ? root.color1 : (resChipH.hovered ? Qt.alpha(root.color1, 0.15) : root.surfaceContainer)
+                    contentItem: Flickable {
+                        id: resListFlick
+                        implicitWidth: resPopup.width - 12
+                        implicitHeight: Math.min(resPopupCol.implicitHeight, 260)
+                        contentWidth: width
+                        contentHeight: resPopupCol.implicitHeight
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
 
                         ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: 1
+                            id: resPopupCol
+                            width: resListFlick.width
+                            spacing: 3
 
-                            Text {
-                                text: resChip.modelData.label
-                                font.family: "Google Sans"
-                                font.pixelSize: 10
-                                font.bold: true
-                                color: resChip.isSelected ? root.foreground : root.textColor
-                                Layout.alignment: Qt.AlignHCenter
-                            }
+                            Repeater {
+                                model: tabRoot.availableResolutions
 
-                            Text {
-                                text: resChip.modelData.desc
-                                font.family: "Google Sans"
-                                font.pixelSize: 8
-                                color: resChip.isSelected ? Qt.alpha(root.foreground, 0.75) : root.textMuted
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                        }
+                                delegate: Rectangle {
+                                    id: resOpt
+                                    required property var modelData
+                                    readonly property bool isSelected: (modelData.res === "preferred")
+                                        ? (tabRoot.stagedMode === "preferred")
+                                        : (tabRoot.stagedMode !== "preferred" && tabRoot.currentResolution === modelData.res)
 
-                        HoverHandler {
-                            id: resChipH
-                        }
+                                    Layout.fillWidth: true
+                                    implicitHeight: 40
+                                    radius: Config.m3ItemRadius > 0 ? Math.min(12, Config.m3ItemRadius) : 0
+                                    color: isSelected
+                                        ? Colors.m3SecondaryContainer
+                                        : (resOptH.hovered ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.1) : "transparent")
 
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                tabRoot.applyResolution(resChip.modelData.res);
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 12
+                                        anchors.rightMargin: 12
+                                        spacing: 8
+
+                                        Text {
+                                            text: resOpt.modelData.label
+                                            font.family: "Google Sans"
+                                            font.pixelSize: 13
+                                            font.bold: resOpt.isSelected
+                                            color: resOpt.isSelected ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
+                                        }
+
+                                        Text {
+                                            visible: resOpt.modelData.desc && resOpt.modelData.desc !== ""
+                                            text: resOpt.modelData.desc
+                                            font.family: "Google Sans"
+                                            font.pixelSize: 11
+                                            color: resOpt.isSelected ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.78) : Colors.cfg.textSecondary
+                                            Layout.fillWidth: true
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Item {
+                                            visible: !(resOpt.modelData.desc && resOpt.modelData.desc !== "")
+                                            Layout.fillWidth: true
+                                        }
+
+                                        Text {
+                                            visible: resOpt.isSelected
+                                            text: "check"
+                                            font.family: "Material Symbols Rounded"
+                                            font.pixelSize: 17
+                                            color: Colors.m3OnSecondaryContainer
+                                        }
+                                    }
+
+                                    HoverHandler { id: resOptH }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            resPopup.close();
+                                            tabRoot.applyResolution(resOpt.modelData.res);
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
         }
-    }
 
-    Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 116
-        radius: 14
-        color: root.surface
-        visible: tabRoot.activeMon !== null
+        SettingDivider {}
 
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 14
-            spacing: 8
+        // Row 2: Refresh Rate
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 14
 
-            RowLayout {
+            ColumnLayout {
                 Layout.fillWidth: true
+                spacing: 2
 
                 Text {
-                    text: qsTr("Refresh Rate:")
+                    text: qsTr("Refresh Rate")
                     font.family: "Google Sans"
-                    font.pixelSize: 11
+                    font.pixelSize: 14
                     font.bold: true
-                    color: root.textColor
+                    color: Colors.cfg.textBright
+                }
+
+                Text {
+                    text: qsTr("Select display refresh rate for smooth animations and motion")
+                    font.family: "Google Sans"
+                    font.pixelSize: 12
+                    color: Colors.cfg.textSecondary
+                    elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
-
-                Text {
-                    text: tabRoot.formatRefreshRateLabel(tabRoot.currentRefreshRate)
-                    font.family: "Google Sans"
-                    font.pixelSize: 11
-                    font.bold: true
-                    color: root.color1
-                }
             }
 
-            Text {
-                text: qsTr("Select display refresh rate for smooth animations and motion.")
-                font.family: "Google Sans"
-                font.pixelSize: 10
-                color: root.textMuted
-            }
+            Rectangle {
+                id: hzDropdownBtn
 
-            RowLayout {
-                spacing: 6
-                Layout.fillWidth: true
+                implicitWidth: Math.max(210, hzDropRow.implicitWidth + 28)
+                implicitHeight: 40
+                radius: Config.m3ItemRadius
+                color: (hzPopup.opened || hzDropH.hovered) ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh
 
-                Repeater {
-                    model: tabRoot.availableRefreshRates
+                Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
-                    Rectangle {
-                        id: hzChip
+                RowLayout {
+                    id: hzDropRow
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 12
+                    spacing: 8
 
-                        required property var modelData
-                        required property int index
-                        readonly property bool isSelected: Math.abs(tabRoot.currentRefreshRate - modelData.rate) < 0.05 || String(modelData.val) === tabRoot.formatRateValue(tabRoot.currentRefreshRate)
-
+                    Text {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 34
-                        radius: 8
-                        color: isSelected ? root.color1 : (hzChipH.hovered ? Qt.alpha(root.color1, 0.15) : root.surfaceContainer)
+                        text: tabRoot.formatRefreshRateLabel(tabRoot.currentRefreshRate)
+                        font.family: "Google Sans"
+                        font.pixelSize: 13
+                        font.bold: true
+                        color: (hzPopup.opened || hzDropH.hovered) ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
+                        elide: Text.ElideRight
+                    }
+
+                    Text {
+                        text: "expand_more"
+                        font.family: "Material Symbols Rounded"
+                        font.pixelSize: 19
+                        color: (hzPopup.opened || hzDropH.hovered) ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
+                        rotation: hzPopup.opened ? 180 : 0
+
+                        Behavior on rotation { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    }
+                }
+
+                HoverHandler { id: hzDropH }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (hzPopup.opened)
+                            hzPopup.close();
+                        else
+                            hzPopup.open();
+                    }
+                }
+
+                Popup {
+                    id: hzPopup
+
+                    y: parent.height + 6
+                    x: parent.width - width
+                    width: Math.max(parent.width, 230)
+                    padding: 6
+                    modal: false
+                    focus: true
+                    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
+
+                    background: Rectangle {
+                        radius: Math.max(Config.m3ItemRadius, Config.effectiveGeneralRadius >= 16 ? 16 : Config.m3ItemRadius)
+                        color: Colors.m3SurfaceContainerHigh
+
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            z: -1
+                            radius: parent.radius + 4
+                            color: Qt.rgba(0, 0, 0, 0.28)
+                        }
+                    }
+
+                    contentItem: Flickable {
+                        id: hzListFlick
+                        implicitWidth: hzPopup.width - 12
+                        implicitHeight: Math.min(hzPopupCol.implicitHeight, 260)
+                        contentWidth: width
+                        contentHeight: hzPopupCol.implicitHeight
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
 
                         ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: 1
+                            id: hzPopupCol
+                            width: hzListFlick.width
+                            spacing: 3
 
-                            Text {
-                                text: hzChip.modelData.label
-                                font.family: "Google Sans"
-                                font.pixelSize: 10
-                                font.bold: true
-                                color: hzChip.isSelected ? root.foreground : root.textColor
-                                Layout.alignment: Qt.AlignHCenter
-                            }
+                            Repeater {
+                                model: tabRoot.availableRefreshRates
 
-                            Text {
-                                text: (index === 0 && tabRoot.availableRefreshRates.length > 1)
-                                    ? qsTr("Maximum")
-                                    : (Math.abs(hzChip.modelData.rate - 60.0) < 0.05 ? qsTr("Standard") : (hzChip.modelData.val + " FPS"))
-                                font.family: "Google Sans"
-                                font.pixelSize: 8
-                                color: hzChip.isSelected ? Qt.alpha(root.foreground, 0.75) : root.textMuted
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                        }
+                                delegate: Rectangle {
+                                    id: hzOpt
+                                    required property var modelData
+                                    required property int index
+                                    readonly property bool isSelected: Math.abs(tabRoot.currentRefreshRate - modelData.rate) < 0.05 || String(modelData.val) === tabRoot.formatRateValue(tabRoot.currentRefreshRate)
 
-                        HoverHandler {
-                            id: hzChipH
-                        }
+                                    Layout.fillWidth: true
+                                    implicitHeight: 40
+                                    radius: Config.m3ItemRadius > 0 ? Math.min(12, Config.m3ItemRadius) : 0
+                                    color: isSelected
+                                        ? Colors.m3SecondaryContainer
+                                        : (hzOptH.hovered ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.1) : "transparent")
 
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                tabRoot.applyRefreshRate(hzChip.modelData.val);
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 12
+                                        anchors.rightMargin: 12
+                                        spacing: 8
+
+                                        Text {
+                                            text: hzOpt.modelData.label
+                                            font.family: "Google Sans"
+                                            font.pixelSize: 13
+                                            font.bold: hzOpt.isSelected
+                                            color: hzOpt.isSelected ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
+                                        }
+
+                                        Text {
+                                            text: (hzOpt.index === 0 && tabRoot.availableRefreshRates.length > 1)
+                                                ? qsTr("Maximum")
+                                                : (Math.abs(hzOpt.modelData.rate - 60.0) < 0.05 ? qsTr("Standard") : (hzOpt.modelData.val + " FPS"))
+                                            font.family: "Google Sans"
+                                            font.pixelSize: 11
+                                            color: hzOpt.isSelected ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.78) : Colors.cfg.textSecondary
+                                            Layout.fillWidth: true
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Text {
+                                            visible: hzOpt.isSelected
+                                            text: "check"
+                                            font.family: "Material Symbols Rounded"
+                                            font.pixelSize: 17
+                                            color: Colors.m3OnSecondaryContainer
+                                        }
+                                    }
+
+                                    HoverHandler { id: hzOptH }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            hzPopup.close();
+                                            tabRoot.applyRefreshRate(hzOpt.modelData.val);
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -2156,107 +2288,135 @@ ColumnLayout {
         }
     }
 
-    Rectangle {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 88
-        radius: 14
-        color: root.surface
+    SettingCard {
         visible: tabRoot.activeMon !== null
 
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 14
-            spacing: 8
-
-            RowLayout {
-                Layout.fillWidth: true
-
-                Text {
-                    text: qsTr("Orientation & Rotation:")
-                    font.family: "Google Sans"
-                    font.pixelSize: 11
-                    font.bold: true
-                    color: root.textColor
-                    Layout.fillWidth: true
-                }
-
+        SettingSlider {
+            title: qsTr("Display Scaling")
+            description: qsTr("Proportionally scales UI elements and text size for high density displays.")
+            from: 0.5
+            to: 2.25
+            stepSize: 0.05
+            value: tabRoot.stagedScale
+            showReset: true
+            resetValue: 1.0
+            customValueText: Math.round(tabRoot.stagedScale * 100) + "% (" + Number(tabRoot.stagedScale).toFixed(2) + "x)"
+            onValueModified: (val) => {
+                tabRoot.stagedScale = val;
             }
-
-            RowLayout {
-                spacing: 8
-                Layout.fillWidth: true
-
-                Repeater {
-                    model: [{
-                        "label": qsTr("Standard (0°)"),
-                        "icon": "crop_landscape",
-                        "val": 0
-                    }, {
-                        "label": qsTr("Portrait (90°)"),
-                        "icon": "crop_portrait",
-                        "val": 1
-                    }, {
-                        "label": qsTr("Inverted (180°)"),
-                        "icon": "crop_landscape",
-                        "val": 2
-                    }, {
-                        "label": qsTr("Portrait Inv (270°)"),
-                        "icon": "crop_portrait",
-                        "val": 3
-                    }]
-
-                    Rectangle {
-                        id: rotChip
-
-                        required property var modelData
-                        readonly property bool isSelected: tabRoot.stagedTransform === modelData.val
-
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 32
-                        radius: 8
-                        color: isSelected ? root.color1 : (rotH.hovered ? Qt.alpha(root.color1, 0.15) : root.surfaceContainer)
-
-                        RowLayout {
-                            anchors.centerIn: parent
-                            spacing: 6
-
-                            Text {
-                                text: rotChip.modelData.icon
-                                font.family: "Material Symbols Rounded"
-                                font.pixelSize: 15
-                                color: rotChip.isSelected ? root.foreground : root.color1
-                            }
-
-                            Text {
-                                text: rotChip.modelData.label
-                                font.family: "Google Sans"
-                                font.pixelSize: 9
-                                font.bold: true
-                                color: rotChip.isSelected ? root.foreground : root.textColor
-                            }
-
-                        }
-
-                        HoverHandler {
-                            id: rotH
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                tabRoot.applyPropertyChange(tabRoot.stagedMode, tabRoot.stagedPosition, tabRoot.stagedScale, rotChip.modelData.val, tabRoot.stagedVrr);
-                            }
-                        }
-
-                    }
-
-                }
-
+            onValueCommitted: (val) => {
+                tabRoot.stagedScale = val;
+                tabRoot.applyPropertyChange(tabRoot.stagedMode, tabRoot.stagedPosition, val, tabRoot.stagedTransform, tabRoot.stagedVrr);
             }
-
         }
 
+        SettingPills {
+            model: [
+                { "label": "50%", "val": 0.5 },
+                { "label": "75%", "val": 0.75 },
+                { "label": "80%", "val": 0.8 },
+                { "label": "90%", "val": 0.9 },
+                { "label": "100%", "val": 1 },
+                { "label": "125%", "val": 1.25 },
+                { "label": "150%", "val": 1.5 },
+                { "label": "175%", "val": 1.75 },
+                { "label": "200%", "val": 2 }
+            ]
+            currentValue: tabRoot.stagedScale
+            fillWidth: true
+            onSelected: (val) => {
+                tabRoot.applyPropertyChange(tabRoot.stagedMode, tabRoot.stagedPosition, val, tabRoot.stagedTransform, tabRoot.stagedVrr);
+            }
+        }
+    }
+
+    SettingCard {
+        visible: tabRoot.activeMon !== null
+
+        Text {
+            text: qsTr("Orientation & Rotation")
+            font.family: "Google Sans"
+            font.pixelSize: 13
+            font.bold: true
+            color: Colors.cfg.textBright
+        }
+
+        RowLayout {
+            spacing: 3
+            Layout.fillWidth: true
+
+            Repeater {
+                model: [{
+                    "label": qsTr("Standard (0°)"),
+                    "icon": "crop_landscape",
+                    "val": 0
+                }, {
+                    "label": qsTr("Portrait (90°)"),
+                    "icon": "crop_portrait",
+                    "val": 1
+                }, {
+                    "label": qsTr("Inverted (180°)"),
+                    "icon": "crop_landscape",
+                    "val": 2
+                }, {
+                    "label": qsTr("Portrait Inv (270°)"),
+                    "icon": "crop_portrait",
+                    "val": 3
+                }]
+
+                Rectangle {
+                    id: rotChip
+
+                    required property var modelData
+                    required property int index
+                    readonly property bool isSelected: tabRoot.stagedTransform === modelData.val
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 38
+                    topLeftRadius: index === 0 ? Config.m3PillRadius(height) : Config.m3SegmentHorizontalInnerRadius
+                    bottomLeftRadius: index === 0 ? Config.m3PillRadius(height) : Config.m3SegmentHorizontalInnerRadius
+                    topRightRadius: index === 3 ? Config.m3PillRadius(height) : Config.m3SegmentHorizontalInnerRadius
+                    bottomRightRadius: index === 3 ? Config.m3PillRadius(height) : Config.m3SegmentHorizontalInnerRadius
+                    color: isSelected
+                        ? Colors.m3SecondaryContainer
+                        : (rotH.hovered ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.07) : Colors.m3SurfaceContainerHigh)
+
+                    Behavior on color { ColorAnimation { duration: 140 } }
+
+                    RowLayout {
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        Text {
+                            text: rotChip.modelData.icon
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 16
+                            color: rotChip.isSelected ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
+                        }
+
+                        Text {
+                            text: rotChip.modelData.label
+                            font.family: "Google Sans"
+                            font.pixelSize: 11
+                            font.bold: rotChip.isSelected
+                            color: rotChip.isSelected ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
+                        }
+                    }
+
+                    HoverHandler {
+                        id: rotH
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            tabRoot.applyPropertyChange(tabRoot.stagedMode, tabRoot.stagedPosition, tabRoot.stagedScale, rotChip.modelData.val, tabRoot.stagedVrr);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     SettingCard {
