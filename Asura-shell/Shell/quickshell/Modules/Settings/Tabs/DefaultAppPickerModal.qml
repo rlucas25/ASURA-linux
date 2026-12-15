@@ -45,17 +45,10 @@ Item {
         id: pickerModalCard
         anchors.centerIn: parent
         width: Math.min(520, (root ? root.width : 600) - 40)
-        height: Math.min((root ? root.height : 700) - 60, pickerModalContentCol.implicitHeight + 36)
-        radius: 16
-        color: root.surface
-        border.color: Qt.alpha(root.color1, 0.45)
-        border.width: 0
+        height: Math.min((root ? root.height : 700) - 60, pickerModalContentCol.implicitHeight + 44)
+        radius: Config.m3ContainerRadius
+        color: Colors.m3Surface
         clip: true
-        scale: pickerModalRoot.visible ? 1 : 0.95
-
-        Behavior on scale {
-            NumberAnimation { duration: 200; easing.type: Easing.OutBack }
-        }
 
         MouseArea {
             anchors.fill: parent
@@ -91,17 +84,15 @@ Item {
                     spacing: 12
 
                     Rectangle {
-                        implicitWidth: 38
-                        implicitHeight: 38
-                        radius: 10
-                        color: Qt.alpha(root.color1, 0.15)
-                        border.color: Qt.alpha(root.color1, 0.3)
-                        border.width: 0
+                        implicitWidth: 40
+                        implicitHeight: 40
+                        radius: 20
+                        color: Colors.m3IconContainer
 
                         Text {
                             anchors.centerIn: parent
                             text: activeCat ? (activeCat.icon || "apps") : "apps"
-                            font.pixelSize: 22
+                            font.pixelSize: 20
                             font.family: "Material Symbols Rounded"
                             color: root.color1
                         }
@@ -165,18 +156,13 @@ Item {
                             }
 
                             Layout.fillWidth: true
-                            implicitHeight: 46
-                            radius: 10
+                            implicitHeight: 50
+                            radius: 14
                             color: isCurrent
-                                ? Qt.alpha(root.color1, 0.16)
-                                : (optHover.hovered ? Qt.alpha(root.color1, 0.08) : root.surfaceContainer)
-                            border.color: isCurrent
-                                ? root.color1
-                                : (optHover.hovered ? Qt.alpha(root.color1, 0.35) : Qt.alpha(root.borderCol, 0.4))
-                            border.width: isCurrent ? 1.5 : 0
+                                ? Colors.m3SecondaryContainer
+                                : (optHover.hovered ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer)
 
-                            Behavior on color { ColorAnimation { duration: 120 } }
-                            Behavior on border.color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: 130; easing.type: Easing.OutCubic } }
 
                             RowLayout {
                                 anchors.fill: parent
@@ -185,29 +171,31 @@ Item {
                                 spacing: 10
 
                                 Rectangle {
-                                    implicitWidth: 30
-                                    implicitHeight: 30
-                                    radius: 7
-                                    color: Qt.alpha(root.textColor, 0.06)
+                                    implicitWidth: 32
+                                    implicitHeight: 32
+                                    radius: 10
+                                    color: optionItemCard.isCurrent
+                                        ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.14)
+                                        : Colors.m3SurfaceContainerHigh
 
                                     Image {
                                         id: optIconImg
                                         anchors.centerIn: parent
-                                        width: 22
-                                        height: 22
-                                        source: modelData.icon ? ("image://icon/" + modelData.icon) : ""
+                                        width: 20
+                                        height: 20
+                                        visible: modelData.icon && status === Image.Ready
+                                        source: modelData.icon ? (modelData.icon.indexOf("/") === 0 ? ("file://" + modelData.icon) : ("image://icon/" + modelData.icon)) : ""
                                         smooth: true
                                         mipmap: true
                                     }
 
                                     Text {
                                         anchors.centerIn: parent
-                                        visible: !modelData.icon || optIconImg.status !== Image.Ready
-                                        text: modelData.name ? modelData.name.charAt(0).toUpperCase() : "?"
-                                        font.family: "Google Sans"
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                        color: root.color1
+                                        visible: !optIconImg.visible
+                                        text: activeCat ? (activeCat.icon || "apps") : "apps"
+                                        font.family: "Material Symbols Rounded"
+                                        font.pixelSize: 16
+                                        color: optionItemCard.isCurrent ? Colors.m3OnSecondaryContainer : root.color1
                                     }
                                 }
 
@@ -218,9 +206,9 @@ Item {
                                     Text {
                                         text: modelData.name
                                         font.family: "Google Sans"
-                                        font.pixelSize: 11
-                                        font.bold: true
-                                        color: optionItemCard.isCurrent ? root.textBright : root.textColor
+                                        font.pixelSize: 12
+                                        font.weight: Font.Medium
+                                        color: optionItemCard.isCurrent ? Colors.m3OnSecondaryContainer : root.textBright
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true
                                     }
@@ -228,42 +216,19 @@ Item {
                                     Text {
                                         text: modelData.cmd
                                         font.family: "Google Sans"
-                                        font.pixelSize: 9
-                                        color: root.textMuted
+                                        font.pixelSize: 10
+                                        color: optionItemCard.isCurrent ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.78) : root.textMuted
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true
                                     }
                                 }
 
-                                Rectangle {
+                                Text {
                                     visible: optionItemCard.isCurrent
-                                    implicitHeight: 22
-                                    implicitWidth: activeBadgeRow.implicitWidth + 12
-                                    radius: 6
-                                    color: Qt.alpha(root.color1, 0.2)
-                                    border.color: root.color1
-                                    border.width: 0
-
-                                    RowLayout {
-                                        id: activeBadgeRow
-                                        anchors.centerIn: parent
-                                        spacing: 4
-
-                                        Text {
-                                            text: "check"
-                                            font.pixelSize: 13
-                                            font.family: "Material Symbols Rounded"
-                                            color: root.color1
-                                        }
-
-                                        Text {
-                                            text: qsTr("Active")
-                                            font.family: "Google Sans"
-                                            font.pixelSize: 9
-                                            font.bold: true
-                                            color: root.color1
-                                        }
-                                    }
+                                    text: "check"
+                                    font.pixelSize: 16
+                                    font.family: "Material Symbols Rounded"
+                                    color: Colors.m3OnSecondaryContainer
                                 }
 
                                 Text {
@@ -330,11 +295,9 @@ Item {
 
                         Rectangle {
                             Layout.fillWidth: true
-                            implicitHeight: 34
-                            radius: 8
-                            color: root.surfaceContainer
-                            border.color: customInput.activeFocus ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-                            border.width: 0
+                            implicitHeight: 36
+                            radius: Config.m3PillRadius(implicitHeight)
+                            color: Colors.m3SurfaceContainerHigh
 
                             RowLayout {
                                 anchors.fill: parent
