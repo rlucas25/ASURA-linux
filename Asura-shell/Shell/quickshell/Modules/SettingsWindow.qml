@@ -81,7 +81,7 @@ FloatingWindow {
         "name": qsTr("Appearance"),
         "desc": qsTr("Wallpaper & style"),
         "icon": "palette",
-        "keywords": "appearance wallpaper background dark light mode colors theme palette base16 matugen app auto theming templates bar widgets melt launcher windows gaps borders shadows opacity blur glassmorphism curvature radius gtk font cursor aparencia papel de parede escuro claro cores barra janelas desfoque transparencia"
+        "keywords": "appearance wallpaper background dark light mode colors theme palette base16 matugen app auto theming templates bar applets melt launcher windows gaps borders shadows opacity blur glassmorphism curvature radius gtk font cursor aparencia papel de parede escuro claro cores barra janelas desfoque transparencia"
     }, {
         "id": "themes",
         "block": 2,
@@ -135,9 +135,9 @@ FloatingWindow {
         "id": "presets",
         "block": 5,
         "name": qsTr("Presets"),
-        "desc": qsTr("Saved rices"),
-        "icon": "style",
-        "keywords": "presets rices appearances backup restore save load predefinicoes aparencias temas salvos exportar importar backup restaurar rice configuracoes prontas customizacoes"
+        "desc": qsTr("Full profiles"),
+        "icon": "inventory_2",
+        "keywords": "presets profiles backups snapshots restore save load export import predefinicoes perfis backups restaurar configuracoes completas"
     }, {
         "id": "plugins",
         "block": 5,
@@ -242,10 +242,10 @@ FloatingWindow {
     property var availableWallpapers: []
     property string selectedCategory: "all"
     property string paletteSearchQuery: ""
-    property bool showAddWidgetModal: false
+    property bool showAddAppletModal: false
     property string selectedAddZone: "left"
-    property bool showWidgetConfigModal: false
-    property var activeConfigWidget: null
+    property bool showAppletConfigModal: false
+    property var activeConfigApplet: null
     property string activeConfigZone: ""
     property bool showWallpaperPickerModal: false
     property real firstMatchedCardY: -1
@@ -260,7 +260,7 @@ FloatingWindow {
     readonly property var defaultTemplatesCatalog: [{
         "name": "Asura",
         "title": "Quickshell (Asura)",
-        "desc": qsTr("Dynamic colors for shell bar, windows, and widgets"),
+        "desc": qsTr("Dynamic colors for shell bar, windows, and applets"),
         "category": "desktop",
         "icon": "desktop_windows",
         "input": "quickshell/qs.json",
@@ -472,12 +472,12 @@ FloatingWindow {
     }
     readonly property int disabledTemplatesCount: totalTemplatesCount - activeTemplatesCount
     property var windowRootItem: windowContentWrapper
-    property var widgetDragData: null
-    property string widgetDragHoverZone: ""
-    property int widgetDragHoverIndex: -1
-    property real widgetDragX: 0
-    property real widgetDragY: 0
-    readonly property bool isDraggingWidget: widgetDragData !== null
+    property var appletDragData: null
+    property string appletDragHoverZone: ""
+    property int appletDragHoverIndex: -1
+    property real appletDragX: 0
+    property real appletDragY: 0
+    readonly property bool isDraggingApplet: appletDragData !== null
     property var registeredZones: ({
     })
     readonly property var displayedPalettes: {
@@ -630,15 +630,15 @@ FloatingWindow {
         return terms;
     }
 
-    function openWidgetConfigModal(widgetData, zoneName) {
-        root.activeConfigWidget = widgetData;
+    function openAppletConfigModal(appletData, zoneName) {
+        root.activeConfigApplet = appletData;
         root.activeConfigZone = zoneName;
-        root.showWidgetConfigModal = true;
+        root.showAppletConfigModal = true;
     }
 
-    function closeWidgetConfigModal() {
-        root.showWidgetConfigModal = false;
-        root.activeConfigWidget = null;
+    function closeAppletConfigModal() {
+        root.showAppletConfigModal = false;
+        root.activeConfigApplet = null;
         root.activeConfigZone = "";
     }
 
@@ -940,8 +940,8 @@ FloatingWindow {
         registeredZones = r;
     }
 
-    function startWidgetDrag(zone, index, id, name, icon, hasBackground, startX, startY) {
-        widgetDragData = {
+    function startAppletDrag(zone, index, id, name, icon, hasBackground, startX, startY) {
+        appletDragData = {
             "zone": zone,
             "index": index,
             "id": id,
@@ -949,39 +949,39 @@ FloatingWindow {
             "icon": icon,
             "hasBackground": hasBackground
         };
-        widgetDragHoverZone = zone;
-        widgetDragHoverIndex = index;
-        widgetDragX = startX;
-        widgetDragY = startY;
+        appletDragHoverZone = zone;
+        appletDragHoverIndex = index;
+        appletDragX = startX;
+        appletDragY = startY;
     }
 
-    function updateWidgetDrag(posX, posY, targetZone, targetIndex) {
-        if (!isDraggingWidget)
+    function updateAppletDrag(posX, posY, targetZone, targetIndex) {
+        if (!isDraggingApplet)
             return ;
 
-        widgetDragX = posX;
-        widgetDragY = posY;
+        appletDragX = posX;
+        appletDragY = posY;
         if (targetZone !== undefined && targetZone !== "")
-            widgetDragHoverZone = targetZone;
+            appletDragHoverZone = targetZone;
 
         if (targetIndex !== undefined && targetIndex >= 0)
-            widgetDragHoverIndex = targetIndex;
+            appletDragHoverIndex = targetIndex;
 
     }
 
-    function finishWidgetDrag() {
-        if (isDraggingWidget && widgetDragHoverZone !== "" && widgetDragHoverIndex >= 0)
-            BarWidgetService.dropMove(widgetDragData.zone, widgetDragData.index, widgetDragData.id, widgetDragHoverZone, widgetDragHoverIndex);
+    function finishAppletDrag() {
+        if (isDraggingApplet && appletDragHoverZone !== "" && appletDragHoverIndex >= 0)
+            BarAppletService.dropMove(appletDragData.zone, appletDragData.index, appletDragData.id, appletDragHoverZone, appletDragHoverIndex);
 
-        widgetDragData = null;
-        widgetDragHoverZone = "";
-        widgetDragHoverIndex = -1;
+        appletDragData = null;
+        appletDragHoverZone = "";
+        appletDragHoverIndex = -1;
     }
 
-    function cancelWidgetDrag() {
-        widgetDragData = null;
-        widgetDragHoverZone = "";
-        widgetDragHoverIndex = -1;
+    function cancelAppletDrag() {
+        appletDragData = null;
+        appletDragHoverZone = "";
+        appletDragHoverIndex = -1;
     }
 
     function getTabProgress(idx) {
@@ -1380,7 +1380,11 @@ FloatingWindow {
 
     Connections {
         function onPresetSaved(id, name) {
-            root.showToast(qsTr("Preset '%1' saved successfully!").arg(name), "style");
+            root.showToast(qsTr("Preset '%1' saved").arg(name), "inventory_2");
+        }
+
+        function onThemeSaved(id, name) {
+            root.showToast(qsTr("Theme '%1' saved").arg(name), "style");
         }
 
         target: PresetService
@@ -1701,8 +1705,8 @@ FloatingWindow {
                 event.accepted = true;
                 return ;
             }
-            if (root.showWidgetConfigModal) {
-                root.closeWidgetConfigModal();
+            if (root.showAppletConfigModal) {
+                root.closeAppletConfigModal();
                 event.accepted = true;
                 return ;
             }
@@ -2570,6 +2574,10 @@ FloatingWindow {
                                     ThemesTab { settingsRoot: settingsWindowRoot }
                                 }
                                 Component {
+                                    id: myThemesSubpageComp
+                                    MyThemesSubpage { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
                                     id: themeStoreSubpageComp
                                     InConstructionView {
                                         icon: "storefront"
@@ -2861,14 +2869,26 @@ FloatingWindow {
                                     onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
                                 }
 
-                                // Block 5 Loaders (presetsTabLoader shared by Presets & Themes -> My themes)
+                                // Themes -> My themes dedicated loader (Appearance-only themes)
+                                Loader {
+                                    id: myThemesSubpageLoader
+                                    property bool loadedOnce: false
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "my_themes" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "my_themes"
+                                    sourceComponent: active ? myThemesSubpageComp : null
+                                    onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
+                                }
+
+                                // Block 5 Loaders (Presets = Full System Snapshots)
                                 Loader {
                                     id: presetsTabLoader
                                     property bool loadedOnce: false
                                     Layout.fillWidth: true
-                                    active: root.activePageId === "presets" || root.activePageId === "my_themes" || loadedOnce
+                                    active: root.activePageId === "presets" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
-                                    visible: root.activePageId === "presets" || root.activePageId === "my_themes"
+                                    visible: root.activePageId === "presets"
                                     sourceComponent: active ? presetsTabComp : null
                                     onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
                                 }
@@ -3028,22 +3048,22 @@ FloatingWindow {
 
     }
 
-    WidgetConfigModal {
-        id: widgetConfigModal
+    AppletConfigModal {
+        id: appletConfigModal
 
         settingsRoot: settingsWindowRoot
     }
 
     Rectangle {
-        id: floatingWidgetDrag
+        id: floatingAppletDrag
 
-        visible: root.isDraggingWidget
+        visible: root.isDraggingApplet
         z: 99999
         width: 250
         height: 44
         radius: 8
-        x: Math.max(10, Math.min(root.width - width - 10, root.widgetDragX - 30))
-        y: Math.max(10, Math.min(root.height - height - 10, root.widgetDragY - 22))
+        x: Math.max(10, Math.min(root.width - width - 10, root.appletDragX - 30))
+        y: Math.max(10, Math.min(root.height - height - 10, root.appletDragY - 22))
         color: root.surfaceContainer
         border.color: root.color1
         border.width: 2
@@ -3069,7 +3089,7 @@ FloatingWindow {
 
                 Text {
                     anchors.centerIn: parent
-                    text: root.widgetDragData ? root.widgetDragData.icon : ""
+                    text: root.appletDragData ? root.appletDragData.icon : ""
                     font.family: "Material Symbols Rounded"
                     font.pixelSize: 16
                     color: root.color1
@@ -3082,7 +3102,7 @@ FloatingWindow {
                 spacing: 1
 
                 Text {
-                    text: root.widgetDragData ? root.widgetDragData.name : ""
+                    text: root.appletDragData ? root.appletDragData.name : ""
                     font.pixelSize: 10
                     font.bold: true
                     font.family: "Google Sans"
@@ -3092,7 +3112,7 @@ FloatingWindow {
                 }
 
                 Text {
-                    text: root.widgetDragHoverZone !== "" ? (qsTr("Moving to ") + root.widgetDragHoverZone + " [" + root.widgetDragHoverIndex + "]") : qsTr("Dragging...")
+                    text: root.appletDragHoverZone !== "" ? (qsTr("Moving to ") + root.appletDragHoverZone + " [" + root.appletDragHoverIndex + "]") : qsTr("Dragging...")
                     font.pixelSize: 8
                     font.family: "Google Sans"
                     color: root.color1
@@ -3104,19 +3124,19 @@ FloatingWindow {
                 implicitWidth: dragBgBadge.implicitWidth + 8
                 implicitHeight: 20
                 radius: 4
-                color: (root.widgetDragData && root.widgetDragData.hasBackground) ? Qt.alpha(root.color1, 0.2) : root.surface
-                border.color: (root.widgetDragData && root.widgetDragData.hasBackground) ? root.color1 : root.borderCol
+                color: (root.appletDragData && root.appletDragData.hasBackground) ? Qt.alpha(root.color1, 0.2) : root.surface
+                border.color: (root.appletDragData && root.appletDragData.hasBackground) ? root.color1 : root.borderCol
                 border.width: 1
 
                 Text {
                     id: dragBgBadge
 
                     anchors.centerIn: parent
-                    text: (root.widgetDragData && root.widgetDragData.hasBackground) ? qsTr("Capsule") : qsTr("No Bg")
+                    text: (root.appletDragData && root.appletDragData.hasBackground) ? qsTr("Capsule") : qsTr("No Bg")
                     font.pixelSize: 8
                     font.bold: true
                     font.family: "Google Sans"
-                    color: (root.widgetDragData && root.widgetDragData.hasBackground) ? root.color1 : root.textMuted
+                    color: (root.appletDragData && root.appletDragData.hasBackground) ? root.color1 : root.textMuted
                 }
 
             }

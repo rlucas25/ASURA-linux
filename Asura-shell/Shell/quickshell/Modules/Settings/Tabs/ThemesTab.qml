@@ -23,9 +23,9 @@ ColumnLayout {
         SettingNavItem {
             icon: "style"
             title: qsTr("My themes")
-            description: qsTr("Saved appearance presets, custom rices, and snapshots")
-            statusText: (PresetService.presets && PresetService.presets.length > 0)
-                ? qsTr("%1 saved").arg(PresetService.presets.length)
+            description: qsTr("Saved visual styles: wallpaper, colors, bar, windows, and launcher")
+            statusText: (PresetService.themes && PresetService.themes.length > 0)
+                ? qsTr("%1 saved").arg(PresetService.themes.length)
                 : ""
             onClicked: root.pushSubpage("my_themes", qsTr("My themes"), "style")
         }

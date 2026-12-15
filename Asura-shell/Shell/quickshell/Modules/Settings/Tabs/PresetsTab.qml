@@ -13,14 +13,32 @@ ColumnLayout {
 
     required property var settingsRoot
     readonly property var root: settingsRoot
+
     property bool showSaveCard: false
     property string searchQuery: ""
     property string newPresetName: ""
     property string statusMessage: ""
+    property bool statusIsError: false
+
+    // Inline confirmation state per card
     property string confirmingActionId: ""
-    property string confirmingActionType: "" // "delete" | "overwrite"
-    readonly property var defaultTabsList: ["theme", "general", "windows", "bar", "launcher", "apptheming"]
-    property var selectedTabsToSave: ["theme", "general", "windows", "bar", "launcher", "apptheming"]
+    property string confirmingActionType: "" // "restore" | "overwrite" | "delete"
+    property var selectedModulesToRestore: []
+
+    readonly property var allSystemModules: [
+        { "id": "appearance", "name": qsTr("Appearance"), "icon": "palette" },
+        { "id": "display", "name": qsTr("Display"), "icon": "monitor" },
+        { "id": "power", "name": qsTr("Power"), "icon": "bolt" },
+        { "id": "input", "name": qsTr("Input"), "icon": "keyboard" },
+        { "id": "apps", "name": qsTr("Apps"), "icon": "apps" },
+        { "id": "notifications", "name": qsTr("Notifications"), "icon": "notifications" },
+        { "id": "shortcuts", "name": qsTr("Shortcuts"), "icon": "keyboard_command_key" }
+    ]
+    readonly property var allModuleIds: ["appearance", "display", "power", "input", "apps", "notifications", "shortcuts"]
+    property var selectedModulesToSave: ["appearance", "display", "power", "input", "apps", "notifications", "shortcuts"]
+
+    property string pendingExportPresetId: ""
+
     readonly property var filteredPresets: {
         var list = PresetService.presets || [];
         var q = presetsTabCol.searchQuery.trim().toLowerCase();
@@ -28,1486 +46,935 @@ ColumnLayout {
             return list;
 
         return list.filter(function(item) {
-            if (!item)
-                return false;
-
+            if (!item) return false;
             var nameMatch = item.name && item.name.toLowerCase().indexOf(q) !== -1;
             var themeMatch = item.theme && item.theme.toLowerCase().indexOf(q) !== -1;
             return nameMatch || themeMatch;
         });
     }
 
-    function formatDate(isoStr) {
-        if (!isoStr)
-            return "";
+    function moduleMeta(modId) {
+        var key = String(modId || "").toLowerCase();
+        if (key === "appearance" || key === "theme" || key === "general" || key === "bar" || key === "windows" || key === "launcher" || key === "apptheming")
+            return { "id": "appearance", "icon": "palette", "name": qsTr("Appearance") };
+        if (key === "display" || key === "monitors")
+            return { "id": "display", "icon": "monitor", "name": qsTr("Display") };
+        if (key === "power")
+            return { "id": "power", "icon": "bolt", "name": qsTr("Power") };
+        if (key === "input" || key === "keyboard")
+            return { "id": "input", "icon": "keyboard", "name": qsTr("Input") };
+        if (key === "apps" || key === "defaultapps")
+            return { "id": "apps", "icon": "apps", "name": qsTr("Apps") };
+        if (key === "notifications")
+            return { "id": "notifications", "icon": "notifications", "name": qsTr("Notifications") };
+        if (key === "shortcuts")
+            return { "id": "shortcuts", "icon": "keyboard_command_key", "name": qsTr("Shortcuts") };
+        return null;
+    }
 
+    function normalizedPresetModules(item) {
+        var raw = (item && item.modules && Array.isArray(item.modules))
+            ? item.modules
+            : ((item && item.tabs && Array.isArray(item.tabs)) ? item.tabs : presetsTabCol.allModuleIds);
+        var seen = {};
+        for (var i = 0; i < raw.length; i++) {
+            var meta = moduleMeta(raw[i]);
+            if (meta) seen[meta.id] = true;
+        }
+        var ordered = [];
+        for (var j = 0; j < presetsTabCol.allModuleIds.length; j++) {
+            var cid = presetsTabCol.allModuleIds[j];
+            if (seen[cid]) ordered.push(cid);
+        }
+        return ordered.length > 0 ? ordered : presetsTabCol.allModuleIds.slice();
+    }
+
+    function formatDate(isoStr) {
+        if (!isoStr) return "";
         try {
             var d = new Date(isoStr);
-            if (isNaN(d.getTime()))
-                return isoStr.substring(0, 10);
-
+            if (isNaN(d.getTime())) return isoStr.substring(0, 10);
             var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
             var month = months[d.getMonth()] || "Jan";
-            var day = d.getDate();
-            var year = d.getFullYear();
             var is24 = (Config.cfg && Config.cfg.clock24h !== undefined) ? Config.cfg.clock24h : false;
             var timePart = Qt.formatTime(d, is24 ? "HH:mm" : "hh:mm AP");
-            return month + " " + day + ", " + year + " " + timePart;
+            return month + " " + d.getDate() + ", " + d.getFullYear() + " • " + timePart;
         } catch (e) {
             return (isoStr || "").substring(0, 10);
         }
     }
 
+    function showBanner(msg, isErr) {
+        presetsTabCol.statusMessage = msg;
+        presetsTabCol.statusIsError = !!isErr;
+        statusClearTimer.restart();
+    }
+
     Layout.fillWidth: true
-    spacing: 16
+    Layout.rightMargin: 14
+    spacing: 18
+
     onVisibleChanged: {
         if (visible)
             PresetService.loadPresets();
-
     }
 
     Timer {
         id: statusClearTimer
-
-        interval: 4000
+        interval: 4500
         repeat: false
         onTriggered: presetsTabCol.statusMessage = ""
     }
 
+    // Native file pickers for Import / Export
+    Process {
+        id: importFileProc
+        command: ["bash", "-c", "f=$(zenity --file-selection --title='Import Asura Preset' --file-filter='Asura Presets (*.tar.gz *.json) | *.tar.gz *.json' 2>/dev/null); if [ -n \"$f\" ]; then printf '%s' \"$f\"; fi"]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var picked = (this.text || text || "").trim();
+                if (picked.length > 0)
+                    PresetService.importPreset(picked);
+            }
+        }
+    }
+
+    Process {
+        id: exportFileProc
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var dest = (this.text || text || "").trim();
+                if (dest.length > 0 && presetsTabCol.pendingExportPresetId !== "")
+                    PresetService.exportPreset(presetsTabCol.pendingExportPresetId, dest);
+                presetsTabCol.pendingExportPresetId = "";
+            }
+        }
+    }
+
     Connections {
+        target: PresetService
         function onPresetSaved(id, name) {
-            presetsTabCol.statusMessage = qsTr("Preset '%1' saved successfully!").arg(name);
-            statusClearTimer.restart();
             presetsTabCol.showSaveCard = false;
             presetsTabCol.newPresetName = "";
-            PresetService.loadPresets();
-        }
-
-        function onPresetApplied(id, name) {
-            presetsTabCol.statusMessage = qsTr("Applied preset '%1'").arg(name);
-            statusClearTimer.restart();
-            PresetService.loadPresets();
-        }
-
-        function onPresetDeleted(id) {
-            presetsTabCol.statusMessage = qsTr("Preset deleted successfully");
-            statusClearTimer.restart();
             presetsTabCol.confirmingActionId = "";
             presetsTabCol.confirmingActionType = "";
-            PresetService.loadPresets();
         }
-
-        target: PresetService
+        function onPresetApplied(id, name) {
+            if (root && typeof root.showToast === "function")
+                root.showToast(qsTr("Restored preset '%1'").arg(name), "restore");
+            presetsTabCol.confirmingActionId = "";
+            presetsTabCol.confirmingActionType = "";
+        }
+        function onPresetDeleted(id) {
+            if (root && typeof root.showToast === "function")
+                root.showToast(qsTr("Preset deleted"), "delete");
+            presetsTabCol.confirmingActionId = "";
+            presetsTabCol.confirmingActionType = "";
+        }
+        function onPresetExported(id, destPath) {
+            if (root && typeof root.showToast === "function")
+                root.showToast(qsTr("Preset exported"), "upload");
+        }
+        function onPresetImported(id, name) {
+            if (root && typeof root.showToast === "function")
+                root.showToast(qsTr("Imported preset '%1'").arg(name), "download");
+        }
+        function onPresetError(message) {
+            if (root && typeof root.showToast === "function")
+                root.showToast(message, "error");
+        }
     }
 
+    // Header: Title + Subtitle + Count Pill + Import (tonal) + Save Preset (primary)
     SettingSectionHeader {
-        title: qsTr("Appearance Presets & Rices")
-        description: qsTr("Snapshot and restore your shell style and system settings: Theme, Bar, Windows, Launcher, Monitors, and Input")
-        icon: "style"
+        title: qsTr("Presets")
+        description: qsTr("Save and restore complete Asura configuration snapshots")
+        icon: "inventory_2"
 
-        extraContent: Rectangle {
-            implicitHeight: 26
-            implicitWidth: countText.implicitWidth + 18
-            radius: 13
-            color: Qt.alpha(Colors.cfg.primary, 0.12)
-            border.color: Qt.alpha(Colors.cfg.primary, 0.3)
-            border.width: 0
+        extraContent: RowLayout {
+            spacing: 8
 
-            Text {
-                id: countText
+            Rectangle {
+                implicitHeight: 28
+                implicitWidth: presetCountText.implicitWidth + 20
+                radius: Config.m3PillRadius(implicitHeight)
+                color: Colors.m3SecondaryContainer
 
-                anchors.centerIn: parent
-                text: (PresetService.presets ? PresetService.presets.length : 0) + " " + qsTr("presets")
-                font.family: "Google Sans"
-                font.pixelSize: 10
-                font.bold: true
-                color: Colors.cfg.primary
+                Text {
+                    id: presetCountText
+                    anchors.centerIn: parent
+                    text: (PresetService.presets ? PresetService.presets.length : 0) + " " + qsTr("presets")
+                    font.family: "Google Sans"
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                    color: Colors.m3OnSecondaryContainer
+                }
             }
 
-        }
+            SettingButton {
+                text: qsTr("Import")
+                icon: "download"
+                variant: "secondary"
+                compact: true
+                onClicked: {
+                    importFileProc.running = false;
+                    importFileProc.running = true;
+                }
+            }
 
+            SettingButton {
+                text: presetsTabCol.showSaveCard ? qsTr("Cancel") : qsTr("Save Preset")
+                icon: presetsTabCol.showSaveCard ? "close" : "add"
+                variant: presetsTabCol.showSaveCard ? "secondary" : "primary"
+                compact: true
+                onClicked: {
+                    presetsTabCol.showSaveCard = !presetsTabCol.showSaveCard;
+                    if (presetsTabCol.showSaveCard) {
+                        presetsTabCol.selectedModulesToSave = presetsTabCol.allModuleIds.slice();
+                        newPresetNameInput.forceActiveFocus();
+                    }
+                }
+            }
+        }
     }
 
+    // Search Filter Pill
     Rectangle {
         Layout.fillWidth: true
-        implicitHeight: 36
-        radius: 10
-        visible: presetsTabCol.statusMessage !== ""
-        color: Qt.alpha(root.color1, 0.18)
-        border.color: Qt.alpha(root.color1, 0.4)
-        border.width: 0
+        implicitHeight: 40
+        radius: Config.m3PillRadius(implicitHeight)
+        color: Colors.m3SurfaceContainerHigh
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 12
+            anchors.leftMargin: 14
             anchors.rightMargin: 12
             spacing: 8
 
             Text {
-                text: "check_circle"
-                font.pixelSize: 16
+                text: "search"
+                font.pixelSize: 17
                 font.family: "Material Symbols Rounded"
-                color: root.color1
+                color: searchInput.activeFocus ? root.color1 : root.textMuted
             }
 
-            Text {
+            TextInput {
+                id: searchInput
                 Layout.fillWidth: true
-                text: presetsTabCol.statusMessage
-                font.family: "Google Sans"
-                font.pixelSize: 11
-                font.bold: true
+                text: presetsTabCol.searchQuery
+                onTextChanged: presetsTabCol.searchQuery = text
                 color: root.textBright
-                elide: Text.ElideRight
+                font.family: "Google Sans"
+                font.pixelSize: 12
+                selectByMouse: true
+                verticalAlignment: TextInput.AlignVCenter
+
+                Text {
+                    anchors.fill: parent
+                    text: qsTr("Filter presets...")
+                    color: root.textMuted
+                    font.family: "Google Sans"
+                    font.pixelSize: 12
+                    verticalAlignment: Text.AlignVCenter
+                    visible: !parent.text && !parent.activeFocus
+                }
             }
 
             Text {
+                visible: presetsTabCol.searchQuery !== ""
                 text: "close"
-                font.pixelSize: 14
+                font.pixelSize: 15
                 font.family: "Material Symbols Rounded"
                 color: root.textMuted
 
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: presetsTabCol.statusMessage = ""
+                    onClicked: presetsTabCol.searchQuery = ""
                 }
-
             }
-
         }
-
     }
 
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: 10
-
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: 38
-            radius: 10
-            color: root.surfaceContainer
-            border.color: searchInput.activeFocus ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-            border.width: 0
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 12
-                anchors.rightMargin: 12
-                spacing: 8
-
-                Text {
-                    text: "search"
-                    font.pixelSize: 16
-                    font.family: "Material Symbols Rounded"
-                    color: searchInput.activeFocus ? root.color1 : root.textMuted
-                }
-
-                TextInput {
-                    id: searchInput
-
-                    Layout.fillWidth: true
-                    text: presetsTabCol.searchQuery
-                    onTextChanged: presetsTabCol.searchQuery = text
-                    color: root.textBright
-                    font.family: "Google Sans"
-                    font.pixelSize: 12
-                    selectByMouse: true
-                    verticalAlignment: TextInput.AlignVCenter
-
-                    Text {
-                        anchors.fill: parent
-                        text: qsTr("Filter presets by name or theme...")
-                        color: root.textMuted
-                        font.family: "Google Sans"
-                        font.pixelSize: 12
-                        verticalAlignment: Text.AlignVCenter
-                        visible: !parent.text && !parent.activeFocus
-                    }
-
-                }
-
-                Text {
-                    visible: presetsTabCol.searchQuery !== ""
-                    text: "close"
-                    font.pixelSize: 14
-                    font.family: "Material Symbols Rounded"
-                    color: root.textMuted
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: presetsTabCol.searchQuery = ""
-                    }
-
-                }
-
-            }
-
-        }
-
-        SettingButton {
-            text: presetsTabCol.showSaveCard ? qsTr("Cancel") : qsTr("Save Current Look")
-            icon: presetsTabCol.showSaveCard ? "close" : "add"
-            variant: presetsTabCol.showSaveCard ? "secondary" : "primary"
-            onClicked: {
-                presetsTabCol.showSaveCard = !presetsTabCol.showSaveCard;
-                if (presetsTabCol.showSaveCard) {
-                    presetsTabCol.selectedTabsToSave = presetsTabCol.defaultTabsList.slice();
-                    newPresetNameInput.forceActiveFocus();
-                }
-            }
-        }
-
-    }
-
-    Rectangle {
+    // Expandable Save Full System Snapshot Card
+    SettingCard {
         id: saveCard
-
         visible: presetsTabCol.showSaveCard
-        Layout.fillWidth: true
-        radius: 14
-        color: root.surfaceContainer
-        border.color: Qt.alpha(root.color1, 0.5)
-        border.width: 0
-        implicitHeight: saveCardCol.implicitHeight + 28
-        clip: true
+        spacing: 14
 
-        ColumnLayout {
-            id: saveCardCol
-
-            anchors.fill: parent
-            anchors.margins: 14
-            spacing: 12
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                Text {
-                    text: "bookmark_add"
-                    font.pixelSize: 18
-                    font.family: "Material Symbols Rounded"
-                    color: root.color1
-                }
-
-                Text {
-                    text: qsTr("Save New Preset")
-                    font.family: "Google Sans"
-                    font.pixelSize: 13
-                    font.bold: true
-                    color: root.textBright
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                Text {
-                    text: qsTr("Wallpaper will be archived into preset bundle")
-                    font.family: "Google Sans"
-                    font.pixelSize: 10
-                    color: root.textMuted
-                }
-
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 74
-                radius: 10
-                color: root.surface
-                border.color: Qt.alpha(root.borderCol, 0.4)
-                border.width: 0
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: 8
-                    spacing: 12
-
-                    Rectangle {
-                        implicitWidth: 100
-                        implicitHeight: 58
-                        radius: 8
-                        color: root.surfaceContainer
-                        clip: true
-
-                        Image {
-                            anchors.fill: parent
-                            source: Config.wallpaperUrl
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                        }
-
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 4
-
-                        RowLayout {
-                            spacing: 8
-
-                            Text {
-                                text: (Config.cfg.theme || "Current Theme").toUpperCase()
-                                font.family: "Google Sans"
-                                font.pixelSize: 11
-                                font.bold: true
-                                color: root.textBright
-                            }
-
-                            Rectangle {
-                                implicitHeight: 18
-                                implicitWidth: modeText.implicitWidth + 10
-                                radius: 4
-                                color: Qt.alpha(root.textColor, 0.08)
-
-                                Text {
-                                    id: modeText
-
-                                    anchors.centerIn: parent
-                                    text: Config.cfg.isDarkMode ? qsTr("Dark") : qsTr("Light")
-                                    font.family: "Google Sans"
-                                    font.pixelSize: 9
-                                    font.bold: true
-                                    color: root.color1
-                                }
-
-                            }
-
-                            Rectangle {
-                                implicitHeight: 18
-                                implicitWidth: accentBadgeRow.implicitWidth + 10
-                                radius: 4
-                                color: Qt.alpha(Colors.cfg.primary, 0.16)
-                                border.color: Qt.alpha(Colors.cfg.primary, 0.4)
-                                border.width: 0
-
-                                RowLayout {
-                                    id: accentBadgeRow
-
-                                    anchors.centerIn: parent
-                                    spacing: 4
-
-                                    Rectangle {
-                                        implicitWidth: 7
-                                        implicitHeight: 7
-                                        radius: 3.5
-                                        color: Colors.cfg.primary
-                                    }
-
-                                    Text {
-                                        text: (Colors.primarySlot || "base0D").toUpperCase()
-                                        font.family: "Google Sans"
-                                        font.pixelSize: 9
-                                        font.bold: true
-                                        color: root.textBright
-                                    }
-
-                                }
-
-                            }
-
-                        }
-
-                        RowLayout {
-                            spacing: 6
-
-                            Rectangle {
-                                implicitWidth: 14
-                                implicitHeight: 14
-                                radius: 7
-                                color: Colors.cfg.primary
-                                border.color: Qt.alpha("#ffffff", 0.2)
-                                border.width: 0
-                            }
-
-                            Rectangle {
-                                implicitWidth: 14
-                                implicitHeight: 14
-                                radius: 7
-                                color: Colors.cfg.secondary
-                                border.color: Qt.alpha("#ffffff", 0.2)
-                                border.width: 0
-                            }
-
-                            Rectangle {
-                                implicitWidth: 14
-                                implicitHeight: 14
-                                radius: 7
-                                color: Colors.cfg.surface
-                                border.color: Qt.alpha("#ffffff", 0.2)
-                                border.width: 0
-                            }
-
-                            Rectangle {
-                                implicitWidth: 14
-                                implicitHeight: 14
-                                radius: 7
-                                color: Colors.cfg.base00
-                                border.color: Qt.alpha("#ffffff", 0.2)
-                                border.width: 0
-                            }
-
-                            Text {
-                                text: qsTr("Palette generated")
-                                font.family: "Google Sans"
-                                font.pixelSize: 10
-                                color: root.textMuted
-                            }
-
-                        }
-
-                        Flow {
-                            Layout.fillWidth: true
-                            spacing: 6
-
-                            Repeater {
-                                model: presetsTabCol.selectedTabsToSave
-
-                                delegate: RowLayout {
-                                    required property var modelData
-                                    readonly property var tabInfo: {
-                                        var key = String(modelData).toLowerCase();
-                                        if (key === "theme")
-                                            return {
-                                            "icon": "palette",
-                                            "name": "Theme"
-                                        };
-
-                                        if (key === "general")
-                                            return {
-                                            "icon": "tune",
-                                            "name": "General"
-                                        };
-
-                                        if (key === "windows")
-                                            return {
-                                            "icon": "desktop_windows",
-                                            "name": "Windows"
-                                        };
-
-                                        if (key === "bar")
-                                            return {
-                                            "icon": "dock",
-                                            "name": "Bar"
-                                        };
-
-                                        if (key === "launcher")
-                                            return {
-                                            "icon": "rocket_launch",
-                                            "name": "Launcher"
-                                        };
-
-                                        if (key === "apptheming")
-                                            return {
-                                            "icon": "format_paint",
-                                            "name": "App Theming"
-                                        };
-
-                                        if (key === "notifications")
-                                            return {
-                                            "icon": "notifications",
-                                            "name": "Notifications"
-                                        };
-
-                                        if (key === "defaultapps")
-                                            return {
-                                            "icon": "apps",
-                                            "name": "Apps"
-                                        };
-
-                                        if (key === "monitors")
-                                            return {
-                                            "icon": "monitor",
-                                            "name": "Monitors"
-                                        };
-
-                                        if (key === "keyboard")
-                                            return {
-                                            "icon": "keyboard",
-                                            "name": "Mouse & Key"
-                                        };
-
-                                        if (key === "shortcuts")
-                                            return {
-                                            "icon": "shortcut",
-                                            "name": "Shortcuts"
-                                        };
-
-                                        return {
-                                            "icon": "style",
-                                            "name": String(modelData)
-                                        };
-                                    }
-
-                                    spacing: 3
-
-                                    Text {
-                                        text: tabInfo.icon
-                                        font.pixelSize: 12
-                                        font.family: "Material Symbols Rounded"
-                                        color: root.color1
-                                    }
-
-                                    Text {
-                                        text: tabInfo.name
-                                        font.family: "Google Sans"
-                                        font.pixelSize: 9
-                                        color: root.textMuted
-                                    }
-
-                                }
-
-                            }
-
-                        }
-
-                    }
-
-                }
-
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                RowLayout {
-                    Layout.fillWidth: true
-
-                    RowLayout {
-                        spacing: 6
-
-                        Text {
-                            text: "check_box"
-                            font.pixelSize: 15
-                            font.family: "Material Symbols Rounded"
-                            color: root.color1
-                        }
-
-                        Text {
-                            text: qsTr("Select Tabs to Include in Preset:")
-                            font.family: "Google Sans"
-                            font.pixelSize: 11
-                            font.bold: true
-                            color: root.textBright
-                        }
-
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-
-                    RowLayout {
-                        spacing: 6
-
-                        SettingButton {
-                            text: qsTr("Defaults")
-                            compact: true
-                            variant: "secondary"
-                            onClicked: {
-                                presetsTabCol.selectedTabsToSave = presetsTabCol.defaultTabsList.slice();
-                            }
-                        }
-
-                        SettingButton {
-                            text: qsTr("Select All")
-                            compact: true
-                            variant: "secondary"
-                            onClicked: {
-                                presetsTabCol.selectedTabsToSave = ["theme", "general", "windows", "bar", "launcher", "apptheming", "notifications", "defaultapps", "monitors", "keyboard", "shortcuts"];
-                            }
-                        }
-
-                    }
-
-                }
-
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Repeater {
-                        model: [{
-                            "id": "theme",
-                            "name": qsTr("Theme"),
-                            "icon": "palette",
-                            "isDefault": true
-                        }, {
-                            "id": "general",
-                            "name": qsTr("General"),
-                            "icon": "tune",
-                            "isDefault": true
-                        }, {
-                            "id": "windows",
-                            "name": qsTr("Windows"),
-                            "icon": "desktop_windows",
-                            "isDefault": true
-                        }, {
-                            "id": "bar",
-                            "name": qsTr("Bar"),
-                            "icon": "dock",
-                            "isDefault": true
-                        }, {
-                            "id": "launcher",
-                            "name": qsTr("Launcher"),
-                            "icon": "rocket_launch",
-                            "isDefault": true
-                        }, {
-                            "id": "apptheming",
-                            "name": qsTr("App Theming"),
-                            "icon": "format_paint",
-                            "isDefault": true
-                        }, {
-                            "id": "notifications",
-                            "name": qsTr("Notifications"),
-                            "icon": "notifications",
-                            "isDefault": false
-                        }, {
-                            "id": "defaultapps",
-                            "name": qsTr("Apps"),
-                            "icon": "apps",
-                            "isDefault": false
-                        }, {
-                            "id": "monitors",
-                            "name": qsTr("Monitors"),
-                            "icon": "monitor",
-                            "isDefault": false
-                        }, {
-                            "id": "keyboard",
-                            "name": qsTr("Mouse & Keyboard"),
-                            "icon": "keyboard",
-                            "isDefault": false
-                        }, {
-                            "id": "shortcuts",
-                            "name": qsTr("Shortcuts"),
-                            "icon": "shortcut",
-                            "isDefault": false
-                        }]
-
-                        delegate: Rectangle {
-                            id: tabCheckItem
-
-                            required property var modelData
-                            readonly property bool isChecked: presetsTabCol.selectedTabsToSave.indexOf(modelData.id) !== -1
-
-                            implicitHeight: 32
-                            implicitWidth: checkRow.implicitWidth + 20
-                            radius: 8
-                            color: isChecked ? Qt.alpha(root.color1, 0.18) : (checkItemH.hovered ? root.surface : Qt.alpha(root.surface, 0.5))
-                            border.color: isChecked ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-                            border.width: isChecked ? 1.5 : 0
-
-                            RowLayout {
-                                id: checkRow
-
-                                anchors.centerIn: parent
-                                spacing: 6
-
-                                Rectangle {
-                                    implicitWidth: 16
-                                    implicitHeight: 16
-                                    radius: 4
-                                    color: tabCheckItem.isChecked ? root.color1 : "transparent"
-                                    border.color: tabCheckItem.isChecked ? root.color1 : root.textMuted
-                                    border.width: 1.5
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        visible: tabCheckItem.isChecked
-                                        text: "check"
-                                        font.pixelSize: 12
-                                        font.family: "Material Symbols Rounded"
-                                        color: root.foreground
-                                    }
-
-                                }
-
-                                Text {
-                                    text: tabCheckItem.modelData.icon
-                                    font.pixelSize: 14
-                                    font.family: "Material Symbols Rounded"
-                                    color: tabCheckItem.isChecked ? root.color1 : root.textMuted
-                                }
-
-                                Text {
-                                    text: tabCheckItem.modelData.name
-                                    font.family: "Google Sans"
-                                    font.pixelSize: 11
-                                    font.bold: tabCheckItem.isChecked
-                                    color: tabCheckItem.isChecked ? root.textBright : root.textColor
-                                }
-
-                            }
-
-                            HoverHandler {
-                                id: checkItemH
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    var current = presetsTabCol.selectedTabsToSave.slice();
-                                    var idx = current.indexOf(tabCheckItem.modelData.id);
-                                    if (idx !== -1)
-                                        current.splice(idx, 1);
-                                    else
-                                        current.push(tabCheckItem.modelData.id);
-                                    presetsTabCol.selectedTabsToSave = current;
-                                }
-                            }
-
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: 120
-                                }
-
-                            }
-
-                            Behavior on border.color {
-                                ColorAnimation {
-                                    duration: 120
-                                }
-
-                            }
-
-                        }
-
-                    }
-
-                }
-
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 38
-                    radius: 10
-                    color: root.surface
-                    border.color: newPresetNameInput.activeFocus ? root.color1 : Qt.alpha(root.borderCol, 0.4)
-                    border.width: 0
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        spacing: 8
-
-                        Text {
-                            text: "edit"
-                            font.pixelSize: 16
-                            font.family: "Material Symbols Rounded"
-                            color: newPresetNameInput.activeFocus ? root.color1 : root.textMuted
-                        }
-
-                        TextInput {
-                            id: newPresetNameInput
-
-                            Layout.fillWidth: true
-                            text: presetsTabCol.newPresetName
-                            onTextChanged: presetsTabCol.newPresetName = text
-                            color: root.textBright
-                            font.family: "Google Sans"
-                            font.pixelSize: 12
-                            selectByMouse: true
-                            verticalAlignment: TextInput.AlignVCenter
-                            onAccepted: saveConfirmBtnMa.clicked(null)
-
-                            Text {
-                                anchors.fill: parent
-                                text: qsTr("Enter a preset name (e.g. Cyberpunk Purple, Minimal Gray)...")
-                                color: root.textMuted
-                                font.family: "Google Sans"
-                                font.pixelSize: 12
-                                verticalAlignment: Text.AlignVCenter
-                                visible: !parent.text && !parent.activeFocus
-                            }
-
-                        }
-
-                    }
-
-                }
-
-                SettingButton {
-                    text: qsTr("Save Preset")
-                    icon: "save"
-                    variant: "primary"
-                    enabled: presetsTabCol.selectedTabsToSave.length > 0
-                    opacity: presetsTabCol.selectedTabsToSave.length > 0 ? 1 : 0.6
-                    onClicked: {
-                        if (presetsTabCol.selectedTabsToSave.length === 0) {
-                            presetsTabCol.statusMessage = qsTr("Please select at least one tab to include in preset");
-                            statusClearTimer.restart();
-                            return ;
-                        }
-                        var nameToSave = presetsTabCol.newPresetName.trim();
-                        if (!nameToSave)
-                            nameToSave = (Config.cfg.theme || "Preset") + " Look";
-
-                        PresetService.saveCurrentPreset(nameToSave, presetsTabCol.selectedTabsToSave);
-                    }
-                }
-
-            }
-
-        }
-
-        Behavior on implicitHeight {
-            NumberAnimation {
-                duration: 180
-                easing.type: Easing.OutCubic
-            }
-
-        }
-
-    }
-
-    Rectangle {
-        visible: presetsTabCol.filteredPresets.length === 0
-        Layout.fillWidth: true
-        implicitHeight: 180
-        radius: 14
-        color: root.surfaceContainer
-        border.color: Qt.alpha(root.borderCol, 0.4)
-        border.width: 0
-
-        ColumnLayout {
-            anchors.centerIn: parent
+        RowLayout {
+            Layout.fillWidth: true
             spacing: 10
 
             Text {
+                text: "backup"
+                font.pixelSize: 18
+                font.family: "Material Symbols Rounded"
+                color: root.color1
+            }
+
+            Text {
+                text: qsTr("Create System Configuration Snapshot")
+                font.family: "Google Sans"
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+                color: root.textBright
+            }
+
+            Item { Layout.fillWidth: true }
+
+            SettingButton {
+                text: qsTr("Select All")
+                compact: true
+                variant: "secondary"
+                onClicked: presetsTabCol.selectedModulesToSave = presetsTabCol.allModuleIds.slice()
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Text {
+                text: qsTr("Modules to Include in Snapshot")
+                font.family: "Google Sans"
+                font.pixelSize: 11
+                font.weight: Font.DemiBold
+                color: root.textMuted
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Repeater {
+                    model: presetsTabCol.allSystemModules
+
+                    delegate: Rectangle {
+                        id: saveModChip
+                        required property var modelData
+                        readonly property bool isChecked: presetsTabCol.selectedModulesToSave.indexOf(modelData.id) !== -1
+
+                        implicitHeight: 32
+                        implicitWidth: saveModRow.implicitWidth + 22
+                        radius: Config.m3PillRadius(implicitHeight)
+                        color: isChecked
+                            ? Colors.m3SecondaryContainer
+                            : (saveModH.hovered ? Qt.alpha(Colors.m3SecondaryContainer, 0.45) : Colors.m3SurfaceContainerHigh)
+
+                        Behavior on color { ColorAnimation { duration: 130; easing.type: Easing.OutCubic } }
+
+                        RowLayout {
+                            id: saveModRow
+                            anchors.centerIn: parent
+                            spacing: 6
+
+                            Text {
+                                text: saveModChip.isChecked ? "check" : saveModChip.modelData.icon
+                                font.pixelSize: 14
+                                font.family: "Material Symbols Rounded"
+                                color: saveModChip.isChecked ? Colors.m3OnSecondaryContainer : root.textMuted
+                            }
+
+                            Text {
+                                text: saveModChip.modelData.name
+                                font.family: "Google Sans"
+                                font.pixelSize: 11
+                                font.weight: saveModChip.isChecked ? Font.DemiBold : Font.Medium
+                                color: saveModChip.isChecked ? Colors.m3OnSecondaryContainer : root.textColor
+                            }
+                        }
+
+                        HoverHandler { id: saveModH }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                var cur = presetsTabCol.selectedModulesToSave.slice();
+                                var idx = cur.indexOf(saveModChip.modelData.id);
+                                if (idx !== -1) cur.splice(idx, 1);
+                                else cur.push(saveModChip.modelData.id);
+                                presetsTabCol.selectedModulesToSave = cur;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 40
+                radius: Config.m3PillRadius(implicitHeight)
+                color: Colors.m3SurfaceContainerHigh
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    spacing: 8
+
+                    Text {
+                        text: "edit"
+                        font.pixelSize: 16
+                        font.family: "Material Symbols Rounded"
+                        color: newPresetNameInput.activeFocus ? root.color1 : root.textMuted
+                    }
+
+                    TextInput {
+                        id: newPresetNameInput
+                        Layout.fillWidth: true
+                        text: presetsTabCol.newPresetName
+                        onTextChanged: presetsTabCol.newPresetName = text
+                        color: root.textBright
+                        font.family: "Google Sans"
+                        font.pixelSize: 12
+                        selectByMouse: true
+                        verticalAlignment: TextInput.AlignVCenter
+                        onAccepted: confirmSavePresetBtn.clicked()
+
+                        Text {
+                            anchors.fill: parent
+                            text: qsTr("Enter a profile name (e.g. Work Setup, Dual Monitor Backup)...")
+                            color: root.textMuted
+                            font.family: "Google Sans"
+                            font.pixelSize: 12
+                            verticalAlignment: Text.AlignVCenter
+                            visible: !parent.text && !parent.activeFocus
+                        }
+                    }
+                }
+            }
+
+            SettingButton {
+                id: confirmSavePresetBtn
+                text: qsTr("Save Snapshot")
+                icon: "save"
+                variant: "primary"
+                disabled: presetsTabCol.selectedModulesToSave.length === 0
+                onClicked: {
+                    if (presetsTabCol.selectedModulesToSave.length === 0) return;
+                    var nameToSave = presetsTabCol.newPresetName.trim();
+                    if (!nameToSave)
+                        nameToSave = qsTr("Profile ") + Qt.formatDateTime(new Date(), "yyyy-MM-dd HH:mm");
+                    PresetService.saveCurrentPreset(nameToSave, presetsTabCol.selectedModulesToSave);
+                }
+            }
+        }
+    }
+
+    // Empty State
+    SettingCard {
+        visible: presetsTabCol.filteredPresets.length === 0
+        implicitHeight: 190
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 8
+
+            Item { Layout.fillHeight: true }
+
+            Text {
                 Layout.alignment: Qt.AlignHCenter
-                text: "style"
-                font.pixelSize: 48
+                text: "inventory_2"
+                font.pixelSize: 42
                 font.family: "Material Symbols Rounded"
                 color: root.textMuted
             }
 
             Text {
                 Layout.alignment: Qt.AlignHCenter
-                text: (PresetService.presets && PresetService.presets.length > 0) ? qsTr("No presets found matching '%1'").arg(presetsTabCol.searchQuery) : qsTr("No appearance presets saved yet")
+                text: (PresetService.presets && PresetService.presets.length > 0)
+                    ? qsTr("No presets found matching '%1'").arg(presetsTabCol.searchQuery)
+                    : qsTr("No configuration snapshots saved yet")
                 font.family: "Google Sans"
                 font.pixelSize: 14
-                font.bold: true
+                font.weight: Font.DemiBold
                 color: root.textBright
             }
 
             Text {
                 Layout.alignment: Qt.AlignHCenter
-                text: (PresetService.presets && PresetService.presets.length > 0) ? qsTr("Try clearing your search query") : qsTr("Click '+ Save Current Look' above to save your first preset snapshot")
+                text: (PresetService.presets && PresetService.presets.length > 0)
+                    ? qsTr("Try clearing your search filter")
+                    : qsTr("Click '+ Save Preset' to back up your full Asura configuration, or Import an existing snapshot")
                 font.family: "Google Sans"
                 font.pixelSize: 11
                 color: root.textMuted
             }
 
+            Item { Layout.fillHeight: true }
         }
-
     }
 
-    GridLayout {
-        id: presetGrid
-
+    // Clean Horizontal List of Full Snapshot Cards (M3 surfaceContainer, zero 1px borders)
+    ColumnLayout {
         visible: presetsTabCol.filteredPresets.length > 0
         Layout.fillWidth: true
-        columns: 2
-        columnSpacing: 14
-        rowSpacing: 14
+        spacing: 10
 
         Repeater {
             model: presetsTabCol.filteredPresets
 
             delegate: Rectangle {
-                id: presetCard
-
+                id: presetRowCard
                 required property var modelData
                 required property int index
-                readonly property bool isActiveRice: {
-                    if (PresetService.activePresetId === modelData.id)
-                        return true;
 
-                    if (Config.cfg && Config.cfg.wallpaper && modelData.wallpaperCopyPath && Config.cfg.wallpaper.indexOf(modelData.id) !== -1)
-                        return true;
-
-                    return false;
-                }
-                readonly property bool hasExtraSettings: {
-                    if (presetCard.modelData.hasExtraSettings !== undefined)
-                        return Boolean(presetCard.modelData.hasExtraSettings);
-
-                    var tabs = presetCard.modelData.tabs || presetCard.modelData.components || [];
-                    if (!Array.isArray(tabs))
-                        return false;
-
-                    for (var i = 0; i < tabs.length; i++) {
-                        if (presetsTabCol.defaultTabsList.indexOf(tabs[i]) === -1)
-                            return true;
-
-                    }
-                    return false;
-                }
                 readonly property bool isConfirmingThis: presetsTabCol.confirmingActionId === modelData.id
+                readonly property var includedModules: presetsTabCol.normalizedPresetModules(modelData)
+                readonly property bool hasThumbnail: !!(modelData.wallpaperCopyPath && String(modelData.wallpaperCopyPath).length > 0)
 
                 Layout.fillWidth: true
-                Layout.preferredWidth: (presetGrid.width - presetGrid.columnSpacing) / 2
-                Layout.minimumWidth: 320
-                implicitHeight: 246
-                radius: 14
-                color: root.surfaceContainer
-                border.color: presetCard.isActiveRice ? root.color1 : (presetCard.hasExtraSettings ? (presetCardH.hovered ? "#e5c890" : Qt.alpha("#e5c890", 0.45)) : (presetCardH.hovered ? Qt.alpha(root.color1, 0.35) : Qt.alpha(root.borderCol, 0.4)))
-                border.width: (presetCard.isActiveRice || presetCard.hasExtraSettings) ? 2 : 0
+                implicitHeight: rowCardCol.implicitHeight + 32
+                radius: Config.m3CardRadius
+                color: presetRowH.hovered
+                    ? Qt.alpha(Colors.m3SurfaceContainerHigh, Math.min(1.0, Config.effectiveGeneralOpacity + 0.08))
+                    : Qt.alpha(Colors.m3SurfaceContainer, Math.min(1.0, Config.effectiveGeneralOpacity + 0.05))
                 clip: true
 
-                HoverHandler {
-                    id: presetCardH
-                }
+                Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
+
+                HoverHandler { id: presetRowH }
 
                 ColumnLayout {
-                    anchors.fill: parent
-                    spacing: 0
+                    id: rowCardCol
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.margins: 16
+                    spacing: 12
 
-                    Rectangle {
+                    // Main horizontal profile row
+                    RowLayout {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 116
-                        color: root.surface
-                        clip: true
+                        spacing: 14
 
-                        Image {
-                            anchors.fill: parent
-                            source: presetCard.modelData.wallpaperCopyPath ? ("file://" + presetCard.modelData.wallpaperCopyPath) : ""
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            sourceSize: Qt.size(360, 160)
-                        }
-
+                        // Discrete mini-thumbnail or tonal icon badge (real rounded clipping via OpacityMask, respects global curvature)
                         Rectangle {
-                            anchors.fill: parent
+                            id: miniThumbContainer
+                            readonly property int thumbRadius: Math.min(10, Config.m3ItemRadius)
 
-                            gradient: Gradient {
-                                GradientStop {
-                                    position: 0
-                                    color: Qt.alpha("#000000", 0.45)
-                                }
+                            Layout.alignment: Qt.AlignVCenter
+                            implicitWidth: 64
+                            implicitHeight: 46
+                            radius: thumbRadius
+                            color: Colors.m3IconContainer
+                            clip: true
 
-                                GradientStop {
-                                    position: 0.5
-                                    color: "transparent"
-                                }
-
-                                GradientStop {
-                                    position: 1
-                                    color: Qt.alpha("#000000", 0.7)
-                                }
-
+                            Image {
+                                id: miniThumb
+                                anchors.fill: parent
+                                visible: false
+                                source: presetRowCard.hasThumbnail ? ("file://" + presetRowCard.modelData.wallpaperCopyPath) : ""
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                sourceSize: Qt.size(160, 110)
                             }
 
-                        }
+                            OpacityMask {
+                                anchors.fill: miniThumb
+                                source: miniThumb
+                                visible: presetRowCard.hasThumbnail && miniThumb.status === Image.Ready
+                                maskSource: Rectangle {
+                                    width: miniThumbContainer.width
+                                    height: miniThumbContainer.height
+                                    radius: miniThumbContainer.thumbRadius
+                                }
+                            }
 
-                        RowLayout {
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.margins: 8
-                            spacing: 6
-
-                            Rectangle {
-                                visible: presetCard.isActiveRice
-                                implicitHeight: 22
-                                implicitWidth: activeBadgeText.implicitWidth + 28
-                                radius: 11
+                            Text {
+                                anchors.centerIn: parent
+                                visible: !(presetRowCard.hasThumbnail && miniThumb.status === Image.Ready)
+                                text: "inventory_2"
+                                font.pixelSize: 22
+                                font.family: "Material Symbols Rounded"
                                 color: root.color1
-
-                                RowLayout {
-                                    anchors.centerIn: parent
-                                    spacing: 4
-
-                                    Text {
-                                        text: "check"
-                                        font.pixelSize: 11
-                                        font.family: "Material Symbols Rounded"
-                                        color: root.foreground
-                                    }
-
-                                    Text {
-                                        id: activeBadgeText
-
-                                        text: qsTr("ACTIVE")
-                                        font.family: "Google Sans"
-                                        font.pixelSize: 9
-                                        font.bold: true
-                                        color: root.foreground
-                                    }
-
-                                }
-
                             }
 
+                            // Subtle accent dot in bottom-right corner
                             Rectangle {
-                                visible: presetCard.hasExtraSettings
-                                implicitHeight: 22
-                                implicitWidth: extraBadgeLayout.implicitWidth + 14
-                                radius: 11
-                                color: Qt.alpha("#e5c890", 0.95)
-
-                                RowLayout {
-                                    id: extraBadgeLayout
-
-                                    anchors.centerIn: parent
-                                    spacing: 4
-
-                                    Text {
-                                        text: "tune"
-                                        font.pixelSize: 11
-                                        font.family: "Material Symbols Rounded"
-                                        color: "#1e1e2e"
-                                    }
-
-                                    Text {
-                                        id: extraBadgeText
-
-                                        text: qsTr("EXTENDED")
-                                        font.family: "Google Sans"
-                                        font.pixelSize: 9
-                                        font.bold: true
-                                        color: "#1e1e2e"
-                                    }
-
-                                }
-
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                anchors.margins: 5
+                                width: 10
+                                height: 10
+                                radius: 5
+                                color: presetRowCard.modelData.primaryColor || root.color1
                             }
-
-                            Item {
-                                Layout.fillWidth: true
-                            }
-
-                            Rectangle {
-                                implicitHeight: 20
-                                implicitWidth: dateBadgeText.implicitWidth + 12
-                                radius: 10
-                                color: Qt.alpha("#000000", 0.65)
-
-                                Text {
-                                    id: dateBadgeText
-
-                                    anchors.centerIn: parent
-                                    text: presetsTabCol.formatDate(presetCard.modelData.updatedAt || presetCard.modelData.createdAt)
-                                    font.family: "Google Sans"
-                                    font.pixelSize: 9
-                                    color: "#ffffff"
-                                }
-
-                            }
-
                         }
 
-                        RowLayout {
-                            anchors.bottom: parent.bottom
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.margins: 8
-                            spacing: 6
-
-                            Rectangle {
-                                implicitHeight: 20
-                                implicitWidth: themePillRow.implicitWidth + 12
-                                radius: 6
-                                color: Qt.alpha("#000000", 0.75)
-
-                                RowLayout {
-                                    id: themePillRow
-
-                                    anchors.centerIn: parent
-                                    spacing: 4
-
-                                    Text {
-                                        text: "palette"
-                                        font.pixelSize: 11
-                                        font.family: "Material Symbols Rounded"
-                                        color: presetCard.modelData.primaryColor || root.color1
-                                    }
-
-                                    Text {
-                                        id: themePillText
-
-                                        text: (presetCard.modelData.theme || "Theme") + (presetCard.modelData.isDarkMode ? " (Dark)" : " (Light)")
-                                        font.family: "Google Sans"
-                                        font.pixelSize: 9
-                                        font.bold: true
-                                        color: "#ffffff"
-                                    }
-
-                                    Rectangle {
-                                        visible: !!presetCard.modelData.primarySlot
-                                        implicitHeight: 14
-                                        implicitWidth: slotPillText.implicitWidth + 8
-                                        radius: 3
-                                        color: Qt.alpha(presetCard.modelData.primaryColor || root.color1, 0.35)
-
-                                        Text {
-                                            id: slotPillText
-
-                                            anchors.centerIn: parent
-                                            text: (presetCard.modelData.primarySlot || "").toUpperCase()
-                                            font.family: "Google Sans"
-                                            font.pixelSize: 8
-                                            font.bold: true
-                                            color: "#ffffff"
-                                        }
-
-                                    }
-
-                                }
-
-                            }
-
-                        }
-
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-
+                        // Name + Timestamp + Module Chips
                         ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 10
-                            spacing: 8
-                            visible: !presetCard.isConfirmingThis
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            spacing: 6
 
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 8
 
                                 Text {
-                                    Layout.fillWidth: true
-                                    text: presetCard.modelData.name || "Preset"
+                                    text: presetRowCard.modelData.name || qsTr("Unnamed Preset")
                                     font.family: "Google Sans"
                                     font.pixelSize: 13
-                                    font.bold: true
+                                    font.weight: Font.DemiBold
                                     color: root.textBright
                                     elide: Text.ElideRight
+                                    Layout.maximumWidth: 260
                                 }
 
                                 Rectangle {
-                                    visible: presetCard.hasExtraSettings
-                                    implicitHeight: 18
-                                    implicitWidth: extraTagRow.implicitWidth + 10
-                                    radius: 9
-                                    color: Qt.alpha("#e5c890", 0.16)
-                                    border.color: Qt.alpha("#e5c890", 0.5)
-                                    border.width: 0
+                                    visible: Boolean(presetRowCard.modelData.builtIn)
+                                    implicitHeight: 20
+                                    implicitWidth: defaultPresetBadgeRow.implicitWidth + 12
+                                    radius: Config.m3PillRadius(implicitHeight)
+                                    color: Colors.m3SurfaceContainerHigh
 
                                     RowLayout {
-                                        id: extraTagRow
-
+                                        id: defaultPresetBadgeRow
                                         anchors.centerIn: parent
-                                        spacing: 3
+                                        spacing: 4
 
                                         Text {
-                                            text: "extension"
-                                            font.pixelSize: 10
+                                            text: "verified"
+                                            font.pixelSize: 11
                                             font.family: "Material Symbols Rounded"
-                                            color: "#e5c890"
+                                            color: root.color1
                                         }
 
                                         Text {
-                                            text: qsTr("Extended")
+                                            text: qsTr("Default")
                                             font.family: "Google Sans"
-                                            font.pixelSize: 8
+                                            font.pixelSize: 9
                                             font.bold: true
-                                            color: "#e5c890"
+                                            color: root.textBright
+                                        }
+                                    }
+                                }
+
+                                Item { Layout.fillWidth: true }
+
+                                Text {
+                                    visible: !Boolean(presetRowCard.modelData.builtIn)
+                                    text: presetsTabCol.formatDate(presetRowCard.modelData.updatedAt || presetRowCard.modelData.createdAt)
+                                    font.family: "Google Sans"
+                                    font.pixelSize: 10
+                                    color: root.textMuted
+                                }
+                            }
+
+                            // Clean single-badge for full snapshots, or individual chips for partial snapshots
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+                                visible: presetRowCard.includedModules.length === presetsTabCol.allModuleIds.length
+
+                                Rectangle {
+                                    implicitHeight: 22
+                                    implicitWidth: fullBadgeRow.implicitWidth + 14
+                                    radius: Config.m3PillRadius(implicitHeight)
+                                    color: Colors.m3SecondaryContainer
+
+                                    RowLayout {
+                                        id: fullBadgeRow
+                                        anchors.centerIn: parent
+                                        spacing: 5
+
+                                        Text {
+                                            text: "verified"
+                                            font.pixelSize: 12
+                                            font.family: "Material Symbols Rounded"
+                                            color: Colors.m3OnSecondaryContainer
                                         }
 
+                                        Text {
+                                            text: qsTr("All %1 modules").arg(presetRowCard.includedModules.length)
+                                            font.family: "Google Sans"
+                                            font.pixelSize: 10
+                                            font.weight: Font.Medium
+                                            color: Colors.m3OnSecondaryContainer
+                                        }
                                     }
-
                                 }
-
-                                RowLayout {
-                                    spacing: 4
-
-                                    Rectangle {
-                                        implicitWidth: 14
-                                        implicitHeight: 14
-                                        radius: 7
-                                        color: presetCard.modelData.primaryColor || root.color1
-                                        border.color: Qt.alpha(root.borderCol, 0.5)
-                                        border.width: 0
-                                    }
-
-                                    Rectangle {
-                                        implicitWidth: 14
-                                        implicitHeight: 14
-                                        radius: 7
-                                        color: presetCard.modelData.secondaryColor || root.color2
-                                        border.color: Qt.alpha(root.borderCol, 0.5)
-                                        border.width: 0
-                                    }
-
-                                    Rectangle {
-                                        implicitWidth: 14
-                                        implicitHeight: 14
-                                        radius: 7
-                                        color: presetCard.modelData.surfaceColor || root.surface
-                                        border.color: Qt.alpha(root.borderCol, 0.5)
-                                        border.width: 0
-                                    }
-
-                                    Rectangle {
-                                        implicitWidth: 14
-                                        implicitHeight: 14
-                                        radius: 7
-                                        color: presetCard.modelData.backgroundColor || root.background
-                                        border.color: Qt.alpha(root.borderCol, 0.5)
-                                        border.width: 0
-                                    }
-
-                                }
-
                             }
 
                             Flow {
                                 Layout.fillWidth: true
+                                spacing: 5
+                                visible: presetRowCard.includedModules.length !== presetsTabCol.allModuleIds.length
+
+                                Repeater {
+                                    model: presetRowCard.includedModules
+
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        readonly property var meta: presetsTabCol.moduleMeta(modelData)
+
+                                        visible: meta !== null
+                                        implicitHeight: 20
+                                        implicitWidth: chipRow.implicitWidth + 10
+                                        radius: Config.m3PillRadius(implicitHeight)
+                                        color: Colors.m3SurfaceContainerHigh
+
+                                        RowLayout {
+                                            id: chipRow
+                                            anchors.centerIn: parent
+                                            spacing: 4
+
+                                            Text {
+                                                text: meta ? meta.icon : ""
+                                                font.pixelSize: 11
+                                                font.family: "Material Symbols Rounded"
+                                                color: root.color1
+                                            }
+
+                                            Text {
+                                                text: meta ? meta.name : ""
+                                                font.family: "Google Sans"
+                                                font.pixelSize: 9
+                                                font.weight: Font.Medium
+                                                color: root.textMuted
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Right-aligned action buttons: Restore, Update, Export, Delete
+                        RowLayout {
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 6
+
+                            // Soft tonal Restore button (reserves bright primary for main Save Preset CTA)
+                            Rectangle {
+                                id: restoreRowBtn
+                                implicitWidth: restoreBtnRow.implicitWidth + 22
+                                implicitHeight: 34
+                                radius: Config.m3PillRadius(implicitHeight)
+                                color: restoreBtnH.hovered ? Qt.lighter(Colors.m3SecondaryContainer, 1.12) : Colors.m3SecondaryContainer
+
+                                Behavior on color { ColorAnimation { duration: 130; easing.type: Easing.OutCubic } }
+
+                                HoverHandler { id: restoreBtnH }
+
+                                RowLayout {
+                                    id: restoreBtnRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+
+                                    Text {
+                                        text: "restore"
+                                        font.pixelSize: 15
+                                        font.family: "Material Symbols Rounded"
+                                        color: Colors.m3OnSecondaryContainer
+                                    }
+
+                                    Text {
+                                        text: qsTr("Restore")
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 12
+                                        font.weight: Font.Medium
+                                        color: Colors.m3OnSecondaryContainer
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        presetsTabCol.confirmingActionId = presetRowCard.modelData.id;
+                                        presetsTabCol.confirmingActionType = "restore";
+                                        presetsTabCol.selectedModulesToRestore = presetRowCard.includedModules.slice();
+                                    }
+                                }
+                            }
+
+                            SettingButton {
+                                visible: !Boolean(presetRowCard.modelData.builtIn)
+                                text: qsTr("Update")
+                                icon: "sync"
+                                variant: "secondary"
+                                compact: true
+                                onClicked: {
+                                    presetsTabCol.confirmingActionId = presetRowCard.modelData.id;
+                                    presetsTabCol.confirmingActionType = "overwrite";
+                                }
+                            }
+
+                            SettingButton {
+                                icon: "upload"
+                                variant: "secondary"
+                                compact: true
+                                ToolTip.visible: exportBtnH.hovered
+                                ToolTip.text: qsTr("Export preset archive")
+                                HoverHandler { id: exportBtnH }
+                                onClicked: {
+                                    var safeName = (presetRowCard.modelData.name || "asura-preset").replace(/[^a-zA-Z0-9_\-]+/g, "_");
+                                    presetsTabCol.pendingExportPresetId = presetRowCard.modelData.id;
+                                    exportFileProc.command = [
+                                        "bash", "-c",
+                                        "f=$(zenity --file-selection --save --confirm-overwrite --title='Export Asura Preset' --filename='" + safeName + ".tar.gz' 2>/dev/null); if [ -n \"$f\" ]; then printf '%s' \"$f\"; fi"
+                                    ];
+                                    exportFileProc.running = false;
+                                    exportFileProc.running = true;
+                                }
+                            }
+
+                            SettingButton {
+                                visible: !Boolean(presetRowCard.modelData.builtIn)
+                                icon: "delete"
+                                variant: "danger"
+                                compact: true
+                                ToolTip.visible: delBtnH.hovered
+                                ToolTip.text: qsTr("Delete preset")
+                                HoverHandler { id: delBtnH }
+                                onClicked: {
+                                    presetsTabCol.confirmingActionId = presetRowCard.modelData.id;
+                                    presetsTabCol.confirmingActionType = "delete";
+                                }
+                            }
+                        }
+                    }
+
+                    // Inline Confirmation Panel (Restore with module selection / Update / Delete)
+                    Rectangle {
+                        visible: presetRowCard.isConfirmingThis
+                        Layout.fillWidth: true
+                        implicitHeight: confirmInnerCol.implicitHeight + 24
+                        radius: 14
+                        color: Colors.m3SurfaceContainerHigh
+
+                        ColumnLayout {
+                            id: confirmInnerCol
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.margins: 12
+                            spacing: 10
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                Text {
+                                    text: presetsTabCol.confirmingActionType === "delete"
+                                        ? "warning"
+                                        : (presetsTabCol.confirmingActionType === "overwrite" ? "sync" : "restore")
+                                    font.pixelSize: 18
+                                    font.family: "Material Symbols Rounded"
+                                    color: presetsTabCol.confirmingActionType === "delete" ? Colors.cfg.error : root.color1
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: {
+                                            if (presetsTabCol.confirmingActionType === "delete")
+                                                return qsTr("Delete preset '%1'?").arg(presetRowCard.modelData.name);
+                                            if (presetsTabCol.confirmingActionType === "overwrite")
+                                                return qsTr("Update '%1' with your current system configuration?").arg(presetRowCard.modelData.name);
+                                            return qsTr("Restore '%1'").arg(presetRowCard.modelData.name);
+                                        }
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 12
+                                        font.weight: Font.DemiBold
+                                        color: presetsTabCol.confirmingActionType === "delete" ? Colors.cfg.error : root.textBright
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: {
+                                            if (presetsTabCol.confirmingActionType === "delete")
+                                                return qsTr("This permanently removes the snapshot file and its archived wallpaper.");
+                                            if (presetsTabCol.confirmingActionType === "overwrite")
+                                                return qsTr("Replaces the saved snapshot with your current Appearance, Display, Power, Input, Apps, Notifications, and Shortcuts.");
+                                            return qsTr("Choose which modules to restore. Selected modules will overwrite your current settings.");
+                                        }
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 10
+                                        color: root.textMuted
+                                        wrapMode: Text.WordWrap
+                                    }
+                                }
+                            }
+
+                            // Selective Restore Checkboxes
+                            Flow {
+                                visible: presetsTabCol.confirmingActionType === "restore"
+                                Layout.fillWidth: true
                                 spacing: 6
 
                                 Repeater {
-                                    model: {
-                                        var tabs = presetCard.modelData.tabs;
-                                        if (tabs && Array.isArray(tabs) && tabs.length > 0)
-                                            return tabs;
-
-                                        var comps = presetCard.modelData.components;
-                                        if (comps && Array.isArray(comps) && comps.length > 0)
-                                            return comps;
-
-                                        return ["theme", "general", "windows", "bar", "launcher", "apptheming"];
-                                    }
+                                    model: presetRowCard.includedModules
 
                                     delegate: Rectangle {
-                                        id: compPill
-
+                                        id: restoreModChip
                                         required property var modelData
-                                        readonly property bool isExtraComp: presetsTabCol.defaultTabsList.indexOf(String(modelData).toLowerCase()) === -1
-                                        readonly property var tabInfo: {
-                                            var key = String(modelData).toLowerCase();
-                                            if (key.indexOf("theme") !== -1)
-                                                return {
-                                                "icon": "palette",
-                                                "name": "Theme"
-                                            };
+                                        readonly property var meta: presetsTabCol.moduleMeta(modelData)
+                                        readonly property bool isChecked: presetsTabCol.selectedModulesToRestore.indexOf(modelData) !== -1
 
-                                            if (key.indexOf("gen") !== -1)
-                                                return {
-                                                "icon": "tune",
-                                                "name": "General"
-                                            };
+                                        visible: meta !== null
+                                        implicitHeight: 30
+                                        implicitWidth: rChipRow.implicitWidth + 20
+                                        radius: Config.m3PillRadius(implicitHeight)
+                                        color: isChecked ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainer
 
-                                            if (key.indexOf("win") !== -1)
-                                                return {
-                                                "icon": "desktop_windows",
-                                                "name": "Windows"
-                                            };
-
-                                            if (key.indexOf("bar") !== -1)
-                                                return {
-                                                "icon": "dock",
-                                                "name": "Bar"
-                                            };
-
-                                            if (key.indexOf("launch") !== -1)
-                                                return {
-                                                "icon": "rocket_launch",
-                                                "name": "Launcher"
-                                            };
-
-                                            if (key.indexOf("apptheming") !== -1 || key.indexOf("theming") !== -1)
-                                                return {
-                                                "icon": "format_paint",
-                                                "name": "Theming"
-                                            };
-
-                                            if (key.indexOf("app") !== -1)
-                                                return {
-                                                "icon": "apps",
-                                                "name": "Apps"
-                                            };
-
-                                            if (key.indexOf("notif") !== -1)
-                                                return {
-                                                "icon": "notifications",
-                                                "name": "Notif"
-                                            };
-
-                                            if (key.indexOf("default") !== -1)
-                                                return {
-                                                "icon": "apps",
-                                                "name": "Default"
-                                            };
-
-                                            if (key.indexOf("clock") !== -1 || key.indexOf("date") !== -1)
-                                                return {
-                                                "icon": "schedule",
-                                                "name": "Clock"
-                                            };
-
-                                            if (key.indexOf("mon") !== -1)
-                                                return {
-                                                "icon": "monitor",
-                                                "name": "Monitors"
-                                            };
-
-                                            if (key.indexOf("short") !== -1 || key === "shortcuts")
-                                                return {
-                                                "icon": "shortcut",
-                                                "name": "Shortcuts"
-                                            };
-
-                                            if (key.indexOf("key") !== -1 || key.indexOf("mouse") !== -1 || key.indexOf("input") !== -1)
-                                                return {
-                                                "icon": "keyboard",
-                                                "name": "Input"
-                                            };
-
-                                            return {
-                                                "icon": "style",
-                                                "name": String(modelData)
-                                            };
-                                        }
-
-                                        implicitHeight: 18
-                                        implicitWidth: pillRow.implicitWidth + (isExtraComp ? 10 : 6)
-                                        radius: 4
-                                        color: isExtraComp ? Qt.alpha("#e5c890", 0.16) : Qt.alpha(root.surface, 0.4)
-                                        border.color: isExtraComp ? Qt.alpha("#e5c890", 0.55) : Qt.alpha(root.borderCol, 0.25)
-                                        border.width: 0
+                                        Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                                         RowLayout {
-                                            id: pillRow
-
+                                            id: rChipRow
                                             anchors.centerIn: parent
-                                            spacing: 3
+                                            spacing: 5
 
                                             Text {
-                                                text: compPill.tabInfo.icon
-                                                font.pixelSize: 11
+                                                text: restoreModChip.isChecked ? "check" : (meta ? meta.icon : "")
+                                                font.pixelSize: 13
                                                 font.family: "Material Symbols Rounded"
-                                                color: compPill.isExtraComp ? "#e5c890" : root.color1
+                                                color: restoreModChip.isChecked ? Colors.m3OnSecondaryContainer : root.textMuted
                                             }
 
                                             Text {
-                                                text: compPill.tabInfo.name
+                                                text: meta ? meta.name : ""
                                                 font.family: "Google Sans"
-                                                font.pixelSize: 9
-                                                font.bold: compPill.isExtraComp
-                                                color: compPill.isExtraComp ? "#e5c890" : root.textMuted
+                                                font.pixelSize: 11
+                                                font.weight: restoreModChip.isChecked ? Font.DemiBold : Font.Medium
+                                                color: restoreModChip.isChecked ? Colors.m3OnSecondaryContainer : root.textColor
                                             }
-
                                         }
 
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                var cur = presetsTabCol.selectedModulesToRestore.slice();
+                                                var idx = cur.indexOf(restoreModChip.modelData);
+                                                if (idx !== -1) cur.splice(idx, 1);
+                                                else cur.push(restoreModChip.modelData);
+                                                presetsTabCol.selectedModulesToRestore = cur;
+                                            }
+                                        }
                                     }
-
                                 }
-
-                            }
-
-                            Item {
-                                Layout.fillHeight: true
                             }
 
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 8
 
-                                SettingButton {
-                                    Layout.fillWidth: true
-                                    text: presetCard.isActiveRice ? qsTr("Applied") : qsTr("Apply")
-                                    icon: presetCard.isActiveRice ? "check" : "play_arrow"
-                                    variant: presetCard.isActiveRice ? "secondary" : "primary"
-                                    compact: true
-                                    onClicked: {
-                                        PresetService.applyPreset(presetCard.modelData.id);
-                                    }
-                                }
-
-                                SettingButton {
-                                    text: qsTr("Update")
-                                    icon: "sync"
-                                    variant: "secondary"
-                                    compact: true
-                                    onClicked: {
-                                        presetsTabCol.confirmingActionId = presetCard.modelData.id;
-                                        presetsTabCol.confirmingActionType = "overwrite";
-                                    }
-                                }
-
-                                SettingButton {
-                                    icon: "delete"
-                                    variant: "danger"
-                                    compact: true
-                                    onClicked: {
-                                        presetsTabCol.confirmingActionId = presetCard.modelData.id;
-                                        presetsTabCol.confirmingActionType = "delete";
-                                    }
-                                }
-
-                            }
-
-                        }
-
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 10
-                            spacing: 8
-                            visible: presetCard.isConfirmingThis
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: presetsTabCol.confirmingActionType === "delete" ? qsTr("Delete preset '%1'?").arg(presetCard.modelData.name) : qsTr("Overwrite '%1' with current appearance?").arg(presetCard.modelData.name)
-                                font.family: "Google Sans"
-                                font.pixelSize: 11
-                                font.bold: true
-                                color: presetsTabCol.confirmingActionType === "delete" ? "#f38ba8" : root.color1
-                                wrapMode: Text.Wrap
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: presetsTabCol.confirmingActionType === "delete" ? qsTr("This will delete the preset snapshot and its stored wallpaper copy.") : qsTr("Your current Bar, Windows, Theme, Launcher & Wallpaper will replace this preset.")
-                                font.family: "Google Sans"
-                                font.pixelSize: 9
-                                color: root.textMuted
-                                wrapMode: Text.Wrap
-                            }
-
-                            Item {
-                                Layout.fillHeight: true
-                            }
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 8
-
-                                SettingButton {
-                                    Layout.fillWidth: true
-                                    text: presetsTabCol.confirmingActionType === "delete" ? qsTr("Yes, Delete") : qsTr("Yes, Overwrite")
-                                    variant: presetsTabCol.confirmingActionType === "delete" ? "danger" : "primary"
-                                    compact: true
-                                    onClicked: {
-                                        if (presetsTabCol.confirmingActionType === "delete") {
-                                            PresetService.deletePreset(presetCard.modelData.id);
-                                        } else {
-                                            PresetService.overwritePreset(presetCard.modelData.id);
-                                            presetsTabCol.confirmingActionId = "";
-                                            presetsTabCol.confirmingActionType = "";
-                                        }
-                                    }
-                                }
+                                Item { Layout.fillWidth: true }
 
                                 SettingButton {
                                     text: qsTr("Cancel")
@@ -1519,25 +986,32 @@ ColumnLayout {
                                     }
                                 }
 
+                                SettingButton {
+                                    text: {
+                                        if (presetsTabCol.confirmingActionType === "delete") return qsTr("Delete");
+                                        if (presetsTabCol.confirmingActionType === "overwrite") return qsTr("Confirm Update");
+                                        return (presetsTabCol.selectedModulesToRestore.length === presetRowCard.includedModules.length)
+                                            ? qsTr("Restore All")
+                                            : qsTr("Restore Selected (%1)").arg(presetsTabCol.selectedModulesToRestore.length);
+                                    }
+                                    variant: presetsTabCol.confirmingActionType === "delete" ? "danger" : "primary"
+                                    compact: true
+                                    disabled: presetsTabCol.confirmingActionType === "restore" && presetsTabCol.selectedModulesToRestore.length === 0
+                                    onClicked: {
+                                        if (presetsTabCol.confirmingActionType === "delete") {
+                                            PresetService.deletePreset(presetRowCard.modelData.id);
+                                        } else if (presetsTabCol.confirmingActionType === "overwrite") {
+                                            PresetService.overwritePreset(presetRowCard.modelData.id, presetRowCard.includedModules);
+                                        } else {
+                                            PresetService.applyPreset(presetRowCard.modelData.id, presetsTabCol.selectedModulesToRestore);
+                                        }
+                                    }
+                                }
                             }
-
                         }
-
                     }
-
                 }
-
-                Behavior on border.color {
-                    ColorAnimation {
-                        duration: 150
-                    }
-
-                }
-
             }
-
         }
-
     }
-
 }
