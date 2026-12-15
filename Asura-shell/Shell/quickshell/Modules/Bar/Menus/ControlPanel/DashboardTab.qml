@@ -61,6 +61,7 @@ RowLayout {
     property bool taskNotify: true
     property bool tabActive: false
     property bool tasksExpanded: false
+    property bool calendarExpanded: false
 
     function getMonthName(monthIndex) {
         return root.monthNames[monthIndex] || "";
@@ -363,7 +364,7 @@ RowLayout {
     Rectangle {
         id: playerCard
 
-        visible: !root.tasksExpanded
+        visible: !root.tasksExpanded && !root.calendarExpanded
         Layout.fillHeight: true
         Layout.preferredWidth: visible ? 260 : 0
         radius: Config.effectiveCardRadius
@@ -856,9 +857,30 @@ RowLayout {
             property string calendarViewMode: "monthly"
             property bool monthPickerOpen: false
             property int pickerYear: root.displayedYear
+            property var compactRangeAnchor: new Date(root.displayedYear, root.displayedMonth, root.selectedDay)
+            readonly property int timelineDayCount: root.calendarExpanded ? 7 : 3
+            readonly property int hourHeight: root.calendarExpanded ? 46 : 42
+            readonly property int timeGutterWidth: root.clock24h ? 36 : 30
+
+            function selectedDateObj() {
+                return new Date(root.displayedYear, root.displayedMonth, root.selectedDay);
+            }
+
+            function syncCompactAnchorIfNeeded() {
+                var sel = selectedDateObj();
+                if (!compactRangeAnchor) {
+                    compactRangeAnchor = sel;
+                    return;
+                }
+                var a = new Date(compactRangeAnchor.getFullYear(), compactRangeAnchor.getMonth(), compactRangeAnchor.getDate());
+                var diffDays = Math.round((sel.getTime() - a.getTime()) / 86400000);
+                if (diffDays < 0 || diffDays > 2) {
+                    compactRangeAnchor = sel;
+                }
+            }
 
             function weekStartDate() {
-                var d = new Date(root.displayedYear, root.displayedMonth, root.selectedDay);
+                var d = selectedDateObj();
                 var day = d.getDay();
                 if (Config.cfg && Config.cfg.weekStartsOnMonday) {
                     day = (day + 6) % 7;
@@ -867,8 +889,21 @@ RowLayout {
                 return d;
             }
 
+            function timelineStartDate() {
+                if (root.calendarExpanded)
+                    return weekStartDate();
+                var sel = selectedDateObj();
+                if (!compactRangeAnchor)
+                    return sel;
+                var a = new Date(compactRangeAnchor.getFullYear(), compactRangeAnchor.getMonth(), compactRangeAnchor.getDate());
+                var diffDays = Math.round((sel.getTime() - a.getTime()) / 86400000);
+                if (diffDays < 0 || diffDays > 2)
+                    return sel;
+                return a;
+            }
+
             function getWeekDayDate(colIdx) {
-                var s = weekStartDate();
+                var s = timelineStartDate();
                 return new Date(s.getFullYear(), s.getMonth(), s.getDate() + colIdx);
             }
 
@@ -877,10 +912,20 @@ RowLayout {
                 return TaskService.getTasksForDate(d.getFullYear(), d.getMonth(), d.getDate());
             }
 
+            function isTodayInTimelineRange() {
+                var n = root.currentDate;
+                for (var i = 0; i < timelineDayCount; i++) {
+                    var d = getWeekDayDate(i);
+                    if (d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate())
+                        return true;
+                }
+                return false;
+            }
+
             function getEarliestWeekTaskHour() {
                 var earliestH = 24;
                 var earliestM = 60;
-                for (var i = 0; i < 7; i++) {
+                for (var i = 0; i < timelineDayCount; i++) {
                     var tasks = getTasksForWeekDay(i);
                     for (var j = 0; j < tasks.length; j++) {
                         var h = taskStartHour(tasks[j]);
@@ -900,14 +945,22 @@ RowLayout {
             }
 
             function scrollToFirstTask() {
-                if (typeof weekScrollView === "undefined" || !weekScrollView)
+                if (typeof weekFlickable === "undefined" || !weekFlickable)
                     return ;
 
+                var now = new Date();
+                root.currentDate = now;
+                var targetHour = 8;
                 var earliest = getEarliestWeekTaskHour();
-                var targetHour = earliest >= 0 ? earliest : 8;
-                var targetY = Math.max(0, Math.floor(targetHour) * 36);
-                var maxY = Math.max(0, weekScrollView.contentHeight - weekScrollView.height);
-                weekScrollView.contentItem.contentY = Math.min(maxY, targetY);
+                if (isTodayInTimelineRange()) {
+                    var currentH = now.getHours() + now.getMinutes() / 60.0;
+                    targetHour = Math.max(0, currentH - 1.2);
+                } else if (earliest >= 0) {
+                    targetHour = Math.max(0, earliest - 0.5);
+                }
+                var targetY = Math.max(0, Math.round(targetHour * hourHeight));
+                var maxY = Math.max(0, weekFlickable.contentHeight - weekFlickable.height);
+                weekFlickable.contentY = Math.min(maxY, targetY);
             }
 
             function taskStartHour(task) {
@@ -950,34 +1003,55 @@ RowLayout {
                 var startM = taskStartMinute(task);
                 var endH = taskEndHour(task);
                 if (endH < 0)
-                    return 36;
+                    return hourHeight;
 
                 var endM = taskEndMinute(task);
                 var durationMin = (endH * 60 + endM) - (startH * 60 + startM);
                 if (durationMin <= 0)
-                    return 36;
+                    return hourHeight;
 
-                return Math.max(22, durationMin * 36 / 60);
+                return Math.max(26, Math.round(durationMin * hourHeight / 60));
             }
 
             function weekRangeLabel() {
-                var s = weekStartDate();
-                var e = getWeekDayDate(6);
+                var s = getWeekDayDate(0);
+                var e = getWeekDayDate(timelineDayCount - 1);
                 var sm = root.getShortMonthName(s.getMonth());
                 var em = root.getShortMonthName(e.getMonth());
-                if (s.getMonth() === e.getMonth())
+                if (s.getFullYear() === e.getFullYear() && s.getMonth() === e.getMonth())
                     return sm + " " + s.getDate() + " – " + e.getDate() + ", " + e.getFullYear();
 
                 return sm + " " + s.getDate() + " – " + em + " " + e.getDate() + ", " + e.getFullYear();
             }
 
             onCalendarViewModeChanged: {
-                if (calendarViewMode === "weekly")
+                if (calendarViewMode === "weekly") {
+                    syncCompactAnchorIfNeeded();
                     Qt.callLater(scrollToFirstTask);
-
+                }
             }
+
+            Connections {
+                target: root
+                function onSelectedDayChanged() { calendarCard.syncCompactAnchorIfNeeded(); }
+                function onDisplayedMonthChanged() { calendarCard.syncCompactAnchorIfNeeded(); }
+                function onDisplayedYearChanged() { calendarCard.syncCompactAnchorIfNeeded(); }
+                function onCalendarExpandedChanged() {
+                    if (calendarCard.calendarViewMode === "weekly")
+                        Qt.callLater(calendarCard.scrollToFirstTask);
+                }
+            }
+
+            Timer {
+                interval: 60000
+                repeat: true
+                running: root.tabActive && calendarCard.calendarViewMode === "weekly"
+                onTriggered: root.currentDate = new Date()
+            }
+
             Layout.fillWidth: true
-            Layout.preferredHeight: 315
+            Layout.fillHeight: root.calendarExpanded
+            Layout.preferredHeight: root.calendarExpanded ? -1 : 315
             radius: Config.effectiveCardRadius
             color: root.surface
             clip: true
@@ -1013,7 +1087,6 @@ RowLayout {
                             }
 
                             Text {
-                                visible: calendarCard.calendarViewMode === "monthly"
                                 text: calendarCard.monthPickerOpen ? "arrow_drop_up" : "arrow_drop_down"
                                 font.family: "Material Symbols Rounded"
                                 font.pixelSize: 16
@@ -1031,12 +1104,10 @@ RowLayout {
 
                         MouseArea {
                             anchors.fill: parent
-                            cursorShape: calendarCard.calendarViewMode === "monthly" ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                if (calendarCard.calendarViewMode === "monthly") {
-                                    calendarCard.pickerYear = root.displayedYear;
-                                    calendarCard.monthPickerOpen = !calendarCard.monthPickerOpen;
-                                }
+                                calendarCard.pickerYear = root.displayedYear;
+                                calendarCard.monthPickerOpen = !calendarCard.monthPickerOpen;
                             }
                         }
                     }
@@ -1072,6 +1143,7 @@ RowLayout {
                                 root.displayedMonth = now.getMonth();
                                 root.displayedYear = now.getFullYear();
                                 root.selectedDay = now.getDate();
+                                calendarCard.compactRangeAnchor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
                                 calendarCard.monthPickerOpen = false;
                                 if (calendarCard.calendarViewMode === "weekly")
                                     Qt.callLater(calendarCard.scrollToFirstTask);
@@ -1134,9 +1206,10 @@ RowLayout {
                                 if (calendarCard.calendarViewMode === "monthly") {
                                     root.changeMonth(-1);
                                 } else {
-                                    root.selectedDay = calendarCard.getWeekDayDate(0).getDate() - 7;
-                                    var prev = new Date(calendarCard.weekStartDate());
-                                    prev.setDate(prev.getDate() - 7);
+                                    var step = calendarCard.timelineDayCount;
+                                    var prev = new Date(calendarCard.timelineStartDate());
+                                    prev.setDate(prev.getDate() - step);
+                                    calendarCard.compactRangeAnchor = new Date(prev.getFullYear(), prev.getMonth(), prev.getDate());
                                     root.displayedMonth = prev.getMonth();
                                     root.displayedYear = prev.getFullYear();
                                     root.selectedDay = prev.getDate();
@@ -1174,8 +1247,10 @@ RowLayout {
                                 if (calendarCard.calendarViewMode === "monthly") {
                                     root.changeMonth(1);
                                 } else {
-                                    var next = new Date(calendarCard.weekStartDate());
-                                    next.setDate(next.getDate() + 7);
+                                    var step = calendarCard.timelineDayCount;
+                                    var next = new Date(calendarCard.timelineStartDate());
+                                    next.setDate(next.getDate() + step);
+                                    calendarCard.compactRangeAnchor = new Date(next.getFullYear(), next.getMonth(), next.getDate());
                                     root.displayedMonth = next.getMonth();
                                     root.displayedYear = next.getFullYear();
                                     root.selectedDay = next.getDate();
@@ -1184,6 +1259,53 @@ RowLayout {
                             }
                         }
 
+                    }
+
+                    // Expand / Collapse calendar timeline button (matches Tasks expand button)
+                    Rectangle {
+                        id: calendarExpandBtn
+
+                        implicitWidth: 26
+                        implicitHeight: 26
+                        radius: 9
+                        color: root.calendarExpanded ? root.color1 : (calExpandH.hovered ? Qt.alpha(root.textColor, 0.1) : Qt.alpha(root.textColor, 0.05))
+                        ToolTip.visible: calExpandH.hovered
+                        ToolTip.text: root.calendarExpanded ? qsTr("Collapse to 3-day calendar") : qsTr("Expand to 7-day calendar")
+
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: 150
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.calendarExpanded ? "close_fullscreen" : "open_in_full"
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 14
+                            color: root.calendarExpanded ? root.foreground : (calExpandH.hovered ? root.color1 : root.textColor)
+                        }
+
+                        HoverHandler {
+                            id: calExpandH
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.calendarExpanded = !root.calendarExpanded;
+                                if (root.calendarExpanded) {
+                                    root.tasksExpanded = false;
+                                    calendarCard.monthPickerOpen = false;
+                                    calendarCard.calendarViewMode = "weekly";
+                                } else {
+                                    calendarCard.compactRangeAnchor = calendarCard.selectedDateObj();
+                                }
+                                Qt.callLater(calendarCard.scrollToFirstTask);
+                            }
+                        }
                     }
 
                 }
@@ -1345,15 +1467,15 @@ RowLayout {
                         anchors.top: parent.top
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        height: 26
+                        height: 30
 
                         Item {
-                            width: 28
+                            width: calendarCard.timeGutterWidth
                             height: parent.height
                         }
 
                         Repeater {
-                            model: 7
+                            model: calendarCard.timelineDayCount
 
                             delegate: Item {
                                 required property int index
@@ -1364,22 +1486,30 @@ RowLayout {
                                 }
                                 readonly property bool isSelected: dayDate.getFullYear() === root.displayedYear && dayDate.getMonth() === root.displayedMonth && dayDate.getDate() === root.selectedDay
 
-                                width: (weekHeaderRow.width - 28) / 7
+                                width: (weekHeaderRow.width - calendarCard.timeGutterWidth) / calendarCard.timelineDayCount
                                 height: weekHeaderRow.height
 
                                 Rectangle {
                                     anchors.centerIn: parent
-                                    width: parent.width - 4
-                                    height: 22
-                                    radius: 8
-                                    color: isSelected ? root.primary : (isToday ? Qt.alpha(root.primary, 0.18) : (wkDayH.hovered ? Qt.alpha(root.primary, 0.1) : "transparent"))
+                                    width: Math.min(parent.width - 6, root.calendarExpanded ? 88 : 96)
+                                    height: 24
+                                    radius: Config.m3PillRadius(height)
+                                    color: isSelected ? root.primary : (isToday ? Colors.m3SecondaryContainer : (wkDayH.hovered ? Colors.m3SurfaceContainerHigh : "transparent"))
+
+                                    Behavior on color {
+                                        ColorAnimation {
+                                            duration: 130
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
 
                                     Text {
                                         anchors.centerIn: parent
-                                        text: ["S", "M", "T", "W", "T", "F", "S"][dayDate.getDay()] + " " + dayDate.getDate()
-                                        font.pixelSize: 9
-                                        font.bold: isToday || isSelected
-                                        color: isSelected ? root.foreground : (isToday ? root.primary : root.textMuted)
+                                        text: root.englishDaysShort[dayDate.getDay()] + " " + dayDate.getDate()
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 10
+                                        font.weight: (isToday || isSelected) ? Font.DemiBold : Font.Medium
+                                        color: isSelected ? root.foreground : (isToday ? Colors.m3OnSecondaryContainer : root.textMuted)
                                     }
 
                                     HoverHandler {
@@ -1395,59 +1525,80 @@ RowLayout {
                                             root.selectedDay = dayDate.getDate();
                                         }
                                     }
-
                                 }
-
                             }
-
                         }
-
                     }
 
-                    ScrollView {
-                        id: weekScrollView
+                    Flickable {
+                        id: weekFlickable
 
                         anchors.top: weekHeaderRow.bottom
+                        anchors.topMargin: 2
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
                         clip: true
-                        contentWidth: availableWidth
-                        contentHeight: 24 * 36
-                        ScrollBar.vertical.policy: ScrollBar.AsNeeded
-                        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                        contentWidth: width
+                        contentHeight: 24 * calendarCard.hourHeight
+                        boundsBehavior: Flickable.StopAtBounds
+                        flickableDirection: Flickable.VerticalFlick
+
+                        HoverHandler {
+                            id: weekFlickHover
+                        }
+
+                        ScrollBar.vertical: ScrollBar {
+                            id: timelineScrollBar
+                            policy: ScrollBar.AsNeeded
+                            width: 6
+                            padding: 1
+                            background: Item {}
+                            contentItem: Rectangle {
+                                implicitWidth: 4
+                                radius: 2
+                                color: Qt.alpha(root.textMuted, 0.55)
+                                opacity: (timelineScrollBar.active || timelineScrollBar.pressed || weekFlickable.moving || weekFlickHover.hovered) ? 0.85 : 0.0
+
+                                Behavior on opacity {
+                                    NumberAnimation {
+                                        duration: 180
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
+                            }
+                        }
+
                         onVisibleChanged: {
                             if (visible)
                                 Qt.callLater(calendarCard.scrollToFirstTask);
-
                         }
                         Component.onCompleted: {
                             if (calendarCard.calendarViewMode === "weekly")
                                 Qt.callLater(calendarCard.scrollToFirstTask);
-
                         }
 
                         Item {
-                            width: parent.width
-                            height: 24 * 36
-                            implicitHeight: 24 * 36
+                            id: timelineCanvas
+                            width: weekFlickable.width
+                            height: 24 * calendarCard.hourHeight
 
+                            // Subtle vertical column separators
                             Repeater {
-                                model: 8
+                                model: calendarCard.timelineDayCount
 
                                 delegate: Rectangle {
                                     required property int index
 
-                                    x: 28 + index * ((parent.width - 28) / 7)
+                                    x: Math.round(calendarCard.timeGutterWidth + index * ((timelineCanvas.width - calendarCard.timeGutterWidth) / calendarCard.timelineDayCount))
                                     y: 0
                                     width: 1
-                                    height: parent.height
-                                    color: Qt.alpha(root.textMuted, 0.1)
-                                    visible: index > 0
+                                    height: timelineCanvas.height
+                                    color: Qt.alpha(root.textMuted, 0.08)
                                 }
-
                             }
 
+                            // Subtle horizontal hour lines + time labels
                             Repeater {
                                 model: 24
 
@@ -1455,21 +1606,23 @@ RowLayout {
                                     required property int index
 
                                     x: 0
-                                    y: index * 36
-                                    width: parent.width
-                                    height: 36
+                                    y: index * calendarCard.hourHeight
+                                    width: timelineCanvas.width
+                                    height: calendarCard.hourHeight
 
                                     Rectangle {
-                                        anchors.bottom: parent.bottom
-                                        width: parent.width
+                                        x: calendarCard.timeGutterWidth
+                                        y: 0
+                                        width: parent.width - calendarCard.timeGutterWidth
                                         height: 1
-                                        color: Qt.alpha(root.textMuted, 0.07)
+                                        color: Qt.alpha(root.textMuted, 0.08)
+                                        visible: index > 0
                                     }
 
                                     Text {
-                                        anchors.left: parent.left
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 26
+                                        x: 0
+                                        y: index === 0 ? 2 : -6
+                                        width: calendarCard.timeGutterWidth - 6
                                         text: {
                                             if (root.clock24h) {
                                                 return (index < 10 ? "0" : "") + index + ":00";
@@ -1478,84 +1631,152 @@ RowLayout {
                                                 return h + (index < 12 ? "a" : "p");
                                             }
                                         }
-                                        font.pixelSize: 8
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 9
                                         color: Qt.alpha(root.textMuted, 0.55)
                                         horizontalAlignment: Text.AlignRight
                                     }
-
                                 }
-
                             }
 
+                            // Day columns with M3 task cards
                             Repeater {
-                                model: 7
+                                model: calendarCard.timelineDayCount
 
                                 delegate: Item {
                                     required property int index
                                     readonly property int colIndex: index
-                                    readonly property real colW: (parent.width - 28) / 7
+                                    readonly property real colW: (timelineCanvas.width - calendarCard.timeGutterWidth) / calendarCard.timelineDayCount
                                     readonly property var colTasks: calendarCard.getTasksForWeekDay(colIndex)
 
-                                    x: 28 + colIndex * colW
+                                    x: calendarCard.timeGutterWidth + colIndex * colW
                                     y: 0
                                     width: colW
-                                    height: parent.height
+                                    height: timelineCanvas.height
 
                                     Repeater {
                                         model: colTasks
 
                                         delegate: Rectangle {
+                                            id: timelineTaskCard
                                             required property var modelData
                                             readonly property int startH: calendarCard.taskStartHour(modelData)
                                             readonly property int startM: calendarCard.taskStartMinute(modelData)
                                             readonly property bool timed: startH >= 0
-
-                                            y: timed ? (startH * 36 + startM * 36 / 60) : 0
-                                            x: 2
-                                            width: parent.width - 4
-                                            height: timed ? calendarCard.taskHeightPx(modelData) : 0
-                                            visible: timed
-                                            radius: 5
-                                            color: modelData.done ? Qt.alpha(root.textMuted, 0.15) : Qt.alpha(root.primary, 0.22)
-                                            border.color: modelData.done ? Qt.alpha(root.textMuted, 0.2) : Qt.alpha(root.primary, 0.5)
-                                            border.width: 0
-                                            clip: true
-                                            ToolTip.visible: weekTaskH.hovered
-                                            ToolTip.text: {
+                                            readonly property color priorityAccent: {
+                                                if (modelData.done)
+                                                    return Qt.alpha(root.textMuted, 0.5);
+                                                if (modelData.priority && modelData.priority !== "none")
+                                                    return TaskService.getPriorityColor(modelData.priority);
+                                                return root.primary;
+                                            }
+                                            readonly property string timeRangeStr: {
                                                 var range = TaskService.formatDisplayTime(modelData.startTime, root.clock24h);
                                                 if (modelData.endTime)
-                                                    range += " - " + TaskService.formatDisplayTime(modelData.endTime, root.clock24h);
-
-                                                return modelData.text + (range ? " (" + range + ")" : "");
+                                                    range += " – " + TaskService.formatDisplayTime(modelData.endTime, root.clock24h);
+                                                return range;
                                             }
+
+                                            y: timed ? Math.round(startH * calendarCard.hourHeight + startM * calendarCard.hourHeight / 60) : 0
+                                            x: 4
+                                            width: parent.width - 8
+                                            height: timed ? calendarCard.taskHeightPx(modelData) : 0
+                                            visible: timed
+                                            radius: 10
+                                            color: modelData.done ? Colors.m3SurfaceContainerHigh : Colors.m3SecondaryContainer
+                                            clip: true
+                                            ToolTip.visible: weekTaskH.hovered
+                                            ToolTip.text: modelData.text + (timeRangeStr ? " (" + timeRangeStr + ")" : "")
 
                                             HoverHandler {
                                                 id: weekTaskH
                                             }
 
-                                            Text {
-                                                anchors.fill: parent
-                                                anchors.margins: 3
-                                                text: modelData.text
-                                                font.pixelSize: 8
-                                                font.bold: !modelData.done
-                                                color: modelData.done ? root.textMuted : root.text
-                                                wrapMode: Text.WordWrap
-                                                elide: Text.ElideRight
+                                            // Left vertical priority accent bar
+                                            Rectangle {
+                                                anchors.left: parent.left
+                                                anchors.leftMargin: 5
+                                                anchors.top: parent.top
+                                                anchors.topMargin: 5
+                                                anchors.bottom: parent.bottom
+                                                anchors.bottomMargin: 5
+                                                width: 3
+                                                radius: 2
+                                                color: timelineTaskCard.priorityAccent
                                             }
 
+                                            ColumnLayout {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 12
+                                                anchors.rightMargin: 6
+                                                anchors.topMargin: 4
+                                                anchors.bottomMargin: 4
+                                                spacing: 1
+
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: modelData.text
+                                                    font.family: "Google Sans"
+                                                    font.pixelSize: 11
+                                                    font.weight: modelData.done ? Font.Normal : Font.Medium
+                                                    font.strikeout: !!modelData.done
+                                                    color: modelData.done ? root.textMuted : Colors.m3OnSecondaryContainer
+                                                    elide: Text.ElideRight
+                                                    maximumLineCount: timelineTaskCard.height >= 58 ? 2 : 1
+                                                    wrapMode: Text.WordWrap
+                                                }
+
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    visible: timelineTaskCard.height >= 36 && timelineTaskCard.timeRangeStr.length > 0
+                                                    text: timelineTaskCard.timeRangeStr
+                                                    font.family: "Google Sans"
+                                                    font.pixelSize: 9
+                                                    color: modelData.done ? Qt.alpha(root.textMuted, 0.7) : Qt.alpha(Colors.m3OnSecondaryContainer, 0.72)
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                Item {
+                                                    Layout.fillHeight: true
+                                                }
+                                            }
                                         }
-
                                     }
-
                                 }
-
                             }
 
+                            // Current time indicator line with left edge dot
+                            Item {
+                                id: nowIndicator
+
+                                readonly property real nowY: Math.round((root.currentDate.getHours() + root.currentDate.getMinutes() / 60.0) * calendarCard.hourHeight)
+
+                                visible: calendarCard.isTodayInTimelineRange()
+                                x: calendarCard.timeGutterWidth
+                                y: nowY
+                                width: timelineCanvas.width - calendarCard.timeGutterWidth
+                                height: 1
+                                z: 10
+
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: -3
+                                    width: 7
+                                    height: 7
+                                    radius: 4
+                                    color: root.primary
+                                }
+
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: 0
+                                    width: parent.width
+                                    height: 2
+                                    color: Qt.alpha(root.primary, 0.85)
+                                }
+                            }
                         }
-
                     }
-
                 }
 
             }
@@ -1712,7 +1933,10 @@ RowLayout {
                                         root.displayedMonth = index;
                                         root.displayedYear = calendarCard.pickerYear;
                                         root.selectedDay = 1;
+                                        calendarCard.compactRangeAnchor = new Date(calendarCard.pickerYear, index, 1);
                                         calendarCard.monthPickerOpen = false;
+                                        if (calendarCard.calendarViewMode === "weekly")
+                                            Qt.callLater(calendarCard.scrollToFirstTask);
                                     }
                                 }
                             }
@@ -1724,6 +1948,7 @@ RowLayout {
         }
 
         ColumnLayout {
+            visible: !root.calendarExpanded
             Layout.fillWidth: true
             spacing: 8
 
@@ -1802,6 +2027,7 @@ RowLayout {
     }
 
     RowLayout {
+        visible: !root.calendarExpanded
         Layout.fillHeight: true
         Layout.fillWidth: true
         spacing: 10
@@ -2369,6 +2595,8 @@ RowLayout {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 root.tasksExpanded = !root.tasksExpanded;
+                                if (root.tasksExpanded)
+                                    root.calendarExpanded = false;
                             }
                         }
                     }
