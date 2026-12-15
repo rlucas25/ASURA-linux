@@ -1999,7 +1999,7 @@ PanelWindow {
             anchors.top: parent.top
             active: _loaded || (mh.isZoneVisible && mh.currentMenu === "controlpanel")
             visible: mh.isZoneVisible && mh.currentMenu === "controlpanel"
-            onLoaded: _loaded = true
+            onLoaded: Qt.callLater(function() { _loaded = true; })
 
             sourceComponent: Component {
                 ControlPanel {
