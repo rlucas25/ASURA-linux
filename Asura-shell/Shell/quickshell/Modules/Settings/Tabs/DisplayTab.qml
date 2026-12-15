@@ -54,7 +54,7 @@ ColumnLayout {
         SettingToggle {
             icon: "bedtime"
             title: qsTr("Night Light Mode")
-            description: qsTr("Warm screen color temperature to reduce eye strain at night (wlsunset)")
+            description: qsTr("Warm up screen colors to reduce eye strain at night")
             checked: NightLightService.active
             onToggled: (newState) => {
                 NightLightService.setEnabled(newState);

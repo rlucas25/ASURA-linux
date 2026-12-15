@@ -132,7 +132,7 @@ ColumnLayout {
                 visible: !WifiService.vpnConnections || WifiService.vpnConnections.length === 0
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
-                text: qsTr("No VPN or WireGuard profiles found in NetworkManager.\nImport a profile with nmcli or nm-connection-editor to manage it here.")
+                text: qsTr("No VPN profiles found yet.\nImport a VPN profile in your system network settings to manage it here.")
                 font.family: "Google Sans"
                 font.pixelSize: 12
                 lineHeight: 1.4

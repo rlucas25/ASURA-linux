@@ -20,7 +20,7 @@ ColumnLayout {
     SettingSectionHeader {
         icon: "color_lens"
         title: qsTr("Colors")
-        description: qsTr("Personalize color schemes, dynamic wallpaper palettes, and base16 presets")
+        description: qsTr("Personalize color schemes, adaptive wallpaper colors, and accent palettes")
     }
 
     ColumnLayout {

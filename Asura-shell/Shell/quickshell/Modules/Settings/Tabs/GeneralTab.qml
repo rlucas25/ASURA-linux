@@ -793,7 +793,7 @@ ColumnLayout {
             }
 
             Text {
-                text: qsTr("Global interface transparency and GPU background blur depth across all shell surfaces")
+                text: qsTr("Adjust window transparency and background blur across the interface")
                 font.family: "Google Sans"
                 font.pixelSize: 10
                 color: root.textMuted
@@ -807,7 +807,7 @@ ColumnLayout {
         SettingToggle {
             icon: "energy_savings_leaf"
             title: qsTr("Eco Mode (Battery Saver Profile)")
-            hint: qsTr("Engages Hyprland Game Mode and disables blur to minimize GPU/CPU overhead")
+            hint: qsTr("Reduces visual effects and background blur to save battery and boost performance")
             description: qsTr("Maximize battery life and performance by automatically engaging Game Mode and disabling blur")
             checked: (Config.cfg && Config.cfg.ecoMode !== undefined) ? Config.cfg.ecoMode : false
             onToggled: (newState) => {

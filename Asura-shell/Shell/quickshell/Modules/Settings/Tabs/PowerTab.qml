@@ -312,7 +312,7 @@ ColumnLayout {
         SettingToggle {
             icon: "energy_savings_leaf"
             title: qsTr("Eco Mode (Disable Visual Blur)")
-            description: qsTr("Engages Hyprland Game Mode and disables blur to minimize GPU/CPU overhead")
+            description: qsTr("Reduces visual effects and background blur to save battery and boost performance")
             checked: (Config.cfg && Config.cfg.ecoMode !== undefined) ? Config.cfg.ecoMode : false
             onToggled: (newState) => {
                 Config.cfg.ecoMode = newState;
