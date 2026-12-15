@@ -96,9 +96,7 @@ Item {
     function toggleAppHidden(appId) {
         if (!appId || !Config.cfg) return;
         var norm = String(appId).trim().replace(/\.desktop$/i, "");
-        var list = (Config.cfg.launcherHiddenApps && Array.isArray(Config.cfg.launcherHiddenApps))
-            ? Config.cfg.launcherHiddenApps.slice()
-            : [];
+        var list = Config.toArray(Config.cfg.launcherHiddenApps);
         var idx = -1;
         for (var i = 0; i < list.length; i++) {
             if (String(list[i]).trim().replace(/\.desktop$/i, "") === norm) {
@@ -124,9 +122,7 @@ Item {
 
     function toggleTemplate(tplName) {
         if (!tplName || !Config.cfg) return;
-        var list = (Config.cfg.disabledTemplates && Array.isArray(Config.cfg.disabledTemplates))
-            ? Config.cfg.disabledTemplates.slice()
-            : [];
+        var list = Config.toArray(Config.cfg.disabledTemplates);
         var idx = list.indexOf(tplName);
         if (idx !== -1) {
             list.splice(idx, 1);

@@ -79,6 +79,20 @@ Singleton {
         return Math.round(maxRadius * effectiveGeneralRadiusRatio);
     }
 
+    function toArray(val) {
+        if (!val)
+            return [];
+        if (Array.isArray(val))
+            return val.slice();
+        if (typeof val.length === "number") {
+            var out = [];
+            for (var i = 0; i < val.length; i++)
+                out.push(val[i]);
+            return out;
+        }
+        return [];
+    }
+
     function toFileUrl(path) {
         if (!path)
             return "";

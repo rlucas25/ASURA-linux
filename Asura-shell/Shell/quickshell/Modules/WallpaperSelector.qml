@@ -39,7 +39,7 @@ Item {
 
         var clean = pathOrName.toString().replace(/^file:\/\//, "").trim();
         var name = clean.substring(clean.lastIndexOf("/") + 1);
-        var favs = (Config.cfg.favoriteWallpapers && Array.isArray(Config.cfg.favoriteWallpapers)) ? Config.cfg.favoriteWallpapers.slice() : [];
+        var favs = Config.toArray(Config.cfg.favoriteWallpapers);
         var foundIdx = -1;
         for (var i = 0; i < favs.length; i++) {
             var f = favs[i].toString().replace(/^file:\/\//, "").trim();

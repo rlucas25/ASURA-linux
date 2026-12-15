@@ -72,7 +72,7 @@ Item {
         if (!presetId || !Config.cfg)
             return;
 
-        var favs = (Config.cfg.favoritePresets && Array.isArray(Config.cfg.favoritePresets)) ? Config.cfg.favoritePresets.slice() : [];
+        var favs = Config.toArray(Config.cfg.favoritePresets);
         var idx = favs.indexOf(presetId);
         if (idx !== -1)
             favs.splice(idx, 1);

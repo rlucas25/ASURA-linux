@@ -526,7 +526,7 @@ FloatingWindow {
     readonly property var launcherHiddenAppsList: {
         var _rev = root.launcherHiddenRevision;
         var _appsRev = root.launcherAppsRevision;
-        var hiddenIds = (Config.cfg && Config.cfg.launcherHiddenApps && Array.isArray(Config.cfg.launcherHiddenApps)) ? Config.cfg.launcherHiddenApps : [];
+        var hiddenIds = Config.cfg ? Config.toArray(Config.cfg.launcherHiddenApps) : [];
         var result = [];
         var seen = {
         };
@@ -1101,7 +1101,7 @@ FloatingWindow {
             return false;
 
         var norm = root.normalizeAppId(appId);
-        var list = (Config.cfg && Config.cfg.launcherHiddenApps && Array.isArray(Config.cfg.launcherHiddenApps)) ? Config.cfg.launcherHiddenApps : [];
+        var list = Config.cfg ? Config.toArray(Config.cfg.launcherHiddenApps) : [];
         for (var i = 0; i < list.length; i++) {
             if (root.normalizeAppId(list[i]) === norm)
                 return true;
@@ -1115,7 +1115,7 @@ FloatingWindow {
             return ;
 
         var norm = root.normalizeAppId(appId);
-        var list = (Config.cfg && Config.cfg.launcherHiddenApps && Array.isArray(Config.cfg.launcherHiddenApps)) ? Config.cfg.launcherHiddenApps.slice() : [];
+        var list = Config.cfg ? Config.toArray(Config.cfg.launcherHiddenApps) : [];
         var exists = false;
         var newList = [];
         for (var i = 0; i < list.length; i++) {
@@ -1189,7 +1189,7 @@ FloatingWindow {
     }
 
     function isTemplateDisabled(tplName) {
-        var list = (Config.cfg && Config.cfg.disabledTemplates && Array.isArray(Config.cfg.disabledTemplates)) ? Config.cfg.disabledTemplates : [];
+        var list = Config.cfg ? Config.toArray(Config.cfg.disabledTemplates) : [];
         return list.indexOf(tplName) !== -1;
     }
 
@@ -1201,7 +1201,7 @@ FloatingWindow {
     }
 
     function toggleTemplate(tplName) {
-        var list = (Config.cfg && Config.cfg.disabledTemplates && Array.isArray(Config.cfg.disabledTemplates)) ? Config.cfg.disabledTemplates.slice() : [];
+        var list = Config.cfg ? Config.toArray(Config.cfg.disabledTemplates) : [];
         var idx = list.indexOf(tplName);
         if (idx !== -1)
             list.splice(idx, 1);

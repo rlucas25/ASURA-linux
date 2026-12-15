@@ -779,9 +779,7 @@ PanelWindow {
     }
 
     readonly property var allApps: {
-        var hiddenList = (Config.cfg && Config.cfg.launcherHiddenApps && Array.isArray(Config.cfg.launcherHiddenApps))
-            ? Config.cfg.launcherHiddenApps
-            : [];
+        var hiddenList = Config.cfg ? Config.toArray(Config.cfg.launcherHiddenApps) : [];
         return DesktopEntries.applications.values.filter(function(e) {
             if (!e || !e.id)
                 return false;
