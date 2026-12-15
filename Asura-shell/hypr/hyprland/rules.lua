@@ -177,6 +177,15 @@ hl.layer_rule({
     ignore_alpha = 0.05,
 })
 hl.layer_rule({
+    name = "asura-dock",
+    match = {
+        namespace = "^(asura-dock.*)$",
+    },
+    no_anim = true,
+    blur = true,
+    ignore_alpha = 0.05,
+})
+hl.layer_rule({
     name = "CenterLauncher",
     match = {
         namespace = "^(CenterLauncher.*)$",

@@ -9,6 +9,7 @@ import qs.Components
 import qs.Modules
 import qs.Modules.Bar
 import qs.Modules.Clipboard
+import qs.Modules.Dock
 import qs.Modules.Launcher
 import qs.Modules.LockScreen
 import qs.Modules.OSD
@@ -80,6 +81,15 @@ ShellRoot {
             widthStages: root.widthS
             exclusiveMode: root.exclusiveMode
             autoHide: root.autoHide
+        }
+    }
+
+    Variants {
+        model: Config.dockEnabled ? Quickshell.screens : []
+
+        AppDock {
+            required property var modelData
+            screen: modelData
         }
     }
 

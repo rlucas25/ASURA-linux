@@ -80,7 +80,7 @@ FloatingWindow {
         "name": qsTr("Appearance"),
         "desc": qsTr("Wallpaper & style"),
         "icon": "palette",
-        "keywords": "appearance wallpaper background dark light mode colors theme palette base16 matugen app auto theming templates bar applets melt launcher windows gaps borders shadows opacity blur glassmorphism curvature radius gtk font cursor aparencia papel de parede escuro claro cores barra janelas desfoque transparencia"
+        "keywords": "appearance wallpaper background dark light mode colors theme palette base16 matugen app auto theming templates bar applets melt dock pinned autohide dodge launcher windows gaps borders shadows opacity blur glassmorphism curvature radius gtk font cursor aparencia papel de parede escuro claro cores barra dock janelas desfoque transparencia"
     }, {
         "id": "themes",
         "block": 2,
@@ -816,6 +816,8 @@ FloatingWindow {
             return appthemingTabLoader;
         case "bar":
             return barTabLoader;
+        case "dock":
+            return dockTabLoader;
         case "launcher":
             return launcherTabLoader;
         case "windows":
@@ -915,6 +917,7 @@ FloatingWindow {
             "colors": { "tab": "appearance", "sub": { "id": "colors", "title": qsTr("Colors"), "icon": "color_lens" } },
             "apptheming": { "tab": "appearance", "sub": { "id": "apptheming", "title": qsTr("App auto theming"), "icon": "format_paint" } },
             "bar": { "tab": "appearance", "sub": { "id": "bar", "title": qsTr("Bar"), "icon": "space_bar" } },
+            "dock": { "tab": "appearance", "sub": { "id": "dock", "title": qsTr("Dock"), "icon": "dock_to_bottom" } },
             "launcher": { "tab": "appearance", "sub": { "id": "launcher", "title": qsTr("App Launcher"), "icon": "rocket_launch" } },
             "windows": { "tab": "appearance", "sub": { "id": "windows", "title": qsTr("Windows"), "icon": "space_dashboard" } },
             "gtk": { "tab": "appearance", "sub": { "id": "appearance_advanced", "title": qsTr("Advanced"), "icon": "tune" } },
@@ -2553,6 +2556,10 @@ FloatingWindow {
                                     BarTab { settingsRoot: settingsWindowRoot }
                                 }
                                 Component {
+                                    id: dockTabComp
+                                    DockTab { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
                                     id: launcherTabComp
                                     LauncherTab { settingsRoot: settingsWindowRoot }
                                 }
@@ -2760,6 +2767,16 @@ FloatingWindow {
                                     onActiveChanged: if (active) loadedOnce = true
                                     visible: root.activePageId === "bar"
                                     sourceComponent: active ? barTabComp : null
+                                    onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
+                                }
+                                Loader {
+                                    id: dockTabLoader
+                                    property bool loadedOnce: false
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "dock" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "dock"
+                                    sourceComponent: active ? dockTabComp : null
                                     onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
                                 }
                                 Loader {

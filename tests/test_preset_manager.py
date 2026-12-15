@@ -227,6 +227,8 @@ class PresetAndThemeIsolationTestCase(unittest.TestCase):
         mutated["isDarkMode"] = False
         mutated["generalRadius"] = 0
         mutated["barPosition"] = "bottom"
+        mutated["dockEnabled"] = False
+        mutated["dockPosition"] = "left"
         mutated["nightLightTemp"] = 5100
         mutated["ecoMode"] = True
         pm.write_json_file(self.config_file, mutated)
@@ -238,6 +240,8 @@ class PresetAndThemeIsolationTestCase(unittest.TestCase):
         self.assertEqual(after_theme["isDarkMode"], True)
         self.assertEqual(after_theme["generalRadius"], 20)
         self.assertEqual(after_theme["barPosition"], "top")
+        self.assertEqual(after_theme["dockEnabled"], True)
+        self.assertEqual(after_theme["dockPosition"], "bottom")
         # Non-appearance keys untouched by theme
         self.assertEqual(after_theme["nightLightTemp"], 5100)
         self.assertEqual(after_theme["ecoMode"], True)

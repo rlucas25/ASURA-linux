@@ -59,6 +59,13 @@ THEME_MODULE_KEYS = {
         "workspacesCount", "workspacesNumberStyle", "workspacesShowNumbers", "workspacesFollowBarRadius"
     ],
     "windows": [],
+    "dock": [
+        "dockEnabled", "dockPosition", "dockVisibilityMode", "dockMonitorMode",
+        "dockShowLauncher", "dockLauncherPosition", "dockShowRunningUnpinned",
+        "dockMagnification", "dockIconSize", "dockSpacing", "dockEdgeMargin",
+        "dockFollowsGeneralOpacity", "dockOpacity",
+        "dockFollowsGeneralRadius", "dockRadius", "dockPinnedApps"
+    ],
     "launcher": [
         "launcherPosition", "launcherCommandsNoPrefix", "launcherCalculatorNoPrefix", "launcherWebSearchNoPrefix"
     ],
@@ -71,12 +78,13 @@ THEME_MODULE_LABELS = {
     "wallpaper": "Wallpaper",
     "colors": "Colors",
     "bar": "Bar",
+    "dock": "Dock",
     "windows": "Windows",
     "launcher": "Launcher",
     "apptheming": "App Theming"
 }
 
-DEFAULT_THEME_MODULES = ["wallpaper", "colors", "bar", "windows", "launcher", "apptheming"]
+DEFAULT_THEME_MODULES = ["wallpaper", "colors", "bar", "dock", "windows", "launcher", "apptheming"]
 
 # =============================================================================
 # 2. PRESET SCOPE (Complete Asura System Snapshots / Profiles)
@@ -136,6 +144,7 @@ LEGACY_TO_THEME_MODULE = {
     "general": "wallpaper",
     "wallpaper": "wallpaper",
     "bar": "bar",
+    "dock": "dock",
     "windows": "windows",
     "launcher": "launcher",
     "apptheming": "apptheming"
@@ -148,6 +157,7 @@ LEGACY_TO_PRESET_MODULE = {
     "general": "appearance",
     "wallpaper": "appearance",
     "bar": "appearance",
+    "dock": "appearance",
     "windows": "appearance",
     "launcher": "appearance",
     "apptheming": "appearance",
@@ -236,6 +246,22 @@ def build_default_appearance_config() -> dict:
         "workspacesNumberStyle": "roman",
         "workspacesShowNumbers": True,
         "workspacesFollowBarRadius": True,
+        "dockEnabled": True,
+        "dockPosition": "bottom",
+        "dockVisibilityMode": "dodge",
+        "dockMonitorMode": "primary",
+        "dockShowLauncher": False,
+        "dockLauncherPosition": "start",
+        "dockShowRunningUnpinned": True,
+        "dockMagnification": True,
+        "dockIconSize": 44,
+        "dockSpacing": 8,
+        "dockEdgeMargin": 10,
+        "dockFollowsGeneralOpacity": True,
+        "dockOpacity": 0.9,
+        "dockFollowsGeneralRadius": True,
+        "dockRadius": 22,
+        "dockPinnedApps": ["org.gnome.Nautilus", "kitty", "vivaldi-stable", "code"],
         "launcherPosition": "default",
         "launcherCommandsNoPrefix": False,
         "launcherCalculatorNoPrefix": False,
@@ -368,10 +394,23 @@ def ensure_builtin_default(scope: str = "presets"):
         "colorsAutoGenerate": True
     }
 
-    if not os.path.exists(data_path):
+    builtin_revision = 3
+    existing_payload = read_json_file(data_path, default=None) if os.path.exists(data_path) else None
+    needs_payload_refresh = (
+        not isinstance(existing_payload, dict)
+        or int(existing_payload.get("builtinRevision") or 0) < builtin_revision
+    )
+
+    if needs_payload_refresh:
+        if isinstance(existing_payload, dict) and isinstance(existing_payload.get("manifest"), dict):
+            prev_created = existing_payload["manifest"].get("createdAt")
+            if prev_created:
+                manifest["createdAt"] = prev_created
+        manifest["builtinRevision"] = builtin_revision
         full_payload = {
             "scope": scope,
             "builtIn": True,
+            "builtinRevision": builtin_revision,
             "manifest": manifest,
             "modules": modules,
             "tabs": modules,
@@ -391,11 +430,21 @@ def ensure_builtin_default(scope: str = "presets"):
 
     existing = next((p for p in index_list if isinstance(p, dict) and p.get("id") == default_id), None)
     if existing is None:
+        manifest["builtinRevision"] = builtin_revision
         index_list.append(manifest)
         write_json_file(index_file, index_list)
-    elif not existing.get("builtIn") or not existing.get("readOnly"):
+    elif (
+        not existing.get("builtIn")
+        or not existing.get("readOnly")
+        or int(existing.get("builtinRevision") or 0) < builtin_revision
+    ):
+        prev_created = existing.get("createdAt")
+        existing.update(manifest)
+        if prev_created:
+            existing["createdAt"] = prev_created
         existing["builtIn"] = True
         existing["readOnly"] = True
+        existing["builtinRevision"] = builtin_revision
         write_json_file(index_file, index_list)
 
 

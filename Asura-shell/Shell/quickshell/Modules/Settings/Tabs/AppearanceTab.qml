@@ -544,6 +544,16 @@ ColumnLayout {
             }
 
             SettingNavItem {
+                icon: "dock_to_bottom"
+                title: qsTr("Dock")
+                description: qsTr("Floating application dock, edge position, auto-hide, and pinned apps")
+                statusText: Config.dockEnabled
+                    ? (Config.dockPosition.charAt(0).toUpperCase() + Config.dockPosition.slice(1))
+                    : qsTr("Off")
+                onClicked: root.pushSubpage("dock", qsTr("Dock"), "dock_to_bottom")
+            }
+
+            SettingNavItem {
                 icon: "rocket_launch"
                 title: qsTr("App Launcher")
                 description: qsTr("Launcher style, position, calculator, and command prefixes")

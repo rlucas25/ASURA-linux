@@ -80,12 +80,13 @@ ColumnLayout {
         { "id": "wallpaper", "name": qsTr("Wallpaper"), "icon": "wallpaper" },
         { "id": "colors", "name": qsTr("Colors"), "icon": "palette" },
         { "id": "bar", "name": qsTr("Bar"), "icon": "toolbar" },
+        { "id": "dock", "name": qsTr("Dock"), "icon": "dock_to_bottom" },
         { "id": "windows", "name": qsTr("Windows"), "icon": "space_dashboard" },
         { "id": "launcher", "name": qsTr("Launcher"), "icon": "rocket_launch" },
         { "id": "apptheming", "name": qsTr("App Theming"), "icon": "format_paint" }
     ]
-    readonly property var defaultModuleIds: ["wallpaper", "colors", "bar", "windows", "launcher", "apptheming"]
-    property var selectedModulesToSave: ["wallpaper", "colors", "bar", "windows", "launcher", "apptheming"]
+    readonly property var defaultModuleIds: ["wallpaper", "colors", "bar", "dock", "windows", "launcher", "apptheming"]
+    property var selectedModulesToSave: ["wallpaper", "colors", "bar", "dock", "windows", "launcher", "apptheming"]
 
     readonly property var filteredThemes: {
         var list = PresetService.themes || [];

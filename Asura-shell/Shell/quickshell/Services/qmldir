@@ -31,4 +31,5 @@ singleton PowerProfileService 1.0 PowerProfileService.qml
 singleton NightLightService 1.0 NightLightService.qml
 singleton UpdateService 1.0 UpdateService.qml
 singleton GtkThemeService 1.0 GtkThemeService.qml
+singleton DockService 1.0 DockService.qml
 WallpaperService 1.0 WallpaperService.qml
