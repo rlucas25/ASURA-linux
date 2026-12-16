@@ -291,9 +291,11 @@ hl.layer_rule({
     no_anim   = true,
 })
 hl.layer_rule({
-    name      = "asura-desktop-menu",
-    match     = { namespace = "^asura-desktop-menu.*" },
-    no_anim   = true,
+    name         = "asura-desktop-menu",
+    match        = { namespace = "^asura-desktop-menu.*" },
+    no_anim      = true,
+    blur         = true,
+    ignore_alpha = 0.05,
 })
 hl.layer_rule({
     name      = "asura-edit-chrome",
@@ -306,9 +308,11 @@ hl.layer_rule({
     no_anim   = true,
 })
 hl.layer_rule({
-    name      = "asura-dock-menu",
-    match     = { namespace = "^asura-dock-menu$" },
-    no_anim   = true,
+    name         = "asura-dock-menu",
+    match        = { namespace = "^asura-dock-menu$" },
+    no_anim      = true,
+    blur         = true,
+    ignore_alpha = 0.05,
 })
 hl.layer_rule({
     name      = "asura-dock",

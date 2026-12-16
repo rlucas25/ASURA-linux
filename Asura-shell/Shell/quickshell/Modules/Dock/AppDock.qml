@@ -147,7 +147,7 @@ PanelWindow {
     }
 
     readonly property bool shouldBeVisible: {
-        if (contextMenu.isOpen || DesktopWidgetService.diyModeActive)
+        if (contextMenu.isOpen || windowPreviewMenu.isOpen || DesktopWidgetService.diyModeActive || editProgress > 0.001)
             return true;
         if (visibilityMode === "always")
             return true;
@@ -178,40 +178,40 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    exclusionMode: (visible && visibilityMode === "always" && !DesktopWidgetService.diyModeActive) ? ExclusionMode.Normal : ExclusionMode.Ignore
-    exclusiveZone: (visible && visibilityMode === "always" && !DesktopWidgetService.diyModeActive) ? (dockThickness + edgeMargin) : 0
+    exclusionMode: (visible && visibilityMode === "always" && !isDiyCanvas) ? ExclusionMode.Normal : ExclusionMode.Ignore
+    exclusiveZone: (visible && visibilityMode === "always" && !isDiyCanvas) ? (dockThickness + edgeMargin) : -1
 
+    // Keep layer-shell anchors and geometry fixed across normal <-> DIY Mode so Hyprland
+    // never performs an asynchronous surface re-anchor/resize flicker mid-animation.
     anchors {
-        bottom: isDiyCanvas ? true : (dockPosition === "bottom")
-        top: isDiyCanvas ? true : (dockPosition === "top")
-        left: isDiyCanvas ? true : (dockPosition === "left")
-        right: isDiyCanvas ? true : (dockPosition === "right")
+        bottom: true
+        top: true
+        left: true
+        right: true
     }
 
-    implicitWidth: isDiyCanvas
-        ? (screen ? screen.width : 1920)
-        : (isVertical
-            ? totalWindowDepth
-            : Math.min(screen ? screen.width : 1920, Math.max(360, staticCapsuleSpan + 120)))
-    implicitHeight: isDiyCanvas
-        ? (screen ? screen.height : 1080)
-        : (isVertical
-            ? Math.min(screen ? screen.height : 1080, Math.max(360, staticCapsuleSpan + 120))
-            : totalWindowDepth)
+    implicitWidth: screen ? screen.width : 1920
+    implicitHeight: screen ? screen.height : 1080
 
     Item {
-        id: diyMaskTarget
-        x: dockWin._diyMaskRect ? dockWin._diyMaskRect.x : 0
-        y: dockWin._diyMaskRect ? dockWin._diyMaskRect.y : 0
-        width: dockWin._diyMaskRect ? dockWin._diyMaskRect.width : 0
-        height: dockWin._diyMaskRect ? dockWin._diyMaskRect.height : 0
-        visible: false
+        id: activeMaskTarget
+        enabled: false
+        x: dockWin.isDiyCanvas
+            ? (dockWin._diyMaskRect ? dockWin._diyMaskRect.x : 0)
+            : (dockWin.shouldBeVisible ? dockInteractiveRegion.x : edgeTriggerStrip.x)
+        y: dockWin.isDiyCanvas
+            ? (dockWin._diyMaskRect ? dockWin._diyMaskRect.y : 0)
+            : (dockWin.shouldBeVisible ? dockInteractiveRegion.y : edgeTriggerStrip.y)
+        width: dockWin.isDiyCanvas
+            ? (dockWin._diyMaskRect ? dockWin._diyMaskRect.width : 0)
+            : (dockWin.shouldBeVisible ? dockInteractiveRegion.width : edgeTriggerStrip.width)
+        height: dockWin.isDiyCanvas
+            ? (dockWin._diyMaskRect ? dockWin._diyMaskRect.height : 0)
+            : (dockWin.shouldBeVisible ? dockInteractiveRegion.height : edgeTriggerStrip.height)
     }
 
     mask: Region {
-        item: dockWin.isDiyCanvas
-            ? diyMaskTarget
-            : (dockWin.shouldBeVisible ? dockInteractiveRegion : edgeTriggerStrip)
+        item: activeMaskTarget
     }
 
     Connections {
@@ -231,7 +231,7 @@ PanelWindow {
         interval: 340
         repeat: false
         onTriggered: {
-            if (!windowHover.hovered && !dockWin.hoveredCapsule && !edgeTriggerMa.containsMouse && !contextMenu.isOpen) {
+            if (!windowHover.hovered && !dockWin.hoveredCapsule && !edgeTriggerMa.containsMouse && !contextMenu.isOpen && !windowPreviewMenu.isOpen) {
                 dockWin.pointerRevealed = false;
                 dockWin.tooltipText = "";
                 dockWin.tooltipSource = null;
@@ -245,7 +245,7 @@ PanelWindow {
     }
 
     function _scheduleHide() {
-        if (visibilityMode !== "always" && !contextMenu.isOpen) {
+        if (visibilityMode !== "always" && !contextMenu.isOpen && !windowPreviewMenu.isOpen) {
             hideGraceTimer.restart();
         }
     }
@@ -268,9 +268,7 @@ PanelWindow {
         }
     }
 
-    function _openContextMenuFor(item, src) {
-        if (!item || !src)
-            return;
+    function _anchorForItem(src) {
         var pt = src.mapToItem(rootContainer, src.width / 2, src.height / 2);
         var winOriginX = 0;
         var winOriginY = 0;
@@ -296,8 +294,25 @@ PanelWindow {
         else
             sx = winOriginX + dockCapsule.x;
 
+        return { "x": sx, "y": sy };
+    }
+
+    function _openContextMenuFor(item, src) {
+        if (!item || !src)
+            return;
+        windowPreviewMenu.close();
+        var anchor = _anchorForItem(src);
         tooltipText = "";
-        contextMenu.openFor(item, sx, sy, dockPosition);
+        contextMenu.openFor(item, anchor.x, anchor.y, dockPosition);
+    }
+
+    function _openWindowPickerFor(item, src) {
+        if (!item || !src)
+            return;
+        contextMenu.close();
+        var anchor = _anchorForItem(src);
+        tooltipText = "";
+        windowPreviewMenu.openFor(item, anchor.x, anchor.y, dockPosition);
     }
 
     Item {
@@ -320,7 +335,7 @@ PanelWindow {
         // Enabled strictly while shouldBeVisible && !diyModeActive (mask: Region restricts input to dockInteractiveRegion).
         HoverHandler {
             id: windowHover
-            enabled: dockWin.shouldBeVisible && !DesktopWidgetService.diyModeActive
+            enabled: dockWin.shouldBeVisible && !DesktopWidgetService.diyModeActive && dockWin.editProgress <= 0.001
             function _insideDockRegion(pt) {
                 return pt.x >= dockInteractiveRegion.x
                     && pt.x <= (dockInteractiveRegion.x + dockInteractiveRegion.width)
@@ -351,22 +366,26 @@ PanelWindow {
         // Invisible 6px hot-edge trigger strip (active when hidden in autohide / dodge mode)
         Item {
             id: edgeTriggerStrip
-            anchors.bottom: dockWin.dockPosition === "bottom" ? parent.bottom : undefined
-            anchors.top: dockWin.dockPosition === "top" ? parent.top : undefined
-            anchors.left: dockWin.dockPosition === "left" ? parent.left : undefined
-            anchors.right: dockWin.dockPosition === "right" ? parent.right : undefined
-            anchors.horizontalCenter: !dockWin.isVertical ? parent.horizontalCenter : undefined
-            anchors.verticalCenter: dockWin.isVertical ? parent.verticalCenter : undefined
-            width: dockWin.isVertical ? 6 : Math.max(260, dockCapsule.width)
-            height: dockWin.isVertical ? Math.max(260, dockCapsule.height) : 6
+            readonly property real stripSpan: Math.max(260, dockWin.isVertical ? dockCapsule.height : dockCapsule.width)
+            x: dockWin.isVertical
+                ? (dockWin.dockPosition === "left" ? 0 : (parent.width - 6))
+                : Math.round((parent.width - stripSpan) / 2)
+            y: dockWin.isVertical
+                ? Math.round((parent.height - stripSpan) / 2)
+                : (dockWin.dockPosition === "top" ? 0 : (parent.height - 6))
+            width: dockWin.isVertical ? 6 : stripSpan
+            height: dockWin.isVertical ? stripSpan : 6
 
             MouseArea {
                 id: edgeTriggerMa
                 anchors.fill: parent
-                enabled: !dockWin.shouldBeVisible && !DesktopWidgetService.diyModeActive
+                enabled: !dockWin.shouldBeVisible && !DesktopWidgetService.diyModeActive && dockWin.editProgress <= 0.001
                 hoverEnabled: true
                 acceptedButtons: Qt.NoButton
-                onEntered: dockWin._revealNow()
+                onEntered: {
+                    if (!dockWin.shouldBeVisible && !DesktopWidgetService.diyModeActive && dockWin.editProgress <= 0.001)
+                        dockWin._revealNow();
+                }
                 onExited: dockWin._scheduleHide()
             }
         }
@@ -480,7 +499,7 @@ PanelWindow {
         // M3 Floating Tooltip positioned on the inner side of the dock
         Rectangle {
             id: tooltipPill
-            visible: !DesktopWidgetService.diyModeActive && dockWin.shouldBeVisible && dockWin.tooltipText !== "" && dockWin.tooltipSource !== null && !contextMenu.isOpen
+            visible: !DesktopWidgetService.diyModeActive && dockWin.shouldBeVisible && dockWin.tooltipText !== "" && dockWin.tooltipSource !== null && !contextMenu.isOpen && !windowPreviewMenu.isOpen
             opacity: visible ? 1.0 : 0.0
             implicitWidth: tooltipLbl.implicitWidth + 20
             implicitHeight: 28
@@ -590,6 +609,7 @@ PanelWindow {
                     magnificationScale: dockWin.magnificationForSlot(false, index)
                     onHoveredItemChanged: (it, src, hov) => dockWin._handleItemHover(it, src, hov)
                     onContextMenuRequested: (it, src) => dockWin._openContextMenuFor(it, src)
+                    onWindowPickerRequested: (it, src) => dockWin._openWindowPickerFor(it, src)
                 }
             }
 
@@ -616,6 +636,7 @@ PanelWindow {
                     magnificationScale: dockWin.magnificationForSlot(true, index)
                     onHoveredItemChanged: (it, src, hov) => dockWin._handleItemHover(it, src, hov)
                     onContextMenuRequested: (it, src) => dockWin._openContextMenuFor(it, src)
+                    onWindowPickerRequested: (it, src) => dockWin._openWindowPickerFor(it, src)
                 }
             }
 
@@ -724,6 +745,7 @@ PanelWindow {
                     magnificationScale: dockWin.magnificationForSlot(false, index)
                     onHoveredItemChanged: (it, src, hov) => dockWin._handleItemHover(it, src, hov)
                     onContextMenuRequested: (it, src) => dockWin._openContextMenuFor(it, src)
+                    onWindowPickerRequested: (it, src) => dockWin._openWindowPickerFor(it, src)
                 }
             }
 
@@ -748,6 +770,7 @@ PanelWindow {
                     magnificationScale: dockWin.magnificationForSlot(true, index)
                     onHoveredItemChanged: (it, src, hov) => dockWin._handleItemHover(it, src, hov)
                     onContextMenuRequested: (it, src) => dockWin._openContextMenuFor(it, src)
+                    onWindowPickerRequested: (it, src) => dockWin._openWindowPickerFor(it, src)
                 }
             }
 
@@ -796,6 +819,12 @@ PanelWindow {
 
     DockContextMenu {
         id: contextMenu
+        screen: dockWin.screen
+        onMenuClosed: dockWin._scheduleHide()
+    }
+
+    DockWindowPreviewMenu {
+        id: windowPreviewMenu
         screen: dockWin.screen
         onMenuClosed: dockWin._scheduleHide()
     }

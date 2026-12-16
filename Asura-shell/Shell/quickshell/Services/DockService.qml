@@ -401,16 +401,63 @@ Singleton {
         rebuildModel();
     }
 
+    function _normAddr(address) {
+        return String(address || "").trim().replace(/^0x/i, "").toLowerCase();
+    }
+
+    function _fullAddr(address) {
+        var raw = _normAddr(address);
+        return raw ? ("0x" + raw) : "";
+    }
+
+    function findToplevelByAddress(address) {
+        var target = _normAddr(address);
+        if (!target)
+            return null;
+        var list = (Hyprland.toplevels && Hyprland.toplevels.values) ? [...Hyprland.toplevels.values] : [];
+        for (var i = 0; i < list.length; i++) {
+            var tl = list[i];
+            if (tl && tl.address && _normAddr(tl.address) === target)
+                return tl;
+        }
+        var wss = (Hyprland.workspaces && Hyprland.workspaces.values) ? [...Hyprland.workspaces.values] : [];
+        for (var w = 0; w < wss.length; w++) {
+            var ws = wss[w];
+            if (!ws || !ws.toplevels || !ws.toplevels.values)
+                continue;
+            var wtls = [...ws.toplevels.values];
+            for (var j = 0; j < wtls.length; j++) {
+                var wtl = wtls[j];
+                if (wtl && wtl.address && _normAddr(wtl.address) === target)
+                    return wtl;
+            }
+        }
+        return null;
+    }
+
     function focusWindow(address) {
         if (!address || DesktopWidgetService.diyModeActive)
             return;
-        Hyprland.dispatch("focuswindow address:" + address);
+        var full = _fullAddr(address);
+        if (!full)
+            return;
+        var tl = findToplevelByAddress(full);
+        if (tl && tl.wayland)
+            tl.wayland.activate();
+        Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "address:" + full]);
     }
 
     function closeWindow(address) {
         if (!address)
             return;
-        Hyprland.dispatch("closewindow address:" + address);
+        var full = _fullAddr(address);
+        if (!full)
+            return;
+        var tl = findToplevelByAddress(full);
+        if (tl && tl.wayland)
+            tl.wayland.close();
+        else
+            Quickshell.execDetached(["hyprctl", "dispatch", "closewindow", "address:" + full]);
     }
 
     function closeAllWindows(item) {
@@ -418,7 +465,7 @@ Singleton {
             return;
         for (var i = 0; i < item.windows.length; i++) {
             if (item.windows[i] && item.windows[i].address)
-                Hyprland.dispatch("closewindow address:" + item.windows[i].address);
+                closeWindow(item.windows[i].address);
         }
     }
 
@@ -439,7 +486,7 @@ Singleton {
             return;
         }
         if (item.appId) {
-            Hyprland.dispatch("exec " + item.appId);
+            Quickshell.execDetached(["hyprctl", "dispatch", "exec", item.appId]);
         }
     }
 

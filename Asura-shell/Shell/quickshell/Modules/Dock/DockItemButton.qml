@@ -31,6 +31,7 @@ Item {
 
     signal hoveredItemChanged(var item, var sourceItem, bool hovered)
     signal contextMenuRequested(var item, var sourceItem)
+    signal windowPickerRequested(var item, var sourceItem)
 
     width: isVertical ? tileSize : (tileSize * (1.0 + (smoothMag - 1.0) * 0.55))
     height: isVertical ? (tileSize * (1.0 + (smoothMag - 1.0) * 0.55)) : tileSize
@@ -187,6 +188,8 @@ Item {
                 btnRoot.contextMenuRequested(btnRoot.itemData, btnRoot);
             } else if (mouse.button === Qt.MiddleButton) {
                 DockService.launchNewWindow(btnRoot.itemData);
+            } else if (btnRoot.itemData.windows && btnRoot.itemData.windows.length > 1) {
+                btnRoot.windowPickerRequested(btnRoot.itemData, btnRoot);
             } else {
                 DockService.activateOrLaunch(btnRoot.itemData);
             }
