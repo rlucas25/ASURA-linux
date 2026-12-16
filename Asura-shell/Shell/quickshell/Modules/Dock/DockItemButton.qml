@@ -47,6 +47,21 @@ Item {
 
         Behavior on color { ColorAnimation { duration: 130; easing.type: Easing.OutCubic } }
 
+        Rectangle {
+            z: 15
+            visible: DesktopWidgetService.diyModeActive
+                && btnRoot.itemData
+                && DesktopWidgetService.selectedDockAppId !== ""
+                && (DockService._normId(btnRoot.itemData.appId) === DockService._normId(DesktopWidgetService.selectedDockAppId)
+                    || DockService._normId(btnRoot.itemData.key) === DockService._normId(DesktopWidgetService.selectedDockAppId))
+            anchors.fill: parent
+            anchors.margins: -3
+            radius: Math.min(Math.round(width / 2), Config.m3ItemRadius + 2)
+            color: Qt.alpha(Colors.cfg.primary, 0.22)
+            border.width: 2
+            border.color: Colors.cfg.primary
+        }
+
         Item {
             id: iconWrap
             anchors.centerIn: parent

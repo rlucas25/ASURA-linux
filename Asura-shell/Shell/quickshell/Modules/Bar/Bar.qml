@@ -12,8 +12,10 @@ import qs.Modules.Bar.Menus
 import qs.Modules.Bar.Menus.ControlPanel
 import qs.Modules.Bar.Applets
 import qs.Modules.Clipboard
+import qs.Modules.DesktopWidgets
 import qs.Modules.Launcher
 import qs.Services
+import "../DesktopWidgets/EditModeMath.js" as EditMath
 
 PanelWindow {
     id: root
@@ -51,7 +53,7 @@ PanelWindow {
     property string lastRightMenuType: lastMenuName
     property bool trayMenuOpen: false
     readonly property bool anyMenuOpen: activeMenuName !== "" || trayMenuOpen
-    readonly property bool barRevealed: (!autoHide || mouseInBar || anyMenuOpen)
+    readonly property bool barRevealed: (!autoHide || mouseInBar || anyMenuOpen || DesktopWidgetService.diyModeActive)
     readonly property real barSlideOffset: {
         if (barRevealed)
             return 0;
@@ -129,13 +131,56 @@ PanelWindow {
     property bool isHoveringControlPanelMenu: false
     property bool isHoveringLauncherSensor: false
     property bool isHoveringLauncherMenu: false
+    readonly property string screenName: screen ? screen.name : ""
+    readonly property bool isEditMonitor: (DesktopWidgetService.diyMonitorName === "" && screenName !== "") || (DesktopWidgetService.diyMonitorName === screenName)
+    readonly property real editProgress: isEditMonitor ? DesktopWidgetService.editProgress : 0.0
+    readonly property bool isEditingHere: isEditMonitor && DesktopWidgetService.diyModeActive
+    readonly property real monW: width > 0 ? width : (screen ? screen.width : 1920)
+    readonly property real monH: height > 0 ? height : (screen ? screen.height : 1080)
+    readonly property var editViewport: DesktopWidgetService.viewportFor(screenName, monW, monH)
+    readonly property var editTransform: EditMath.atProgress(editViewport, editProgress)
+    readonly property matrix4x4 editMatrix: Qt.matrix4x4(
+        editTransform.scale, 0, 0, editTransform.x,
+        0, editTransform.scale, 0, editTransform.y,
+        0, 0, 1, 0,
+        0, 0, 0, 1
+    )
+    readonly property var editCardGeom: EditMath.cardRect(editViewport, editProgress, monW, monH)
+    readonly property real editUiCompensation: 1.0 / Math.max(0.45, editTransform.scale)
+
+    readonly property var _diyMaskRect: {
+        if (root.editProgress <= 0.001)
+            return null;
+        var bx = (root.autoHide || mode > 0) ? 0 : ((screen.width - root.contentWidth) / 2);
+        var by = (root.barPosition === "bottom") ? (screen.height - (root.barThickness + 5)) : 0;
+        var bw = (root.autoHide || mode > 0) ? screen.width : root.contentWidth;
+        var bh = root.barThickness + 5;
+        var tr = EditMath.transformRect(root.editViewport, root.editProgress, { "x": bx, "y": by, "width": bw, "height": bh });
+        return {
+            "x": Math.max(0, tr.x - 4),
+            "y": Math.max(0, tr.y - 4),
+            "width": tr.width + 8,
+            "height": tr.height + 8
+        };
+    }
+
+    readonly property real diyOpacityFactor: DesktopWidgetService.isManipulatingWidget
+        ? 0.35
+        : (DesktopWidgetService.edgeDragTarget === "bar"
+            ? 0.72
+            : ((root.isEditingHere && DesktopWidgetService.diyFocusTarget === "dock") ? 0.45 : 1.0))
+
     readonly property real maskX: {
+        if (root._diyMaskRect)
+            return root._diyMaskRect.x;
         if (root.isAnyMenuOpenOrClosing)
             return 0;
 
         return (root.autoHide || mode > 0) ? 0 : ((screen.width - root.contentWidth) / 2);
     }
     readonly property real maskY: {
+        if (root._diyMaskRect)
+            return root._diyMaskRect.y;
         if (root.isAnyMenuOpenOrClosing)
             return 0;
 
@@ -145,12 +190,16 @@ PanelWindow {
         return 0;
     }
     readonly property real maskWidth: {
+        if (root._diyMaskRect)
+            return root._diyMaskRect.width;
         if (root.isAnyMenuOpenOrClosing)
             return screen.width;
 
         return (root.autoHide || mode > 0) ? screen.width : root.contentWidth;
     }
     readonly property real maskHeight: {
+        if (root._diyMaskRect)
+            return root._diyMaskRect.height;
         if (root.isAnyMenuOpenOrClosing)
             return screen.height;
 
@@ -802,6 +851,18 @@ PanelWindow {
     }
 
     Item {
+        id: screenSpaceRef
+        anchors.fill: parent
+        enabled: false
+    }
+
+    Item {
+        id: barEditStage
+        anchors.fill: parent
+        z: 3
+        transform: Matrix4x4 { matrix: root.editMatrix }
+
+    Item {
         id: backgroundSurface
 
         y: root.barPosition === "bottom" ? (parent.height - height + root.barSlideY) : root.barSlideY
@@ -809,9 +870,13 @@ PanelWindow {
         anchors.right: parent.right
         width: parent.width
         height: root.isAnyMenuOpenOrClosing ? Math.ceil(parent.height) : Math.ceil(root.barThickness * 2)
-        opacity: Math.max(0, Math.min(1, root.barOpacity))
-        layer.enabled: root.barOpacity < 0.999
+        opacity: Math.max(0, Math.min(1, root.barOpacity)) * root.diyOpacityFactor
+        layer.enabled: opacity < 0.999
         layer.smooth: false
+
+        Behavior on opacity {
+            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+        }
 
         ConcaveCorner {
             // Island mode, top bar, left side
@@ -1740,10 +1805,16 @@ PanelWindow {
         id: iconsSection
 
         z: 4
+        enabled: !DesktopWidgetService.diyModeActive
         width: root.contentWidth
         height: root.barThickness
         y: root.barPosition === "bottom" ? (parent.height - height + root.barSlideY) : root.barSlideY
         anchors.horizontalCenter: parent.horizontalCenter
+        opacity: root.diyOpacityFactor
+
+        Behavior on opacity {
+            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+        }
 
         HoverHandler {
             id: iconsSectionHoverHandler
@@ -1858,6 +1929,26 @@ PanelWindow {
             }
 
         }
+
+    }
+
+    BarDiyOverlay {
+        x: iconsSection.x
+        y: iconsSection.y
+        width: iconsSection.width
+        height: iconsSection.height
+        isVertical: false
+        isEditingHere: root.isEditingHere
+        barPosition: root.barPosition
+        editViewport: root.editViewport
+        editProgress: root.editProgress
+        editCardGeom: root.editCardGeom
+        uiCompensation: root.editUiCompensation
+        screenRef: screenSpaceRef
+        leftLayout: leftElementsLayout
+        centerLayout: centerElementsLayout
+        rightLayout: rightElementsLayout
+    }
 
     }
 
@@ -2286,6 +2377,17 @@ PanelWindow {
                 return null;
             }
         }
+
+        Rectangle {
+            z: 20
+            visible: root.isEditingHere && swl.appletData && DesktopWidgetService.selectedBarAppletId === swl.appletData.id
+            anchors.fill: parent
+            anchors.margins: -3
+            radius: Config.barInnerRadius(Math.min(width, height))
+            color: Qt.alpha(Colors.cfg.primary, 0.22)
+            border.width: Math.max(2, Math.round(2 * root.editUiCompensation))
+            border.color: Colors.cfg.primary
+        }
     }
 
     component WidgetGroupDelegate: Item {
@@ -2294,6 +2396,8 @@ PanelWindow {
         property string zone: ""
         required property var modelData
         readonly property bool isGroup: !!(modelData && modelData.isGroup)
+        readonly property alias groupContainer: groupRow
+        readonly property alias singleItem: singleLoader
         readonly property real capsuleHorizontalPadding: Config.effectiveBarCapsulePadding
         readonly property real capsuleHeight: Math.min(Math.round(24 * Config.barScale), root.barThickness - 4)
 
@@ -2376,11 +2480,11 @@ PanelWindow {
         }
 
         Region {
-            item: (root.hoverMenusEnabled && root.isDefaultLauncher && root.barPosition === "top" && !root.isAnyMenuOpenOrClosing) ? launcherBottomEdgeSensor : null
+            item: (!DesktopWidgetService.diyModeActive && root.hoverMenusEnabled && root.isDefaultLauncher && root.barPosition === "top" && !root.isAnyMenuOpenOrClosing) ? launcherBottomEdgeSensor : null
         }
 
         Region {
-            item: (root.hoverMenusEnabled && root.isDefaultLauncher && root.barPosition === "bottom" && !root.isAnyMenuOpenOrClosing) ? launcherTopEdgeSensor : null
+            item: (!DesktopWidgetService.diyModeActive && root.hoverMenusEnabled && root.isDefaultLauncher && root.barPosition === "bottom" && !root.isAnyMenuOpenOrClosing) ? launcherTopEdgeSensor : null
         }
 
     }

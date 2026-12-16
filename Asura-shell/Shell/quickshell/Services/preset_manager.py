@@ -38,8 +38,9 @@ THEME_MODULE_KEYS = {
     "wallpaper": [
         "wallpaper", "wallpaperAnimation", "wallpaperAnimationDuration",
         "wallpaperFolder",
-        # Glassmorphism & geometry are part of Appearance
-        "opacity", "generalOpacity", "generalRadius", "blurEnabled", "blurStrength"
+        # Glassmorphism, geometry & desktop widgets are part of Appearance
+        "opacity", "generalOpacity", "generalRadius", "blurEnabled", "blurStrength",
+        "desktopWidgets"
     ],
     "colors": [
         "theme", "scheme", "isDarkMode", "colorsAutoGenerate", "primarySlot"
@@ -262,6 +263,7 @@ def build_default_appearance_config() -> dict:
         "dockFollowsGeneralRadius": True,
         "dockRadius": 22,
         "dockPinnedApps": ["org.gnome.Nautilus", "kitty", "vivaldi-stable", "code"],
+        "desktopWidgets": [],
         "launcherPosition": "default",
         "launcherCommandsNoPrefix": False,
         "launcherCalculatorNoPrefix": False,
@@ -394,7 +396,7 @@ def ensure_builtin_default(scope: str = "presets"):
         "colorsAutoGenerate": True
     }
 
-    builtin_revision = 3
+    builtin_revision = 4
     existing_payload = read_json_file(data_path, default=None) if os.path.exists(data_path) else None
     needs_payload_refresh = (
         not isinstance(existing_payload, dict)

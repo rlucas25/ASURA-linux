@@ -58,7 +58,10 @@ Singleton {
     readonly property bool isDockVertical: dockPosition === "left" || dockPosition === "right"
     readonly property string dockVisibilityMode: (adapter.dockVisibilityMode && adapter.dockVisibilityMode !== "") ? adapter.dockVisibilityMode : "dodge"
     readonly property string dockMonitorMode: (adapter.dockMonitorMode && adapter.dockMonitorMode !== "") ? adapter.dockMonitorMode : "primary"
+    readonly property bool dockShowLauncher: adapter.dockShowLauncher === true
     readonly property bool dockMagnification: adapter.dockMagnification !== false
+    readonly property var desktopWidgets: toArray(adapter.desktopWidgets)
+    readonly property bool desktopWidgetsSnap: adapter.desktopWidgetsSnap !== false
     readonly property real effectiveDockOpacity: (adapter.dockFollowsGeneralOpacity !== false)
         ? effectiveGeneralOpacity
         : ((adapter.dockOpacity !== undefined && adapter.dockOpacity >= 0) ? Math.max(0, Math.min(1, adapter.dockOpacity)) : 0.9)
@@ -256,6 +259,8 @@ Singleton {
             property bool dockFollowsGeneralRadius: true
             property int dockRadius: 22
             property var dockPinnedApps: ["org.gnome.Nautilus", "kitty", "vivaldi-stable", "code"]
+            property var desktopWidgets: []
+            property bool desktopWidgetsSnap: true
             property string theme: "ocean"
             property string primarySlot: "base0D"
             property string launcherPosition: "default"

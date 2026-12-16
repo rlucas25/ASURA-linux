@@ -142,7 +142,7 @@ Singleton {
         return "right";
     }
 
-    function addApplet(zone, type, category) {
+    function addApplet(zone, type, category, insertIndex) {
         var norm = normalizeType(type);
         var cat = category || (getAppletInfo(norm).category || "general_icons");
         var item = {
@@ -151,20 +151,25 @@ Singleton {
             "category": cat,
             "visible": true
         };
+        var hasIdx = (typeof insertIndex === "number" && insertIndex >= 0);
         if (zone === "left") {
             var l = leftApplets.slice();
-            l.push(item);
+            if (hasIdx) l.splice(Math.min(insertIndex, l.length), 0, item);
+            else l.push(item);
             leftApplets = l;
         } else if (zone === "center") {
             var c = centerApplets.slice();
-            c.push(item);
+            if (hasIdx) c.splice(Math.min(insertIndex, c.length), 0, item);
+            else c.push(item);
             centerApplets = c;
         } else {
             var r = rightApplets.slice();
-            r.push(item);
+            if (hasIdx) r.splice(Math.min(insertIndex, r.length), 0, item);
+            else r.push(item);
             rightApplets = r;
         }
         saveConfig();
+        return item;
     }
 
     function removeApplet(zone, id) {

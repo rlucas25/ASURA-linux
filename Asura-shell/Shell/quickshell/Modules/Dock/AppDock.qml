@@ -2,7 +2,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.Asura
+import qs.Modules.DesktopWidgets
 import qs.Services
+import "../DesktopWidgets/EditModeMath.js" as EditMath
 
 PanelWindow {
     id: dockWin
@@ -76,11 +78,51 @@ PanelWindow {
     readonly property int staticCapsuleSpan: Math.min(maxContentSpan, Math.ceil(baseContentSpan)) + capsulePad * 2 + magHeadroom
     readonly property int magCrossPad: Config.dockMagnification ? Math.round(iconSize * 0.30) : 0
 
+    readonly property bool isEditMonitor: (DesktopWidgetService.diyMonitorName === "" && screenName !== "") || (DesktopWidgetService.diyMonitorName === screenName)
+    readonly property real editProgress: isEditMonitor ? DesktopWidgetService.editProgress : 0.0
+    readonly property bool isEditingHere: isEditMonitor && DesktopWidgetService.diyModeActive
+    readonly property bool isDiyCanvas: isEditMonitor && (DesktopWidgetService.diyModeActive || editProgress > 0.001)
+    readonly property real monW: screen ? screen.width : 1920
+    readonly property real monH: screen ? screen.height : 1080
+    readonly property var editViewport: DesktopWidgetService.viewportFor(screenName, monW, monH)
+    readonly property var editTransform: EditMath.atProgress(editViewport, editProgress)
+    readonly property matrix4x4 editMatrix: Qt.matrix4x4(
+        editTransform.scale, 0, 0, editTransform.x,
+        0, editTransform.scale, 0, editTransform.y,
+        0, 0, 1, 0,
+        0, 0, 0, 1
+    )
+    readonly property var editCardGeom: EditMath.cardRect(editViewport, editProgress, monW, monH)
+    readonly property real editUiCompensation: 1.0 / Math.max(0.45, editTransform.scale)
+
+    readonly property var _diyMaskRect: {
+        if (dockWin.editProgress <= 0.001)
+            return null;
+        var tr = EditMath.transformRect(dockWin.editViewport, dockWin.editProgress, {
+            "x": dockCapsule.x,
+            "y": dockCapsule.y,
+            "width": dockCapsule.width,
+            "height": dockCapsule.height
+        });
+        return {
+            "x": Math.max(0, tr.x - 6),
+            "y": Math.max(0, tr.y - 6),
+            "width": tr.width + 12,
+            "height": tr.height + 12
+        };
+    }
+
+    readonly property real diyOpacityFactor: DesktopWidgetService.isManipulatingWidget
+        ? 0.35
+        : (DesktopWidgetService.edgeDragTarget === "dock"
+            ? 0.72
+            : ((dockWin.isEditingHere && DesktopWidgetService.diyFocusTarget === "bar") ? 0.45 : 1.0))
+
     readonly property bool isDodged: DockService.isDodgedOnMonitor(screenName)
     property bool pointerRevealed: false
     property bool hoveredCapsule: false
     property real pointerRootAxis: -1
-    property real magEnvelope: (Config.dockMagnification && hoveredCapsule) ? 1.0 : 0.0
+    property real magEnvelope: (Config.dockMagnification && hoveredCapsule && !DesktopWidgetService.diyModeActive) ? 1.0 : 0.0
     property var tooltipItem: null
     property var tooltipSource: null
     property string tooltipText: ""
@@ -105,7 +147,7 @@ PanelWindow {
     }
 
     readonly property bool shouldBeVisible: {
-        if (contextMenu.isOpen)
+        if (contextMenu.isOpen || DesktopWidgetService.diyModeActive)
             return true;
         if (visibilityMode === "always")
             return true;
@@ -136,25 +178,52 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    exclusionMode: (visible && visibilityMode === "always") ? ExclusionMode.Normal : ExclusionMode.Ignore
-    exclusiveZone: (visible && visibilityMode === "always") ? (dockThickness + edgeMargin) : 0
+    exclusionMode: (visible && visibilityMode === "always" && !DesktopWidgetService.diyModeActive) ? ExclusionMode.Normal : ExclusionMode.Ignore
+    exclusiveZone: (visible && visibilityMode === "always" && !DesktopWidgetService.diyModeActive) ? (dockThickness + edgeMargin) : 0
 
     anchors {
-        bottom: dockPosition === "bottom"
-        top: dockPosition === "top"
-        left: dockPosition === "left"
-        right: dockPosition === "right"
+        bottom: isDiyCanvas ? true : (dockPosition === "bottom")
+        top: isDiyCanvas ? true : (dockPosition === "top")
+        left: isDiyCanvas ? true : (dockPosition === "left")
+        right: isDiyCanvas ? true : (dockPosition === "right")
     }
 
-    implicitWidth: isVertical
-        ? totalWindowDepth
-        : Math.min(screen ? screen.width : 1920, Math.max(360, staticCapsuleSpan + 120))
-    implicitHeight: isVertical
-        ? Math.min(screen ? screen.height : 1080, Math.max(360, staticCapsuleSpan + 120))
-        : totalWindowDepth
+    implicitWidth: isDiyCanvas
+        ? (screen ? screen.width : 1920)
+        : (isVertical
+            ? totalWindowDepth
+            : Math.min(screen ? screen.width : 1920, Math.max(360, staticCapsuleSpan + 120)))
+    implicitHeight: isDiyCanvas
+        ? (screen ? screen.height : 1080)
+        : (isVertical
+            ? Math.min(screen ? screen.height : 1080, Math.max(360, staticCapsuleSpan + 120))
+            : totalWindowDepth)
+
+    Item {
+        id: diyMaskTarget
+        x: dockWin._diyMaskRect ? dockWin._diyMaskRect.x : 0
+        y: dockWin._diyMaskRect ? dockWin._diyMaskRect.y : 0
+        width: dockWin._diyMaskRect ? dockWin._diyMaskRect.width : 0
+        height: dockWin._diyMaskRect ? dockWin._diyMaskRect.height : 0
+        visible: false
+    }
 
     mask: Region {
-        item: dockWin.shouldBeVisible ? dockInteractiveRegion : edgeTriggerStrip
+        item: dockWin.isDiyCanvas
+            ? diyMaskTarget
+            : (dockWin.shouldBeVisible ? dockInteractiveRegion : edgeTriggerStrip)
+    }
+
+    Connections {
+        target: DesktopWidgetService
+        function onDiyModeActiveChanged() {
+            if (!DesktopWidgetService.diyModeActive) {
+                dockWin.pointerRevealed = false;
+                dockWin.hoveredCapsule = false;
+                dockWin.tooltipText = "";
+                dockWin.tooltipSource = null;
+            }
+        }
     }
 
     Timer {
@@ -232,24 +301,48 @@ PanelWindow {
     }
 
     Item {
+        id: screenSpaceRef
+        anchors.fill: parent
+        enabled: false
+    }
+
+    Item {
+        id: dockEditStage
+        anchors.fill: parent
+        transform: Matrix4x4 { matrix: dockWin.editMatrix }
+
+    Item {
         id: rootContainer
         anchors.fill: parent
 
         // Ancestor HoverHandler stays hovered=true across ALL child DockItemButton MouseAreas
-        // and tracks pointer in static rootContainer coordinates (zero resize/layout feedback loop)
+        // and tracks pointer in static rootContainer coordinates (zero resize/layout feedback loop).
+        // Enabled strictly while shouldBeVisible && !diyModeActive (mask: Region restricts input to dockInteractiveRegion).
         HoverHandler {
             id: windowHover
+            enabled: dockWin.shouldBeVisible && !DesktopWidgetService.diyModeActive
+            function _insideDockRegion(pt) {
+                return pt.x >= dockInteractiveRegion.x
+                    && pt.x <= (dockInteractiveRegion.x + dockInteractiveRegion.width)
+                    && pt.y >= dockInteractiveRegion.y
+                    && pt.y <= (dockInteractiveRegion.y + dockInteractiveRegion.height);
+            }
             onPointChanged: {
-                if (hovered) {
+                if (hovered && _insideDockRegion(point.position)) {
+                    dockWin.hoveredCapsule = true;
                     dockWin.pointerRootAxis = dockWin.isVertical ? point.position.y : point.position.x;
+                } else if (dockWin.hoveredCapsule) {
+                    dockWin.hoveredCapsule = false;
+                    dockWin._scheduleHide();
                 }
             }
             onHoveredChanged: {
-                dockWin.hoveredCapsule = hovered;
-                if (hovered) {
+                if (hovered && _insideDockRegion(point.position)) {
+                    dockWin.hoveredCapsule = true;
                     dockWin.pointerRootAxis = dockWin.isVertical ? point.position.y : point.position.x;
                     dockWin._revealNow();
                 } else {
+                    dockWin.hoveredCapsule = false;
                     dockWin._scheduleHide();
                 }
             }
@@ -270,6 +363,7 @@ PanelWindow {
             MouseArea {
                 id: edgeTriggerMa
                 anchors.fill: parent
+                enabled: !dockWin.shouldBeVisible && !DesktopWidgetService.diyModeActive
                 hoverEnabled: true
                 acceptedButtons: Qt.NoButton
                 onEntered: dockWin._revealNow()
@@ -298,6 +392,7 @@ PanelWindow {
         // Main M3 Floating Dock Capsule
         Rectangle {
             id: dockCapsule
+            enabled: dockWin.shouldBeVisible && !DesktopWidgetService.diyModeActive
 
             property real slideOffset: dockWin.shouldBeVisible ? 0 : dockWin.slideHiddenOffset
 
@@ -336,7 +431,7 @@ PanelWindow {
 
             radius: Math.min(Math.round(Math.min(width, height) / 2), Config.effectiveDockRadius)
             color: Qt.alpha(Colors.m3SurfaceContainerLow, Config.effectiveDockOpacity)
-            opacity: dockWin.shouldBeVisible ? 1.0 : 0.0
+            opacity: dockWin.shouldBeVisible ? dockWin.diyOpacityFactor : 0.0
 
             Behavior on opacity {
                 NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
@@ -359,10 +454,33 @@ PanelWindow {
             }
         }
 
+        // DIY Mode Interactive Overlay directly over the shrunk real Dock capsule
+        DockDiyOverlay {
+            x: dockCapsule.x
+            y: dockCapsule.y
+            width: dockCapsule.width
+            height: dockCapsule.height
+            isVertical: dockWin.isVertical
+            isEditingHere: dockWin.isEditingHere
+            dockPosition: dockWin.dockPosition
+            capsulePad: dockWin.capsulePad
+            tileSize: dockWin.tileSize
+            iconSpacing: dockWin.iconSpacing
+            pinnedStartOffset: dockWin.pinnedStartOffset
+            runningStartOffset: dockWin.runningStartOffset
+            flickOffset: dockWin.isVertical ? dockFlick.contentY : dockFlick.contentX
+            editCardGeom: dockWin.editCardGeom
+            editViewport: dockWin.editViewport
+            editProgress: dockWin.editProgress
+            uiCompensation: dockWin.editUiCompensation
+            screenRef: screenSpaceRef
+            trayDropHovered: DesktopWidgetService.hoveredBarZone === "dock"
+        }
+
         // M3 Floating Tooltip positioned on the inner side of the dock
         Rectangle {
             id: tooltipPill
-            visible: dockWin.shouldBeVisible && dockWin.tooltipText !== "" && dockWin.tooltipSource !== null && !contextMenu.isOpen
+            visible: !DesktopWidgetService.diyModeActive && dockWin.shouldBeVisible && dockWin.tooltipText !== "" && dockWin.tooltipSource !== null && !contextMenu.isOpen
             opacity: visible ? 1.0 : 0.0
             implicitWidth: tooltipLbl.implicitWidth + 20
             implicitHeight: 28
@@ -406,6 +524,7 @@ PanelWindow {
                 color: Colors.cfg.textBright
             }
         }
+    }
     }
 
     // Horizontal dock content (Bottom / Top)
@@ -678,6 +797,6 @@ PanelWindow {
     DockContextMenu {
         id: contextMenu
         screen: dockWin.screen
-        onClosed: dockWin._scheduleHide()
+        onMenuClosed: dockWin._scheduleHide()
     }
 }

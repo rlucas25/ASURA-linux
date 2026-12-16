@@ -358,14 +358,18 @@ Singleton {
         return false;
     }
 
-    function pinApp(appId) {
+    function pinApp(appId, insertIndex) {
         if (!appId || !Config.cfg)
             return;
         var clean = String(appId).trim().replace(/\.desktop$/i, "");
         if (!clean || isPinned(clean))
             return;
         var list = Config.toArray(Config.cfg.dockPinnedApps);
-        list.push(clean);
+        if (typeof insertIndex === "number" && insertIndex >= 0) {
+            list.splice(Math.min(insertIndex, list.length), 0, clean);
+        } else {
+            list.push(clean);
+        }
         Config.cfg.dockPinnedApps = list;
         Config.save();
         rebuildModel();
@@ -398,7 +402,7 @@ Singleton {
     }
 
     function focusWindow(address) {
-        if (!address)
+        if (!address || DesktopWidgetService.diyModeActive)
             return;
         Hyprland.dispatch("focuswindow address:" + address);
     }
@@ -419,7 +423,7 @@ Singleton {
     }
 
     function launchNewWindow(item) {
-        if (!item)
+        if (!item || DesktopWidgetService.diyModeActive)
             return;
         if (_normId(item.appId) === "asura-settings" || _normId(item.key) === "asura-settings") {
             MenuService.openSettingsTab("");
@@ -440,7 +444,7 @@ Singleton {
     }
 
     function activateOrLaunch(item) {
-        if (!item)
+        if (!item || DesktopWidgetService.diyModeActive)
             return;
         var wins = item.windows || [];
         if (wins.length === 0) {

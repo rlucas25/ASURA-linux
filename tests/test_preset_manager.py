@@ -229,6 +229,7 @@ class PresetAndThemeIsolationTestCase(unittest.TestCase):
         mutated["barPosition"] = "bottom"
         mutated["dockEnabled"] = False
         mutated["dockPosition"] = "left"
+        mutated["desktopWidgets"] = [{"id": "dw_1", "type": "clock", "x": 0.5, "y": 0.3, "scale": 1.1, "rotation": 15, "mode": "stacked", "options": {"use24h": True}}]
         mutated["nightLightTemp"] = 5100
         mutated["ecoMode"] = True
         pm.write_json_file(self.config_file, mutated)
@@ -242,6 +243,7 @@ class PresetAndThemeIsolationTestCase(unittest.TestCase):
         self.assertEqual(after_theme["barPosition"], "top")
         self.assertEqual(after_theme["dockEnabled"], True)
         self.assertEqual(after_theme["dockPosition"], "bottom")
+        self.assertEqual(after_theme["desktopWidgets"], [])
         # Non-appearance keys untouched by theme
         self.assertEqual(after_theme["nightLightTemp"], 5100)
         self.assertEqual(after_theme["ecoMode"], True)

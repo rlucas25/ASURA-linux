@@ -9,6 +9,7 @@ import qs.Components
 import qs.Modules
 import qs.Modules.Bar
 import qs.Modules.Clipboard
+import qs.Modules.DesktopWidgets
 import qs.Modules.Dock
 import qs.Modules.Launcher
 import qs.Modules.LockScreen
@@ -43,6 +44,33 @@ ShellRoot {
     property color error: Colors.cfg.error
     property alias backgroundColor: root.background
     property alias textColor: root.text
+
+    Variants {
+        model: Quickshell.screens
+
+        DesktopWidgetsLayer {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        DesktopContextMenu {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        DiyChromeSurface {
+            required property var modelData
+            screen: modelData
+        }
+    }
 
     Variants {
         model: !root.verticalMode ? Quickshell.screens : []

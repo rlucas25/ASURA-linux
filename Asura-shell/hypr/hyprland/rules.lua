@@ -290,3 +290,23 @@ hl.layer_rule({
     match     = { namespace = "selection" },
     no_anim   = true,
 })
+hl.layer_rule({
+    name      = "asura-desktop-menu",
+    match     = { namespace = "^asura-desktop-menu.*" },
+    no_anim   = true,
+})
+hl.layer_rule({
+    name      = "asura-edit-chrome",
+    match     = { namespace = "^asura-edit-chrome.*" },
+    no_anim   = true,
+})
+hl.layer_rule({
+    name      = "asura-desktop-widgets",
+    match     = { namespace = "^asura-desktop-widgets.*" },
+    no_anim   = true,
+})
+hl.layer_rule({
+    name      = "asura-dock-menu",
+    match     = { namespace = "^asura-dock-menu$" },
+    no_anim   = true,
+})
