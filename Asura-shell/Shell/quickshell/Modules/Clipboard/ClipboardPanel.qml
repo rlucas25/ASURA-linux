@@ -82,6 +82,7 @@ PanelWindow {
 
         ClipboardMenu {
             anchors.fill: parent
+            drawBackground: true
             onHideMenu: {
                 root.isOpen = false;
                 MenuService.closeAll();

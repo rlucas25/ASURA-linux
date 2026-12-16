@@ -1,3 +1,4 @@
+import Qt5Compat.GraphicalEffects
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -406,7 +407,7 @@ PanelWindow {
         case "clipboard":
             return 480;
         case "volume":
-            return 460;
+            return AudioService.menuPreferredHeight;
         case "bluetooth":
             return 450;
         case "wifi":
@@ -856,11 +857,24 @@ PanelWindow {
         enabled: false
     }
 
+    Rectangle {
+        id: barDiyCardMask
+        anchors.fill: parent
+        radius: (Config.m3CardRadius * root.editProgress) / Math.max(0.45, root.editTransform.scale)
+        visible: false
+    }
+
     Item {
         id: barEditStage
         anchors.fill: parent
         z: 3
         transform: Matrix4x4 { matrix: root.editMatrix }
+        layer.enabled: root.editProgress > 0.001
+        layer.smooth: true
+        layer.mipmap: true
+        layer.effect: OpacityMask {
+            maskSource: barDiyCardMask
+        }
 
     Item {
         id: backgroundSurface
