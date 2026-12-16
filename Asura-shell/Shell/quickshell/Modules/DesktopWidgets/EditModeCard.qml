@@ -21,6 +21,8 @@ Item {
         anchors.fill: parent
 
         layer.enabled: true
+        layer.smooth: true
+        layer.mipmap: true
         layer.effect: OpacityMask {
             maskSource: cardShapeMask
             invert: true

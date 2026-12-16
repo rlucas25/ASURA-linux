@@ -203,7 +203,10 @@ PanelWindow {
             anchors.fill: parent
             source: root.resolveWallpaper(Config.cfg ? Config.cfg.wallpaper : "")
             fillMode: Image.PreserveAspectCrop
+            sourceSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
             asynchronous: true
+            smooth: true
+            mipmap: true
             cache: true
             visible: true
 

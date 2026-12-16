@@ -412,9 +412,10 @@ Item {
                                     anchors.fill: parent
                                     source: Config.toFileUrl(wpCell.modelData.path)
                                     fillMode: Image.PreserveAspectCrop
-                                    sourceSize: Qt.size(384, 216)
+                                    sourceSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
                                     asynchronous: true
                                     smooth: true
+                                    mipmap: true
                                 }
 
                                 // Subtle bottom gradient + clean filename ONLY on hover (120ms OutCubic)

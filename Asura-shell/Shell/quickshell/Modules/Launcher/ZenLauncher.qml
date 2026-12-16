@@ -1423,6 +1423,7 @@ PanelWindow {
                             opacity: 0.22
                             asynchronous: true
                             smooth: true
+                            mipmap: true
                         }
 
                         Rectangle {

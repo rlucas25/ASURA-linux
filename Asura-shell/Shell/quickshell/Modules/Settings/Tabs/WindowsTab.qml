@@ -173,6 +173,8 @@ ColumnLayout {
                     source: Config.wallpaperUrl
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
+                    smooth: true
+                    mipmap: true
                     opacity: 0.4
                     visible: Config.wallpaperUrl !== ""
                 }

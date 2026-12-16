@@ -209,8 +209,10 @@ PanelWindow {
             anchors.fill: parent
             source: layerWin.editProgress > 0.001 ? Config.wallpaperUrl : ""
             fillMode: Image.PreserveAspectCrop
+            sourceSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
             asynchronous: false
             smooth: true
+            mipmap: true
             visible: false
         }
 
@@ -226,8 +228,10 @@ PanelWindow {
                 anchors.fill: parent
                 source: layerWin.editProgress > 0.001 ? Config.wallpaperUrl : ""
                 fillMode: Image.PreserveAspectCrop
+                sourceSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
                 asynchronous: false
                 smooth: true
+                mipmap: true
             }
 
             // Subtle Material 3 Dot Lattice Grid (drawn inside the card when Snap is active)

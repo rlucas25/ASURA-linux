@@ -577,7 +577,9 @@ ColumnLayout {
                                 source: presetRowCard.hasThumbnail ? ("file://" + presetRowCard.modelData.wallpaperCopyPath) : ""
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
-                                sourceSize: Qt.size(160, 110)
+                                smooth: true
+                                mipmap: true
+                                sourceSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
                             }
 
                             OpacityMask {

@@ -678,6 +678,8 @@ ColumnLayout {
                         source: Config.wallpaperUrl
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
+                        smooth: true
+                        mipmap: true
                     }
                 }
 
@@ -972,7 +974,9 @@ ColumnLayout {
                             source: themeCard.modelData.wallpaperCopyPath ? ("file://" + themeCard.modelData.wallpaperCopyPath) : ""
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            sourceSize: Qt.size(400, 180)
+                            smooth: true
+                            mipmap: true
+                            sourceSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
                         }
 
                         Rectangle {

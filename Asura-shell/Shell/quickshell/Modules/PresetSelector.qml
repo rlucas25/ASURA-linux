@@ -501,8 +501,10 @@ Item {
                         anchors.fill: parent
                         source: delegateRoot.wpPath ? ("file://" + delegateRoot.wpPath) : ""
                         fillMode: Image.PreserveAspectCrop
-                        sourceSize: Qt.size(320, 200)
+                        sourceSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
                         asynchronous: true
+                        smooth: true
+                        mipmap: true
                         visible: delegateRoot.wpPath !== ""
                     }
 
