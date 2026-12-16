@@ -101,7 +101,7 @@ Item {
         anchors.fill: parent
         radius: Config.barInnerRadius(Math.min(width, height))
         color: root.text
-        opacity: root.expanded ? 0.2 : 0
+        opacity: (root.isHovered || root.expanded) ? 0.2 : 0
 
         Behavior on opacity {
             NumberAnimation {

@@ -14,7 +14,7 @@ Item {
     property alias text: root.color1
 
     property bool hoverEnabled: (typeof Config !== "undefined" && Config.barWidgetHoverTextEnabled !== undefined) ? Config.barWidgetHoverTextEnabled : true
-    readonly property bool isHovered: hoverHandler.hovered && root.hoverEnabled
+    readonly property bool isHovered: hoverHandler.hovered
     property alias hovered: root.isHovered
     property alias opened: root.isHovered
 
@@ -25,7 +25,7 @@ Item {
 
     readonly property bool isVertical: Config.isBarVertical
     implicitWidth: isVertical ? Math.round(22 * Config.barIconScale) : (contentRow.implicitWidth + Math.round(14 * Config.barIconScale))
-    implicitHeight: isVertical ? Math.round(22 * Config.barIconScale) : Math.round(26 * Config.barIconScale)
+    implicitHeight: isVertical ? Math.round(22 * Config.barIconScale) : Math.round(22 * Config.barIconScale)
     Layout.preferredWidth: implicitWidth
     Layout.preferredHeight: implicitHeight
 
@@ -38,7 +38,6 @@ Item {
 
     HoverHandler {
         id: hoverHandler
-        enabled: root.hoverEnabled
     }
 
     MouseArea {
