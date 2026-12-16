@@ -119,10 +119,10 @@ FloatingWindow {
     }, {
         "id": "notifications",
         "block": 4,
-        "name": qsTr("Notifications"),
-        "desc": qsTr("Sound & toasts"),
-        "icon": "notifications",
-        "keywords": "notifications toasts sound alerts timeout do not disturb dnd som audio volume notificacoes notificacao alertas campainha silencioso aviso toques efeitos sonoros chime bell"
+        "name": qsTr("Sound & Notifications"),
+        "desc": qsTr("Audio, mixer & alerts"),
+        "icon": "volume_up",
+        "keywords": "notifications toasts sound alerts timeout do not disturb dnd som audio volume mixer output input microphone sink source headset speaker fone microfone notificacoes notificacao alertas campainha silencioso aviso toques efeitos sonoros chime bell"
     }, {
         "id": "shortcuts",
         "block": 4,

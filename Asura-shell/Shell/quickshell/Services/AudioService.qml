@@ -12,6 +12,14 @@ Singleton {
     property int micVolume: 80
     property bool micMuted: false
     property var appStreams: []
+    property var savedAppVolumes: []
+    property var outputDevices: []
+    property var inputDevices: []
+    property string defaultOutputName: ""
+    property string defaultInputName: ""
+    property string defaultOutputLabel: qsTr("Output")
+    property string defaultInputLabel: qsTr("Input")
+    property int menuPreferredHeight: 280
 
     property int pendingSyncAppId: -1
     property int pendingSyncVol: 100
@@ -44,6 +52,38 @@ Singleton {
                             }
                         }
                         root.appStreams = data.apps;
+                    }
+                    if (Array.isArray(data.savedApps)) {
+                        for (var sa = 0; sa < data.savedApps.length; sa++) {
+                            if (!data.savedApps[sa].icon || data.savedApps[sa].icon === "") {
+                                data.savedApps[sa].icon = IconService.getAppIcon(data.savedApps[sa].name);
+                            }
+                        }
+                        root.savedAppVolumes = data.savedApps;
+                    }
+                    if (Array.isArray(data.sinks)) {
+                        root.outputDevices = data.sinks;
+                        root.defaultOutputName = data.defaultSink || "";
+                        var outLbl = qsTr("Output");
+                        for (var si = 0; si < data.sinks.length; si++) {
+                            if (data.sinks[si].isDefault) {
+                                outLbl = data.sinks[si].shortName || data.sinks[si].description || outLbl;
+                                break;
+                            }
+                        }
+                        root.defaultOutputLabel = outLbl;
+                    }
+                    if (Array.isArray(data.sources)) {
+                        root.inputDevices = data.sources;
+                        root.defaultInputName = data.defaultSource || "";
+                        var inLbl = qsTr("Input");
+                        for (var mi = 0; mi < data.sources.length; mi++) {
+                            if (data.sources[mi].isDefault) {
+                                inLbl = data.sources[mi].shortName || data.sources[mi].description || inLbl;
+                                break;
+                            }
+                        }
+                        root.defaultInputLabel = inLbl;
                     }
                 } catch (e) {
                     console.warn("AudioService parse error:", e);
@@ -107,6 +147,38 @@ Singleton {
         micActionProc.running = true;
     }
 
+    function setDefaultOutput(sinkName) {
+        if (!sinkName)
+            return;
+        root.defaultOutputName = sinkName;
+        for (var i = 0; i < root.outputDevices.length; i++) {
+            if (root.outputDevices[i].name === sinkName) {
+                root.defaultOutputLabel = root.outputDevices[i].shortName || root.outputDevices[i].description || qsTr("Output");
+                break;
+            }
+        }
+        masterActionProc.command = ["pactl", "set-default-sink", sinkName];
+        masterActionProc.running = false;
+        masterActionProc.running = true;
+        debounceTimer.restart();
+    }
+
+    function setDefaultInput(sourceName) {
+        if (!sourceName)
+            return;
+        root.defaultInputName = sourceName;
+        for (var i = 0; i < root.inputDevices.length; i++) {
+            if (root.inputDevices[i].name === sourceName) {
+                root.defaultInputLabel = root.inputDevices[i].shortName || root.inputDevices[i].description || qsTr("Input");
+                break;
+            }
+        }
+        micActionProc.command = ["pactl", "set-default-source", sourceName];
+        micActionProc.running = false;
+        micActionProc.running = true;
+        debounceTimer.restart();
+    }
+
     function toggleMicMute() {
         root.micMuted = !root.micMuted;
         micActionProc.command = ["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"];
@@ -147,6 +219,54 @@ Singleton {
         root.pendingSyncVol = clamped;
         root.pendingSyncAppName = name;
         syncTimer.restart();
+    }
+
+    function setSavedAppVolume(appKey, val, displayName, activeId) {
+        var clamped = Math.max(0, Math.min(150, val));
+        if (activeId !== undefined && activeId >= 0) {
+            setAppVolume(activeId, clamped, displayName || appKey);
+            return;
+        }
+        var updated = [];
+        for (var i = 0; i < root.savedAppVolumes.length; i++) {
+            var it = Object.assign({}, root.savedAppVolumes[i]);
+            if (it.key === appKey)
+                it.volume = clamped;
+            updated.push(it);
+        }
+        root.savedAppVolumes = updated;
+        audioActionProc.command = ["python3", root.scriptPath, "set-saved-app", String(appKey), String(clamped), String(displayName || "")];
+        audioActionProc.running = false;
+        audioActionProc.running = true;
+    }
+
+    function toggleSavedAppMute(appKey, nextMuted, displayName, activeId) {
+        if (activeId !== undefined && activeId >= 0) {
+            toggleAppMute(activeId, displayName || appKey);
+            return;
+        }
+        var updated = [];
+        for (var i = 0; i < root.savedAppVolumes.length; i++) {
+            var it = Object.assign({}, root.savedAppVolumes[i]);
+            if (it.key === appKey)
+                it.muted = Boolean(nextMuted);
+            updated.push(it);
+        }
+        root.savedAppVolumes = updated;
+        audioActionProc.command = ["python3", root.scriptPath, "mute-saved-app", String(appKey), nextMuted ? "1" : "0", String(displayName || "")];
+        audioActionProc.running = false;
+        audioActionProc.running = true;
+    }
+
+    function forgetSavedApp(appKey) {
+        if (!appKey)
+            return;
+        root.savedAppVolumes = (root.savedAppVolumes || []).filter(function(item) {
+            return item.key !== appKey;
+        });
+        audioActionProc.command = ["python3", root.scriptPath, "forget-saved-app", String(appKey)];
+        audioActionProc.running = false;
+        audioActionProc.running = true;
     }
 
     function toggleAppMute(appId, appName) {

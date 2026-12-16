@@ -19,17 +19,36 @@ def load_saved_volumes():
             pass
     return {"volumes": {}, "mutes": {}}
 
-def save_app_volume(app_key, vol, muted=None):
+def save_app_volume(app_key, vol, muted=None, display_name=None):
     if not app_key:
         return
     data = load_saved_volumes()
     if "volumes" not in data or not isinstance(data["volumes"], dict):
         data["volumes"] = {}
-    data["volumes"][app_key] = vol
+    if vol is not None:
+        data["volumes"][app_key] = vol
     if muted is not None:
         if "mutes" not in data or not isinstance(data["mutes"], dict):
             data["mutes"] = {}
         data["mutes"][app_key] = muted
+    if display_name:
+        if "names" not in data or not isinstance(data["names"], dict):
+            data["names"] = {}
+        data["names"][app_key] = display_name
+    try:
+        os.makedirs(os.path.dirname(VOL_FILE), exist_ok=True)
+        with open(VOL_FILE, "w") as f:
+            json.dump(data, f, indent=2)
+    except Exception:
+        pass
+
+def forget_app_volume(app_key):
+    if not app_key:
+        return
+    data = load_saved_volumes()
+    for section in ("volumes", "mutes", "names"):
+        if isinstance(data.get(section), dict):
+            data[section].pop(app_key, None)
     try:
         os.makedirs(os.path.dirname(VOL_FILE), exist_ok=True)
         with open(VOL_FILE, "w") as f:
@@ -46,6 +65,54 @@ def run_cmd(cmd):
 
 def get_app_icon(name, binary=None):
     return resolve_app_icon(name, binary)
+
+def _shorten_device_name(desc, fallback):
+    text = (desc or fallback or "Audio Device").strip()
+    for suffix in (" Analog Stereo", " Digital Stereo (IEC958)", " Digital Stereo (HDMI)", " Mono", " Pro Audio", " Built-in Audio"):
+        if text.endswith(suffix) and len(text) > len(suffix) + 2:
+            text = text[:-len(suffix)].strip()
+    return text or "Audio Device"
+
+def _device_icon(name, desc, port, is_input=False):
+    blob = f"{name or ''} {desc or ''} {port or ''}".lower()
+    if is_input:
+        if "headset" in blob or "headphone" in blob or "handsfree" in blob:
+            return "headset_mic"
+        return "mic"
+    if "bluez" in blob or "bluetooth" in blob:
+        return "bluetooth_audio"
+    if "hdmi" in blob or "displayport" in blob or "tv" in blob:
+        return "tv"
+    if "headphone" in blob or "headset" in blob or "earbud" in blob or "usb" in blob:
+        return "headphones"
+    return "speaker"
+
+def _list_pactl_devices(kind, default_name):
+    is_input = (kind == "sources")
+    code, out, _ = run_cmd(["pactl", "-f", "json", "list", kind])
+    devices = []
+    if code == 0 and out:
+        try:
+            raw = json.loads(out)
+            if isinstance(raw, list):
+                for item in raw:
+                    name = str(item.get("name") or "").strip()
+                    if not name:
+                        continue
+                    if is_input and (name.endswith(".monitor") or item.get("monitor_source")):
+                        continue
+                    desc = str(item.get("description") or name).strip()
+                    port = str(item.get("active_port") or "").strip()
+                    devices.append({
+                        "name": name,
+                        "description": desc,
+                        "shortName": _shorten_device_name(desc, name),
+                        "isDefault": (name == default_name),
+                        "icon": _device_icon(name, desc, port, is_input=is_input)
+                    })
+        except Exception:
+            pass
+    return devices
 
 def get_audio_info():
     code, out_vol, _ = run_cmd(['wpctl', 'get-volume', '@DEFAULT_AUDIO_SINK@'])
@@ -141,6 +208,48 @@ def get_audio_info():
                 'muted': muted
             })
 
+    _, def_sink, _ = run_cmd(['pactl', 'get-default-sink'])
+    _, def_source, _ = run_cmd(['pactl', 'get-default-source'])
+    sinks = _list_pactl_devices('sinks', def_sink)
+    sources = _list_pactl_devices('sources', def_source)
+
+    # Build list of all apps whose volume/mute has ever been customized (online + offline)
+    saved_names = saved_data.get("names", {}) if isinstance(saved_data.get("names"), dict) else {}
+    live_by_key = {}
+    for a in apps:
+        k = str(a.get("name") or "").lower().strip()
+        if k and k not in live_by_key:
+            live_by_key[k] = a
+
+    saved_keys = set(saved_vols.keys()) | set(saved_mutes.keys())
+    saved_apps = []
+    for k in saved_keys:
+        if not k:
+            continue
+        live = live_by_key.get(k)
+        if live:
+            saved_apps.append({
+                'key': k,
+                'id': live['id'],
+                'name': live['name'],
+                'icon': live['icon'],
+                'volume': live['volume'],
+                'muted': live['muted'],
+                'active': True
+            })
+        else:
+            disp_name = saved_names.get(k) or k.title()
+            saved_apps.append({
+                'key': k,
+                'id': -1,
+                'name': disp_name,
+                'icon': get_app_icon(disp_name, k),
+                'volume': int(saved_vols.get(k, 100)),
+                'muted': bool(saved_mutes.get(k, False)),
+                'active': False
+            })
+    saved_apps.sort(key=lambda item: (not item['active'], item['name'].lower()))
+
     return {
         'master': {
             'volume': master_vol,
@@ -150,7 +259,12 @@ def get_audio_info():
             'volume': mic_vol,
             'muted': mic_muted
         },
-        'apps': apps
+        'apps': apps,
+        'savedApps': saved_apps,
+        'sinks': sinks,
+        'sources': sources,
+        'defaultSink': def_sink,
+        'defaultSource': def_source
     }
 
 def main():
@@ -189,7 +303,7 @@ def main():
 
         app_key = app_name.lower().strip()
         if app_key:
-            save_app_volume(app_key, vol)
+            save_app_volume(app_key, vol, display_name=app_name)
 
         print(json.dumps({'success': True}))
 
@@ -218,8 +332,32 @@ def main():
         if app_key:
             saved_data = load_saved_volumes()
             curr_mute = saved_data.get("mutes", {}).get(app_key, False)
-            save_app_volume(app_key, saved_data.get("volumes", {}).get(app_key, 100), not curr_mute)
+            save_app_volume(app_key, saved_data.get("volumes", {}).get(app_key, 100), not curr_mute, display_name=app_name)
 
+        print(json.dumps({'success': True}))
+
+    elif cmd == 'set-saved-app' and len(sys.argv) >= 4:
+        app_key = sys.argv[2].lower().strip()
+        vol = max(0, min(150, int(sys.argv[3])))
+        display_name = sys.argv[4] if len(sys.argv) > 4 else ""
+        if app_key:
+            save_app_volume(app_key, vol, display_name=display_name or None)
+        print(json.dumps({'success': True}))
+
+    elif cmd == 'mute-saved-app' and len(sys.argv) >= 4:
+        app_key = sys.argv[2].lower().strip()
+        muted = sys.argv[3] in ('1', 'true', 'True', 'yes')
+        display_name = sys.argv[4] if len(sys.argv) > 4 else ""
+        if app_key:
+            saved_data = load_saved_volumes()
+            vol = saved_data.get("volumes", {}).get(app_key, 100)
+            save_app_volume(app_key, vol, muted, display_name=display_name or None)
+        print(json.dumps({'success': True}))
+
+    elif cmd == 'forget-saved-app' and len(sys.argv) >= 3:
+        app_key = sys.argv[2].lower().strip()
+        if app_key:
+            forget_app_volume(app_key)
         print(json.dumps({'success': True}))
 
     elif cmd == 'set-master' and len(sys.argv) >= 3:
