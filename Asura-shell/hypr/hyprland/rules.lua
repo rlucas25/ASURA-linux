@@ -310,3 +310,8 @@ hl.layer_rule({
     match     = { namespace = "^asura-dock-menu$" },
     no_anim   = true,
 })
+hl.layer_rule({
+    name      = "asura-dock",
+    match     = { namespace = "^asura-dock-.*" },
+    no_anim   = true,
+})
