@@ -1048,35 +1048,6 @@ ColumnLayout {
                                 }
                             }
 
-                            Rectangle {
-                                visible: themeCard.isActiveTheme
-                                implicitHeight: 24
-                                implicitWidth: activePillRow.implicitWidth + 16
-                                radius: Config.m3PillRadius(implicitHeight)
-                                color: root.color1
-
-                                RowLayout {
-                                    id: activePillRow
-                                    anchors.centerIn: parent
-                                    spacing: 4
-
-                                    Text {
-                                        text: "check"
-                                        font.pixelSize: 12
-                                        font.family: "Material Symbols Rounded"
-                                        color: root.foreground
-                                    }
-
-                                    Text {
-                                        text: qsTr("ACTIVE")
-                                        font.family: "Google Sans"
-                                        font.pixelSize: 9
-                                        font.bold: true
-                                        color: root.foreground
-                                    }
-                                }
-                            }
-
                             Item { Layout.fillWidth: true }
 
                             Rectangle {

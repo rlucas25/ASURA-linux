@@ -1,21 +1,40 @@
 pragma Singleton
 import QtQuick
-import QtCore
 import Quickshell
+import Quickshell.Io
 
-QtObject {
+Singleton {
     id: root
 
     property bool launcherVisible: false
     property var recentIds: []
 
-    property var _settings: Settings {
-        category: "AppLauncher"
-        property string recentIdsSerialized: "[]"
+    FileView {
+        id: recentsFile
+        path: Quickshell.env("HOME") + "/.config/asura/launcher_recents.json"
+        watchChanges: false
+        onLoaded: {
+            try {
+                var raw = recentsFile.text();
+                if (raw && raw.trim() !== "") {
+                    var parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed))
+                        root.recentIds = parsed;
+                }
+            } catch (e) {
+                root.recentIds = [];
+            }
+        }
+        onLoadFailed: (error) => {
+            if (error === FileViewError.FileNotFound) {
+                root.recentIds = [];
+                recentsFile.setText("[]");
+            }
+        }
     }
 
-    Component.onCompleted: {
-        recentIds = JSON.parse(_settings.recentIdsSerialized)
+    function _saveRecents() {
+        recentsFile.setText(JSON.stringify(root.recentIds || []));
     }
 
     function toggle() { launcherVisible = !launcherVisible }
@@ -23,17 +42,17 @@ QtObject {
     function hide()   { launcherVisible = false }
 
     function recordLaunch(id) {
-        var list = recentIds.slice()
+        var list = (recentIds || []).slice()
         var idx  = list.indexOf(id)
         if (idx !== -1) list.splice(idx, 1)
         list.unshift(id)
         if (list.length > 12) list = list.slice(0, 12)
         recentIds = list
-        _settings.recentIdsSerialized = JSON.stringify(list)
+        _saveRecents()
     }
 
     function clearRecents() {
         recentIds = []
-        _settings.recentIdsSerialized = "[]"
+        _saveRecents()
     }
 }

@@ -48,8 +48,6 @@ PanelWindow {
 
     implicitWidth: 360
     implicitHeight: 110
-    width: 360
-    height: 110
     color: "transparent"
 
     visible: NotificationService.popupVisible

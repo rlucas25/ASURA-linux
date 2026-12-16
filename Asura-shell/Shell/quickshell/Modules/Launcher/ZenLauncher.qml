@@ -60,6 +60,8 @@ PanelWindow {
     }
 
     function toggle() {
+        if (DesktopWidgetService.diyModeActive)
+            return;
         if (isOpen) {
             close();
         } else {
@@ -68,6 +70,8 @@ PanelWindow {
     }
 
     function open() {
+        if (DesktopWidgetService.diyModeActive)
+            return;
         isOpen = true;
     }
 
@@ -649,10 +653,10 @@ PanelWindow {
                 id: "cmd_presets",
                 type: "command",
                 stayOpen: true,
-                name: "Presets",
-                subtitle: "Browse and apply appearance presets and themes",
+                name: "Themes",
+                subtitle: "Browse and apply visual themes",
                 icon: "󰸌",
-                badge: "RICE",
+                badge: "THEME",
                 execute: function() {
                     root.currentView = "presets";
                 }

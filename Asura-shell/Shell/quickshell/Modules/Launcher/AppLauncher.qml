@@ -87,7 +87,7 @@ Item {
             "isCommand": true,
             "customIcon": true,
             "id": "cmd_presets",
-            "name": "Presets",
+            "name": "Themes",
             "icon": "󰸌",
             "badge": "",
             "execute": function() {

@@ -41,7 +41,7 @@ ColumnLayout {
     // Thumb customizations
     property bool showThumb: true
     property bool hideThumbAtMax: false
-    readonly property bool effectiveShowThumb: showThumb && (!hideThumbAtMax || fraction < 0.999)
+    readonly property bool effectiveShowThumb: showThumb && (!hideThumbAtMax || trackContainer.fraction < 0.999)
     property color thumbColor: activeColor
     property color thumbBorderColor: "transparent"
     property real thumbBorderWidth: 0
@@ -401,8 +401,9 @@ ColumnLayout {
         Item {
             id: thumbVerticalWrapper
 
+            readonly property real targetOpacity: (sliderRoot.showThumb && trackContainer.fraction < 0.97) ? 1.0 : 0.0
             visible: sliderRoot.effectiveShowThumb
-            opacity: sliderRoot.effectiveShowThumb && trackContainer.fraction < 0.97 ? 1 : 0
+            opacity: targetOpacity
             anchors.horizontalCenter: parent.horizontalCenter
             y: Math.max(0, Math.min(parent.height - height, ((parent.height - (parent.height * trackContainer.fraction)) - height / 2) - 6))
             width: thumbVertical.width

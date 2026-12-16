@@ -14,7 +14,7 @@ Popup {
     property real anchorY: 0
     readonly property real viewportWidth: (root.parentWindow && root.parentWindow.width > 0) ? root.parentWindow.width : (Overlay.overlay ? Overlay.overlay.width : Screen.width)
     readonly property real viewportHeight: (root.parentWindow && root.parentWindow.height > 0) ? root.parentWindow.height : (Overlay.overlay ? Overlay.overlay.height : Screen.height)
-    readonly property real effectiveHeight: Math.max(root.height, root.implicitHeight, 48)
+    readonly property real effectiveHeight: Math.max(root.implicitHeight, 48)
     readonly property int edgePadding: 8
     readonly property color backgroundColor: Qt.alpha(Colors.m3SurfaceContainer, 0.98)
     readonly property color borderColor: "transparent"

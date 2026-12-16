@@ -87,57 +87,57 @@ Singleton {
 
     IpcHandler {
         target: "launcher"
-        function toggle() { root.toggleLauncherRequested(root.getFocusedMonitorName()); }
-        function open() { root.openLauncherRequested(root.getFocusedMonitorName()); }
+        function toggle() { if (!DesktopWidgetService.diyModeActive) root.toggleLauncherRequested(root.getFocusedMonitorName()); }
+        function open() { if (!DesktopWidgetService.diyModeActive) root.openLauncherRequested(root.getFocusedMonitorName()); }
         function close() { root.closeAll(); }
     }
 
     IpcHandler {
         target: "wallpaper"
-        function toggle() { root.toggleWallpaperRequested(root.getFocusedMonitorName()); }
-        function open() { root.toggleWallpaperRequested(root.getFocusedMonitorName()); }
+        function toggle() { if (!DesktopWidgetService.diyModeActive) root.toggleWallpaperRequested(root.getFocusedMonitorName()); }
+        function open() { if (!DesktopWidgetService.diyModeActive) root.toggleWallpaperRequested(root.getFocusedMonitorName()); }
         function close() { root.closeAll(); }
     }
 
     IpcHandler {
         target: "presets"
-        function toggle() { root.togglePresetsRequested(root.getFocusedMonitorName()); }
-        function open() { root.togglePresetsRequested(root.getFocusedMonitorName()); }
+        function toggle() { if (!DesktopWidgetService.diyModeActive) root.togglePresetsRequested(root.getFocusedMonitorName()); }
+        function open() { if (!DesktopWidgetService.diyModeActive) root.togglePresetsRequested(root.getFocusedMonitorName()); }
         function close() { root.closeAll(); }
     }
 
     IpcHandler {
         target: "preset"
-        function toggle() { root.togglePresetsRequested(root.getFocusedMonitorName()); }
-        function open() { root.togglePresetsRequested(root.getFocusedMonitorName()); }
+        function toggle() { if (!DesktopWidgetService.diyModeActive) root.togglePresetsRequested(root.getFocusedMonitorName()); }
+        function open() { if (!DesktopWidgetService.diyModeActive) root.togglePresetsRequested(root.getFocusedMonitorName()); }
         function close() { root.closeAll(); }
     }
 
     IpcHandler {
         target: "controlpanel"
-        function toggle() { root.toggleControlPanelRequested(root.getFocusedMonitorName()); }
-        function open() { root.toggleControlPanelRequested(root.getFocusedMonitorName()); }
+        function toggle() { if (!DesktopWidgetService.diyModeActive) root.toggleControlPanelRequested(root.getFocusedMonitorName()); }
+        function open() { if (!DesktopWidgetService.diyModeActive) root.toggleControlPanelRequested(root.getFocusedMonitorName()); }
         function close() { root.closeAll(); }
     }
 
     IpcHandler {
         target: "player"
-        function toggle() { root.togglePlayerRequested(root.getFocusedMonitorName()); }
-        function open() { root.togglePlayerRequested(root.getFocusedMonitorName()); }
+        function toggle() { if (!DesktopWidgetService.diyModeActive) root.togglePlayerRequested(root.getFocusedMonitorName()); }
+        function open() { if (!DesktopWidgetService.diyModeActive) root.togglePlayerRequested(root.getFocusedMonitorName()); }
         function close() { root.closeAll(); }
     }
 
     IpcHandler {
         target: "wifi"
-        function toggle() { root.toggleRightMenuRequested("wifi", root.getFocusedMonitorName()); }
-        function open() { root.toggleRightMenuRequested("wifi", root.getFocusedMonitorName()); }
+        function toggle() { if (!DesktopWidgetService.diyModeActive) root.toggleRightMenuRequested("wifi", root.getFocusedMonitorName()); }
+        function open() { if (!DesktopWidgetService.diyModeActive) root.toggleRightMenuRequested("wifi", root.getFocusedMonitorName()); }
         function close() { root.closeAll(); }
     }
 
     IpcHandler {
         target: "bluetooth"
-        function toggle() { root.toggleRightMenuRequested("bluetooth", root.getFocusedMonitorName()); }
-        function open() { root.toggleRightMenuRequested("bluetooth", root.getFocusedMonitorName()); }
+        function toggle() { if (!DesktopWidgetService.diyModeActive) root.toggleRightMenuRequested("bluetooth", root.getFocusedMonitorName()); }
+        function open() { if (!DesktopWidgetService.diyModeActive) root.toggleRightMenuRequested("bluetooth", root.getFocusedMonitorName()); }
         function close() { root.closeAll(); }
     }
 

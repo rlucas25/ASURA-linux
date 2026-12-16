@@ -32,6 +32,8 @@ PanelWindow {
     }
 
     function toggle() {
+        if (DesktopWidgetService.diyModeActive)
+            return;
         if (isOpen) {
             close();
         } else {
@@ -40,6 +42,8 @@ PanelWindow {
     }
 
     function open() {
+        if (DesktopWidgetService.diyModeActive)
+            return;
         isOpen = true;
     }
 
@@ -250,7 +254,7 @@ PanelWindow {
                             root.currentView = "wallpaper";
                             return;
                         }
-                        if (name === "presets" || name === "preset") {
+                        if (name === "themes" || name === "theme" || name === "presets" || name === "preset") {
                             root.currentView = "presets";
                             return;
                         }

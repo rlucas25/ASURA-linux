@@ -14,7 +14,7 @@ PanelWindow {
     property real anchorY: 0
     property string dockPosition: "bottom"
 
-    signal closed()
+    signal menuClosed()
 
     visible: isOpen && targetItem !== null
     color: "transparent"
@@ -43,7 +43,7 @@ PanelWindow {
             return;
         isOpen = false;
         targetItem = null;
-        closed();
+        menuClosed();
     }
 
     Item {

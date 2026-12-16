@@ -221,6 +221,9 @@ Singleton {
             return s;
         if (s.startsWith("/"))
             return "file://" + s;
+        // Skip Unicode / Nerd Font glyphs (e.g. command items) — not XDG icon names
+        if (s.charCodeAt(0) > 0x7F)
+            return "";
 
         // Subscribe reactively to live icon theme changes
         var _rev = GtkThemeService.iconThemeRevision;
