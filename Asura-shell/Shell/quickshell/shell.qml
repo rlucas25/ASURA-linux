@@ -44,6 +44,18 @@ ShellRoot {
     property color error: Colors.cfg.error
     property alias backgroundColor: root.background
     property alias textColor: root.text
+    readonly property string launcherPosition: (Config.cfg && Config.cfg.launcherPosition) ? String(Config.cfg.launcherPosition) : "default"
+    readonly property bool isCenterLauncher: launcherPosition === "center" || launcherPosition === "centralizado"
+    readonly property bool isZenLauncher: launcherPosition === "zen" || launcherPosition === "zen mode"
+
+    function _matchesTargetMonitor(monitorName, screenObj) {
+        if (!screenObj)
+            return false;
+        var target = (monitorName && monitorName !== "") ? monitorName : MenuService.getFocusedMonitorName();
+        if (target === "" && Quickshell.screens && Quickshell.screens.length > 0)
+            target = Quickshell.screens[0].name;
+        return screenObj.name === target;
+    }
 
     Variants {
         model: Quickshell.screens
@@ -171,17 +183,134 @@ ShellRoot {
         target: TimerService
     }
 
-    WindowSwitcher {
-        primary: root.primary
-        secondary: root.secondary
-        background: root.background
-        surfaceContainer: root.surfaceContainer
-        on_primary: root.on_primary
-        text: root.text
+    Loader {
+        id: switcherLoader
+        property bool keepLoaded: false
+        property string pendingAction: ""
+        active: keepLoaded
+        onLoaded: {
+            if (!item)
+                return;
+            var act = pendingAction;
+            pendingAction = "";
+            if (act === "open") item.openSwitcher();
+            else if (act === "next") item.next();
+            else if (act === "prev") item.prev();
+        }
+        sourceComponent: Component {
+            WindowSwitcher {
+                primary: root.primary
+                secondary: root.secondary
+                background: root.background
+                surfaceContainer: root.surfaceContainer
+                on_primary: root.on_primary
+                text: root.text
+                onIsOpenChanged: {
+                    if (!isOpen && !closingAnimActive)
+                        switcherLoader.keepLoaded = false;
+                }
+                onClosingAnimActiveChanged: {
+                    if (!isOpen && !closingAnimActive)
+                        switcherLoader.keepLoaded = false;
+                }
+            }
+        }
     }
 
-    ShortcutsOSD {
-        id: shortcutsOSD
+    IpcHandler {
+        target: "switcher"
+
+        function toggle() {
+            if (switcherLoader.item) {
+                if (switcherLoader.item.isOpen) switcherLoader.item.next();
+                else switcherLoader.item.openSwitcher();
+            } else {
+                switcherLoader.pendingAction = "open";
+                switcherLoader.keepLoaded = true;
+            }
+        }
+        function open() {
+            if (switcherLoader.item) {
+                switcherLoader.item.openSwitcher();
+            } else {
+                switcherLoader.pendingAction = "open";
+                switcherLoader.keepLoaded = true;
+            }
+        }
+        function close() {
+            if (switcherLoader.item)
+                switcherLoader.item.isOpen = false;
+        }
+        function next() {
+            if (switcherLoader.item) {
+                switcherLoader.item.next();
+            } else {
+                switcherLoader.pendingAction = "next";
+                switcherLoader.keepLoaded = true;
+            }
+        }
+        function prev() {
+            if (switcherLoader.item) {
+                switcherLoader.item.prev();
+            } else {
+                switcherLoader.pendingAction = "prev";
+                switcherLoader.keepLoaded = true;
+            }
+        }
+        function select() {
+            if (switcherLoader.item && switcherLoader.item.isOpen)
+                switcherLoader.item.focusCurrent();
+        }
+    }
+
+    Loader {
+        id: shortcutsLoader
+        property bool keepLoaded: false
+        property string pendingMethod: ""
+        property string pendingMonitor: ""
+        active: keepLoaded
+        onLoaded: {
+            if (!item)
+                return;
+            var m = pendingMethod;
+            var mon = pendingMonitor;
+            pendingMethod = "";
+            pendingMonitor = "";
+            if (m === "toggle") item.toggle(mon);
+            else if (m === "open") item.open(mon);
+        }
+        sourceComponent: Component {
+            ShortcutsOSD {
+                onIsOpenChanged: {
+                    if (!isOpen && animProgress <= 0.001)
+                        shortcutsLoader.keepLoaded = false;
+                }
+                onAnimProgressChanged: {
+                    if (!isOpen && animProgress <= 0.001)
+                        shortcutsLoader.keepLoaded = false;
+                }
+            }
+        }
+    }
+
+    Connections {
+        target: MenuService
+
+        function onToggleShortcutsOverlayRequested(monitorName) {
+            if (!shortcutsLoader.item) {
+                shortcutsLoader.pendingMethod = "toggle";
+                shortcutsLoader.pendingMonitor = monitorName || "";
+                shortcutsLoader.keepLoaded = true;
+            }
+        }
+
+        function onOpenShortcutsOverlayRequested(monitorName) {
+            if (!shortcutsLoader.item) {
+                shortcutsLoader.pendingMethod = "open";
+                shortcutsLoader.pendingMonitor = monitorName || "";
+                shortcutsLoader.keepLoaded = true;
+            }
+        }
     }
 
     Loader {
@@ -202,12 +331,21 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
 
-        LockScreen {
+        Loader {
+            id: lockScreenLoader
             required property var modelData
-
-            screen: modelData
+            property bool holdAlive: false
+            active: LockScreenService.isLocked || holdAlive
+            onLoaded: {
+                if (item)
+                    holdAlive = Qt.binding(function() { return Boolean(item && item.isUnlocking); });
+            }
+            sourceComponent: Component {
+                LockScreen {
+                    screen: lockScreenLoader.modelData
+                }
+            }
         }
-
     }
 
     IpcHandler {
@@ -222,24 +360,167 @@ ShellRoot {
         target: "lock"
     }
 
-    ClipboardPanel {
+    Loader {
+        id: clipboardLoader
+        property bool keepLoaded: false
+        property bool pendingOpen: false
+        active: keepLoaded
+        onLoaded: {
+            if (item && pendingOpen) {
+                pendingOpen = false;
+                item.isOpen = true;
+            }
+        }
+        sourceComponent: Component {
+            ClipboardPanel {
+                onIsOpenChanged: {
+                    if (!isOpen)
+                        clipboardLoader.keepLoaded = false;
+                }
+            }
+        }
     }
 
-    Variants {
-        model: Quickshell.screens
+    IpcHandler {
+        target: "clipboard"
 
-        CenterLauncher {
-            required property var modelData
-            screen: modelData
+        function toggle() {
+            if (clipboardLoader.item) {
+                clipboardLoader.item.isOpen = !clipboardLoader.item.isOpen;
+            } else {
+                clipboardLoader.pendingOpen = true;
+                clipboardLoader.keepLoaded = true;
+            }
+        }
+
+        function open() {
+            if (clipboardLoader.item) {
+                clipboardLoader.item.isOpen = true;
+            } else {
+                clipboardLoader.pendingOpen = true;
+                clipboardLoader.keepLoaded = true;
+            }
+        }
+
+        function close() {
+            if (clipboardLoader.item)
+                clipboardLoader.item.isOpen = false;
         }
     }
 
     Variants {
-        model: Quickshell.screens
+        model: root.isCenterLauncher ? Quickshell.screens : []
 
-        ZenLauncher {
+        Loader {
+            id: centerLauncherLoader
             required property var modelData
-            screen: modelData
+            property bool keepLoaded: false
+            property string pendingView: ""
+            active: root.isCenterLauncher && keepLoaded
+            onLoaded: {
+                if (item && pendingView !== "") {
+                    item.currentView = pendingView;
+                    pendingView = "";
+                    item.open();
+                }
+            }
+            sourceComponent: Component {
+                CenterLauncher {
+                    screen: centerLauncherLoader.modelData
+                    onIsOpenChanged: {
+                        if (!isOpen)
+                            centerLauncherLoader.keepLoaded = false;
+                    }
+                }
+            }
+
+            Connections {
+                target: MenuService
+                function onToggleLauncherRequested(monitorName) {
+                    if (!centerLauncherLoader.item && root._matchesTargetMonitor(monitorName, centerLauncherLoader.modelData)) {
+                        centerLauncherLoader.pendingView = "launcher";
+                        centerLauncherLoader.keepLoaded = true;
+                    }
+                }
+                function onOpenLauncherRequested(monitorName) {
+                    if (!centerLauncherLoader.item && root._matchesTargetMonitor(monitorName, centerLauncherLoader.modelData)) {
+                        centerLauncherLoader.pendingView = "launcher";
+                        centerLauncherLoader.keepLoaded = true;
+                    }
+                }
+                function onToggleWallpaperRequested(monitorName) {
+                    if (!centerLauncherLoader.item && root._matchesTargetMonitor(monitorName, centerLauncherLoader.modelData)) {
+                        centerLauncherLoader.pendingView = "wallpaper";
+                        centerLauncherLoader.keepLoaded = true;
+                    }
+                }
+                function onTogglePresetsRequested(monitorName) {
+                    if (!centerLauncherLoader.item && root._matchesTargetMonitor(monitorName, centerLauncherLoader.modelData)) {
+                        centerLauncherLoader.pendingView = "presets";
+                        centerLauncherLoader.keepLoaded = true;
+                    }
+                }
+            }
+        }
+    }
+
+    Variants {
+        model: root.isZenLauncher ? Quickshell.screens : []
+
+        Loader {
+            id: zenLauncherLoader
+            required property var modelData
+            property bool keepLoaded: false
+            property string pendingView: ""
+            active: root.isZenLauncher && keepLoaded
+            onLoaded: {
+                if (item && pendingView !== "") {
+                    item.currentView = pendingView;
+                    pendingView = "";
+                    item.open();
+                }
+            }
+            sourceComponent: Component {
+                ZenLauncher {
+                    screen: zenLauncherLoader.modelData
+                    onIsOpenChanged: {
+                        if (!isOpen && !closingAnimActive)
+                            zenLauncherLoader.keepLoaded = false;
+                    }
+                    onClosingAnimActiveChanged: {
+                        if (!isOpen && !closingAnimActive)
+                            zenLauncherLoader.keepLoaded = false;
+                    }
+                }
+            }
+
+            Connections {
+                target: MenuService
+                function onToggleLauncherRequested(monitorName) {
+                    if (!zenLauncherLoader.item && root._matchesTargetMonitor(monitorName, zenLauncherLoader.modelData)) {
+                        zenLauncherLoader.pendingView = "launcher";
+                        zenLauncherLoader.keepLoaded = true;
+                    }
+                }
+                function onOpenLauncherRequested(monitorName) {
+                    if (!zenLauncherLoader.item && root._matchesTargetMonitor(monitorName, zenLauncherLoader.modelData)) {
+                        zenLauncherLoader.pendingView = "launcher";
+                        zenLauncherLoader.keepLoaded = true;
+                    }
+                }
+                function onToggleWallpaperRequested(monitorName) {
+                    if (!zenLauncherLoader.item && root._matchesTargetMonitor(monitorName, zenLauncherLoader.modelData)) {
+                        zenLauncherLoader.pendingView = "wallpaper";
+                        zenLauncherLoader.keepLoaded = true;
+                    }
+                }
+                function onTogglePresetsRequested(monitorName) {
+                    if (!zenLauncherLoader.item && root._matchesTargetMonitor(monitorName, zenLauncherLoader.modelData)) {
+                        zenLauncherLoader.pendingView = "presets";
+                        zenLauncherLoader.keepLoaded = true;
+                    }
+                }
+            }
         }
     }
 

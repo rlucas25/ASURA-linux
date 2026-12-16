@@ -20,6 +20,7 @@ PanelWindow {
     property string currentPeriod: ""
     property string currentDate: ""
     property bool authActive: false
+    property bool _introStarted: false
     readonly property bool clock24h: (Config.cfg && Config.cfg.clock24h !== undefined) ? Config.cfg.clock24h : false
     readonly property bool showAuth: authActive || typedPassword.length > 0 || LockScreenService.isAuthenticating || authError !== ""
 
@@ -53,6 +54,26 @@ PanelWindow {
     WlrLayershell.keyboardFocus: (root.visible && !root.isUnlocking) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
+    function _beginIntro() {
+        if (_introStarted || !root.visible || root.isUnlocking)
+            return;
+        _introStarted = true;
+        introWaitTimer.stop();
+        introSequence.restart();
+    }
+
+    function _armIntro() {
+        _introStarted = false;
+        introSequence.stop();
+        root.panelReveal = 0;
+        root.contentReveal = 0;
+        if (bgWallpaper.status === Image.Ready) {
+            Qt.callLater(root._beginIntro);
+        } else {
+            introWaitTimer.restart();
+        }
+    }
+
     onVisibleChanged: {
         if (visible)
             updateClock();
@@ -60,12 +81,13 @@ PanelWindow {
             root.clearInput();
             root.authError = "";
             root.authActive = false;
-            root.panelReveal = 0;
-            root.contentReveal = 0;
-            introSequence.restart();
+            root._armIntro();
             Qt.callLater(function() {
                 hiddenInput.forceActiveFocus();
             });
+        } else if (!visible) {
+            _introStarted = false;
+            introWaitTimer.stop();
         }
     }
 
@@ -84,7 +106,22 @@ PanelWindow {
     }
 
     onClock24hChanged: updateClock()
-    Component.onCompleted: updateClock()
+    Component.onCompleted: {
+        updateClock();
+        if (visible && !isUnlocking) {
+            _armIntro();
+            Qt.callLater(function() {
+                hiddenInput.forceActiveFocus();
+            });
+        }
+    }
+
+    Timer {
+        id: introWaitTimer
+        interval: 400
+        repeat: false
+        onTriggered: root._beginIntro()
+    }
 
     Timer {
         interval: 1000
@@ -110,13 +147,13 @@ PanelWindow {
                 property: "panelReveal"
                 from: 0
                 to: 1
-                duration: 550
+                duration: 280
                 easing.type: Easing.OutCubic
             }
 
             SequentialAnimation {
                 PauseAnimation {
-                    duration: 120
+                    duration: 70
                 }
 
                 NumberAnimation {
@@ -124,9 +161,8 @@ PanelWindow {
                     property: "contentReveal"
                     from: 0
                     to: 1
-                    duration: 1400
-                    easing.type: Easing.OutBack
-                    easing.overshoot: 1.15
+                    duration: 420
+                    easing.type: Easing.OutCubic
                 }
 
             }
@@ -195,25 +231,30 @@ PanelWindow {
         Rectangle {
             anchors.fill: parent
             color: Colors.cfg.background
+            visible: bgWallpaper.status === Image.Error
+            opacity: root.panelReveal
         }
 
         Image {
             id: bgWallpaper
 
             anchors.fill: parent
-            source: root.resolveWallpaper(Config.cfg ? Config.cfg.wallpaper : "")
+            source: root.visible ? root.resolveWallpaper(Config.cfg ? Config.cfg.wallpaper : "") : ""
             fillMode: Image.PreserveAspectCrop
             sourceSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
-            asynchronous: true
+            asynchronous: false
             smooth: true
             mipmap: true
-            cache: true
-            visible: true
+            cache: false
+            visible: root.visible
+            opacity: 0.0
 
             onStatusChanged: {
-                if (status === Image.Error && source.toString() !== root.defaultWallpaperUrl) {
+                if (status === Image.Error && source.toString() !== "" && source.toString() !== root.defaultWallpaperUrl) {
                     console.warn("LockScreen: wallpaper failed to load, falling back to default asset: " + root.defaultWallpaperUrl);
                     source = root.defaultWallpaperUrl;
+                } else if (status === Image.Ready && root.visible && !root._introStarted) {
+                    Qt.callLater(root._beginIntro);
                 }
             }
         }
@@ -223,7 +264,8 @@ PanelWindow {
 
             anchors.fill: bgWallpaper
             source: bgWallpaper
-            blurEnabled: true
+            visible: root.visible && bgWallpaper.status === Image.Ready
+            blurEnabled: root.visible && bgWallpaper.status === Image.Ready
             blurMax: 24
             blur: 1
             opacity: root.panelReveal

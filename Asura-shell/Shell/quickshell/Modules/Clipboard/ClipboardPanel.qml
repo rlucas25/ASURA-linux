@@ -47,22 +47,6 @@ PanelWindow {
         }
     }
 
-    IpcHandler {
-        function toggle() {
-            root.isOpen = !root.isOpen;
-        }
-
-        function open() {
-            root.isOpen = true;
-        }
-
-        function close() {
-            root.isOpen = false;
-        }
-
-        target: "clipboard"
-    }
-
     MouseArea {
         anchors.fill: parent
         onClicked: {
