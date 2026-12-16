@@ -309,7 +309,7 @@ PanelWindow {
     function _openWindowPickerFor(item, src) {
         if (!item || !src)
             return;
-        contextMenu.close();
+        contextMenu.closeMenu();
         var anchor = _anchorForItem(src);
         tooltipText = "";
         windowPreviewMenu.openFor(item, anchor.x, anchor.y, dockPosition);
