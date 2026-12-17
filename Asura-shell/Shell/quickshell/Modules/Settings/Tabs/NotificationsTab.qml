@@ -637,8 +637,9 @@ ColumnLayout {
                                 Layout.preferredHeight: 18
                                 showEndMark: true
                                 compact: true
+                                animated: false
                                 from: 0
-                                to: 150
+                                to: 100
                                 stepSize: 1
                                 value: savedAppCard.currentVol
                                 activeColor: savedAppCard.currentMute

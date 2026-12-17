@@ -24,6 +24,9 @@ Singleton {
     property int pendingSyncAppId: -1
     property int pendingSyncVol: 100
     property string pendingSyncAppName: ""
+    property string _pendingSyncAppKey: ""
+    property double _lastAppEditMs: 0
+    property double _audioGetStartedMs: 0
 
     readonly property string scriptPath: (typeof Quickshell.shellPath === "function") 
         ? Quickshell.shellPath("Services/audio_manager.py") 
@@ -45,21 +48,36 @@ Singleton {
                         root.micVolume = data.mic.volume;
                         root.micMuted = data.mic.muted;
                     }
+                    var isStaleAppSnapshot = (root._audioGetStartedMs > 0 && root._audioGetStartedMs < root._lastAppEditMs);
+                    var protectPendingApp = isStaleAppSnapshot
+                        || syncTimer.running
+                        || directActionProc.running
+                        || audioActionProc.running
+                        || ((Date.now() - root._lastAppEditMs) < 650);
+
                     if (Array.isArray(data.apps)) {
                         for (var i = 0; i < data.apps.length; i++) {
                             if (!data.apps[i].icon || data.apps[i].icon === "") {
                                 data.apps[i].icon = IconService.getAppIcon(data.apps[i].name);
                             }
+                            if (protectPendingApp && data.apps[i].id === root.pendingSyncAppId) {
+                                data.apps[i].volume = root.pendingSyncVol;
+                            }
                         }
-                        root.appStreams = data.apps;
+                        if (!isStaleAppSnapshot)
+                            root.appStreams = data.apps;
                     }
                     if (Array.isArray(data.savedApps)) {
                         for (var sa = 0; sa < data.savedApps.length; sa++) {
                             if (!data.savedApps[sa].icon || data.savedApps[sa].icon === "") {
                                 data.savedApps[sa].icon = IconService.getAppIcon(data.savedApps[sa].name);
                             }
+                            if (protectPendingApp && root._pendingSyncAppKey !== "" && data.savedApps[sa].key === root._pendingSyncAppKey) {
+                                data.savedApps[sa].volume = root.pendingSyncVol;
+                            }
                         }
-                        root.savedAppVolumes = data.savedApps;
+                        if (!isStaleAppSnapshot)
+                            root.savedAppVolumes = data.savedApps;
                     }
                     if (Array.isArray(data.sinks)) {
                         root.outputDevices = data.sinks;
@@ -119,7 +137,12 @@ Singleton {
     }
 
     function refresh() {
+        if (syncTimer.running || directActionProc.running || audioActionProc.running || (Date.now() - root._lastAppEditMs) < 500) {
+            debounceTimer.restart();
+            return;
+        }
         if (!audioGetProc.running) {
+            root._audioGetStartedMs = Date.now();
             audioGetProc.running = true;
         }
     }
@@ -187,27 +210,31 @@ Singleton {
     }
 
     function setAppVolume(appId, val, appName) {
-        var clamped = Math.max(0, Math.min(150, val));
+        var clamped = Math.max(0, Math.min(100, val));
+        root._lastAppEditMs = Date.now();
+
+        var name = appName || "";
         for (var i = 0; i < root.appStreams.length; i++) {
             if (root.appStreams[i].id === appId) {
                 root.appStreams[i].volume = clamped;
+                if (!name)
+                    name = root.appStreams[i].name || "";
                 break;
+            }
+        }
+
+        var key = String(name || "").toLowerCase().trim();
+        if (key !== "") {
+            for (var s = 0; s < root.savedAppVolumes.length; s++) {
+                if (root.savedAppVolumes[s].key === key || root.savedAppVolumes[s].id === appId) {
+                    root.savedAppVolumes[s].volume = clamped;
+                }
             }
         }
 
         directActionProc.command = ["pactl", "set-sink-input-volume", appId.toString(), clamped.toString() + "%"];
         directActionProc.running = false;
         directActionProc.running = true;
-
-        var name = appName || "";
-        if (!name) {
-            for (var j = 0; j < root.appStreams.length; j++) {
-                if (root.appStreams[j].id === appId) {
-                    name = root.appStreams[j].name || "";
-                    break;
-                }
-            }
-        }
 
         if (name && name.toLowerCase().indexOf("spotify") !== -1) {
             spotifyVolProc.command = ["playerctl", "-p", "spotify", "volume", (clamped / 100.0).toFixed(2)];
@@ -218,11 +245,12 @@ Singleton {
         root.pendingSyncAppId = appId;
         root.pendingSyncVol = clamped;
         root.pendingSyncAppName = name;
+        root._pendingSyncAppKey = key;
         syncTimer.restart();
     }
 
     function setSavedAppVolume(appKey, val, displayName, activeId) {
-        var clamped = Math.max(0, Math.min(150, val));
+        var clamped = Math.max(0, Math.min(100, val));
         if (activeId !== undefined && activeId >= 0) {
             setAppVolume(activeId, clamped, displayName || appKey);
             return;

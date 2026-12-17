@@ -276,7 +276,7 @@ def main():
 
     if cmd == 'set-app' and len(sys.argv) >= 4:
         app_id = sys.argv[2]
-        vol = max(0, min(150, int(sys.argv[3])))
+        vol = max(0, min(100, int(sys.argv[3])))
         app_name = sys.argv[4] if len(sys.argv) > 4 else ""
         run_cmd(['pactl', 'set-sink-input-volume', str(app_id), f'{vol}%'])
 
@@ -338,7 +338,7 @@ def main():
 
     elif cmd == 'set-saved-app' and len(sys.argv) >= 4:
         app_key = sys.argv[2].lower().strip()
-        vol = max(0, min(150, int(sys.argv[3])))
+        vol = max(0, min(100, int(sys.argv[3])))
         display_name = sys.argv[4] if len(sys.argv) > 4 else ""
         if app_key:
             save_app_volume(app_key, vol, display_name=display_name or None)

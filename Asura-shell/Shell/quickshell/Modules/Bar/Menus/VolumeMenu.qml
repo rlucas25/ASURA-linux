@@ -706,8 +706,9 @@ Item {
                                         Layout.preferredHeight: 18
                                         showEndMark: true
                                         compact: true
+                                        animated: false
                                         from: 0
-                                        to: 150
+                                        to: 100
                                         stepSize: 1
                                         value: appCardRoot.currentVol
                                         activeColor: appCardRoot.currentMute
