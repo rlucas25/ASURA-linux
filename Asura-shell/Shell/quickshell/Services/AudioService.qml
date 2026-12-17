@@ -27,6 +27,20 @@ Singleton {
     property string _pendingSyncAppKey: ""
     property double _lastAppEditMs: 0
     property double _audioGetStartedMs: 0
+    property var _localVolOverrides: ({})
+
+    function _appListsEqual(a, b) {
+        if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length)
+            return false;
+        for (var i = 0; i < a.length; i++) {
+            var x = a[i], y = b[i];
+            if (!x || !y)
+                return false;
+            if (x.id !== y.id || x.key !== y.key || x.volume !== y.volume || x.muted !== y.muted || x.active !== y.active || x.name !== y.name)
+                return false;
+        }
+        return true;
+    }
 
     readonly property string scriptPath: (typeof Quickshell.shellPath === "function") 
         ? Quickshell.shellPath("Services/audio_manager.py") 
@@ -48,23 +62,21 @@ Singleton {
                         root.micVolume = data.mic.volume;
                         root.micMuted = data.mic.muted;
                     }
+                    var nowMs = Date.now();
                     var isStaleAppSnapshot = (root._audioGetStartedMs > 0 && root._audioGetStartedMs < root._lastAppEditMs);
-                    var protectPendingApp = isStaleAppSnapshot
-                        || syncTimer.running
-                        || directActionProc.running
-                        || audioActionProc.running
-                        || ((Date.now() - root._lastAppEditMs) < 650);
 
                     if (Array.isArray(data.apps)) {
                         for (var i = 0; i < data.apps.length; i++) {
                             if (!data.apps[i].icon || data.apps[i].icon === "") {
                                 data.apps[i].icon = IconService.getAppIcon(data.apps[i].name);
                             }
-                            if (protectPendingApp && data.apps[i].id === root.pendingSyncAppId) {
-                                data.apps[i].volume = root.pendingSyncVol;
+                            var appK = String(data.apps[i].name || "").toLowerCase().trim();
+                            var ov = root._localVolOverrides[appK];
+                            if (ov && (nowMs - ov.ts) < 1500) {
+                                data.apps[i].volume = ov.vol;
                             }
                         }
-                        if (!isStaleAppSnapshot)
+                        if (!isStaleAppSnapshot && !root._appListsEqual(root.appStreams, data.apps))
                             root.appStreams = data.apps;
                     }
                     if (Array.isArray(data.savedApps)) {
@@ -72,11 +84,13 @@ Singleton {
                             if (!data.savedApps[sa].icon || data.savedApps[sa].icon === "") {
                                 data.savedApps[sa].icon = IconService.getAppIcon(data.savedApps[sa].name);
                             }
-                            if (protectPendingApp && root._pendingSyncAppKey !== "" && data.savedApps[sa].key === root._pendingSyncAppKey) {
-                                data.savedApps[sa].volume = root.pendingSyncVol;
+                            var sK = String(data.savedApps[sa].key || "").toLowerCase().trim();
+                            var sov = root._localVolOverrides[sK];
+                            if (sov && (nowMs - sov.ts) < 1500) {
+                                data.savedApps[sa].volume = sov.vol;
                             }
                         }
-                        if (!isStaleAppSnapshot)
+                        if (!isStaleAppSnapshot && !root._appListsEqual(root.savedAppVolumes, data.savedApps))
                             root.savedAppVolumes = data.savedApps;
                     }
                     if (Array.isArray(data.sinks)) {
@@ -225,6 +239,10 @@ Singleton {
 
         var key = String(name || "").toLowerCase().trim();
         if (key !== "") {
+            var nextOv = Object.assign({}, root._localVolOverrides);
+            nextOv[key] = { "vol": clamped, "ts": root._lastAppEditMs };
+            root._localVolOverrides = nextOv;
+
             for (var s = 0; s < root.savedAppVolumes.length; s++) {
                 if (root.savedAppVolumes[s].key === key || root.savedAppVolumes[s].id === appId) {
                     root.savedAppVolumes[s].volume = clamped;

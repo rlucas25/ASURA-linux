@@ -615,11 +615,9 @@ Item {
                             radius: root.cardRadius
                             color: Qt.alpha(Colors.m3SurfaceContainer, Config.effectiveGeneralOpacity)
 
-                            Binding {
-                                target: appCardRoot
-                                property: "currentVol"
-                                value: appCardRoot.modelData ? appCardRoot.modelData.volume : 0
-                                when: !appSlider.pressed
+                            onModelDataChanged: {
+                                if (!appSlider.pressed && modelData && modelData.volume !== undefined)
+                                    currentVol = modelData.volume;
                             }
 
                             Binding {

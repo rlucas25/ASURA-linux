@@ -500,11 +500,9 @@ ColumnLayout {
                     radius: Config.m3ItemRadius
                     color: Colors.m3SurfaceContainerHigh
 
-                    Binding {
-                        target: savedAppCard
-                        property: "currentVol"
-                        value: savedAppCard.modelData ? savedAppCard.modelData.volume : 100
-                        when: !savedAppSlider.pressed
+                    onModelDataChanged: {
+                        if (!savedAppSlider.pressed && modelData && modelData.volume !== undefined)
+                            currentVol = modelData.volume;
                     }
 
                     Binding {
