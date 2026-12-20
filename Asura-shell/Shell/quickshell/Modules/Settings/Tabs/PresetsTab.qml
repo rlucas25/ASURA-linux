@@ -55,7 +55,7 @@ ColumnLayout {
 
     function moduleMeta(modId) {
         var key = String(modId || "").toLowerCase();
-        if (key === "appearance" || key === "theme" || key === "general" || key === "bar" || key === "windows" || key === "launcher" || key === "apptheming")
+        if (key === "appearance" || key === "theme" || key === "general" || key === "bar" || key === "dock" || key === "windows" || key === "launcher" || key === "apptheming")
             return { "id": "appearance", "icon": "palette", "name": qsTr("Appearance") };
         if (key === "display" || key === "monitors")
             return { "id": "display", "icon": "monitor", "name": qsTr("Display") };
@@ -577,7 +577,9 @@ ColumnLayout {
                                 source: presetRowCard.hasThumbnail ? ("file://" + presetRowCard.modelData.wallpaperCopyPath) : ""
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
-                                sourceSize: Qt.size(160, 110)
+                                smooth: true
+                                mipmap: true
+                                sourceSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
                             }
 
                             OpacityMask {

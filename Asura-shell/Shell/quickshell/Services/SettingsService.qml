@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import qs.Asura
 
@@ -12,8 +13,86 @@ Item {
     property string currentTab: "network"
     property bool pendingKeyRecorder: false
     property var activeWindow: null
+    property string openedWorkspaceKey: ""
 
     signal keyRecorderRequested()
+
+    Timer {
+        id: reopenTimer
+        interval: 40
+        repeat: false
+        onTriggered: {
+            root.openedWorkspaceKey = root._currentWorkspaceKey();
+            root.isOpen = true;
+        }
+    }
+
+    function _currentWorkspaceKey() {
+        var monName = (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name)
+            ? String(Hyprland.focusedMonitor.name)
+            : "";
+        var wsId = (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id !== undefined)
+            ? String(Hyprland.focusedWorkspace.id)
+            : "";
+        var wsName = (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.name)
+            ? String(Hyprland.focusedWorkspace.name)
+            : "";
+        return monName + "|" + wsId + "|" + wsName;
+    }
+
+    function _isSettingsOnCurrentWorkspace() {
+        // 1. Prefer live Hyprland client/monitor state from DockService when available
+        if (typeof DockService !== "undefined" && DockService.monitorsInfo && DockService.monitorsInfo.length > 0 && DockService.runningClients) {
+            var focusedMon = null;
+            for (var i = 0; i < DockService.monitorsInfo.length; i++) {
+                if (DockService.monitorsInfo[i] && DockService.monitorsInfo[i].focused) {
+                    focusedMon = DockService.monitorsInfo[i];
+                    break;
+                }
+            }
+            if (focusedMon) {
+                var settingsClient = null;
+                for (var j = 0; j < DockService.runningClients.length; j++) {
+                    var c = DockService.runningClients[j];
+                    if (!c) continue;
+                    var cls = String(c.class || c.initialClass || "").toLowerCase();
+                    if (cls === "org.quickshell" || cls === "asura-settings") {
+                        settingsClient = c;
+                        break;
+                    }
+                }
+                if (settingsClient) {
+                    if (settingsClient.monitorName && focusedMon.name && settingsClient.monitorName !== focusedMon.name)
+                        return false;
+                    var activeSpecialId = focusedMon.activeSpecialWorkspaceId || 0;
+                    var activeSpecialName = String(focusedMon.activeSpecialWorkspaceName || "").trim();
+                    var cWsId = settingsClient.workspaceId || 0;
+                    var cWsName = String(settingsClient.workspaceName || "").trim();
+                    if (activeSpecialId < 0 || activeSpecialName !== "") {
+                        return (activeSpecialId < 0 && cWsId === activeSpecialId)
+                            || (activeSpecialName !== "" && cWsName === activeSpecialName);
+                    }
+                    var activeWsId = focusedMon.activeWorkspaceId || 0;
+                    var activeWsName = String(focusedMon.activeWorkspaceName || "").trim();
+                    return (activeWsId !== 0 && cWsId === activeWsId)
+                        || (activeWsName !== "" && cWsName === activeWsName);
+                }
+            }
+        }
+
+        // 2. Fallback to comparing focused monitor/workspace key captured on open
+        var curKey = _currentWorkspaceKey();
+        if (root.openedWorkspaceKey !== "" && curKey !== "||") {
+            return root.openedWorkspaceKey === curKey;
+        }
+        return true;
+    }
+
+    function _reopenOnCurrentWorkspace() {
+        closeSafetyTimer.stop();
+        root.forceClose();
+        reopenTimer.restart();
+    }
 
     Timer {
         id: closeSafetyTimer
@@ -28,10 +107,15 @@ Item {
 
     function open(tabName) {
         closeSafetyTimer.stop();
+        reopenTimer.stop();
         if (tabName && typeof tabName === "string" && tabName.length > 0) {
             root.currentTab = tabName;
         }
         if (root.isOpen && root.activeWindow) {
+            if (!root._isSettingsOnCurrentWorkspace()) {
+                root._reopenOnCurrentWorkspace();
+                return;
+            }
             if (typeof root.activeWindow.openTab === "function") {
                 root.activeWindow.openTab(root.currentTab);
             }
@@ -40,10 +124,12 @@ Item {
             }
             return;
         }
+        root.openedWorkspaceKey = root._currentWorkspaceKey();
         root.isOpen = true;
     }
 
     function close() {
+        reopenTimer.stop();
         closeSafetyTimer.restart();
         if (root.activeWindow && typeof root.activeWindow.closeWindow === "function" && root.isOpen) {
             root.activeWindow.closeWindow();
@@ -56,6 +142,7 @@ Item {
         closeSafetyTimer.stop();
         root.isOpen = false;
         root.activeWindow = null;
+        root.openedWorkspaceKey = "";
     }
 
     function toggle() {

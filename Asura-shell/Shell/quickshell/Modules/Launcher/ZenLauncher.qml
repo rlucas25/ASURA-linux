@@ -14,6 +14,8 @@ PanelWindow {
     id: root
 
     property bool isOpen: false
+    property bool closingAnimActive: false
+    property real animProgress: 0.0
     property string currentView: "launcher"
     readonly property var activeContent: currentView === "wallpaper" ? wallpaperLoader.item : (currentView === "presets" ? presetLoader.item : null)
     property real uiScale: 1.05
@@ -28,8 +30,41 @@ PanelWindow {
     property string commandSubMode: ""
 
     WlrLayershell.namespace: "ZenLauncher"
-    visible: isOpen
+    visible: isOpen || closingAnimActive
     color: "transparent"
+
+    NumberAnimation {
+        id: openAnim
+        target: root
+        property: "animProgress"
+        from: 0.0
+        to: 1.0
+        duration: 190
+        easing.type: Easing.OutQuint
+    }
+
+    NumberAnimation {
+        id: closeAnim
+        target: root
+        property: "animProgress"
+        to: 0.0
+        duration: 120
+        easing.type: Easing.InCubic
+        onFinished: {
+            if (!root.isOpen) {
+                root.closingAnimActive = false;
+                root.searchQuery = "";
+                if (searchInput) searchInput.text = "";
+                root.gridMode = false;
+                root.helpMode = false;
+                root.showingShellOutput = false;
+                root.shellOutput = "";
+                root.commandSubMode = "";
+                root.selectedIndex = 0;
+                root.currentView = "launcher";
+            }
+        }
+    }
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: isOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
@@ -60,6 +95,8 @@ PanelWindow {
     }
 
     function toggle() {
+        if (DesktopWidgetService.diyModeActive)
+            return;
         if (isOpen) {
             close();
         } else {
@@ -68,24 +105,23 @@ PanelWindow {
     }
 
     function open() {
+        if (DesktopWidgetService.diyModeActive)
+            return;
         isOpen = true;
     }
 
     function close() {
+        if (!isOpen)
+            return;
         isOpen = false;
-        searchQuery = "";
-        if (searchInput) searchInput.text = "";
-        gridMode = false;
-        helpMode = false;
-        showingShellOutput = false;
-        shellOutput = "";
-        commandSubMode = "";
-        selectedIndex = 0;
-        currentView = "launcher";
     }
 
     onIsOpenChanged: {
         if (isOpen) {
+            closeAnim.stop();
+            closingAnimActive = false;
+            animProgress = 0.0;
+            openAnim.restart();
             MenuService.registerMenuOpen(root);
             AppLauncherState.show();
             currentTime = new Date();
@@ -96,6 +132,7 @@ PanelWindow {
             shellOutput = "";
             commandSubMode = "";
             selectedIndex = 0;
+            Qt.callLater(syncLauncherIcons);
             if (root.currentView === "launcher") {
                 if (searchInput) {
                     searchInput.text = "";
@@ -120,9 +157,11 @@ PanelWindow {
                 });
             }
         } else {
+            openAnim.stop();
+            closingAnimActive = true;
+            closeAnim.restart();
             MenuService.unregisterMenuOpen(root);
             AppLauncherState.hide();
-            root.currentView = "launcher";
         }
     }
 
@@ -648,10 +687,10 @@ PanelWindow {
                 id: "cmd_presets",
                 type: "command",
                 stayOpen: true,
-                name: "Presets",
-                subtitle: "Browse and apply appearance presets and themes",
+                name: "Themes",
+                subtitle: "Browse and apply visual themes",
                 icon: "󰸌",
-                badge: "RICE",
+                badge: "THEME",
                 execute: function() {
                     root.currentView = "presets";
                 }
@@ -794,6 +833,19 @@ PanelWindow {
             return a.name.localeCompare(b.name);
         });
     }
+
+    function syncLauncherIcons() {
+        var icons = [];
+        var list = allApps || [];
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].icon)
+                icons.push(list[i].icon);
+        }
+        if (icons.length > 0)
+            GtkThemeService.resolveIcons(icons);
+    }
+
+    onAllAppsChanged: syncLauncherIcons()
 
     readonly property var filteredResults: {
         var q = root.searchQuery.trim();
@@ -1074,32 +1126,33 @@ PanelWindow {
         color: Qt.alpha(Colors.m3Surface, Config.effectiveGeneralOpacity)
         clip: true
 
-        opacity: root.isOpen ? 1.0 : 0.0
-
-        Behavior on anchors.topMargin {
-            NumberAnimation {
-                duration: 280
-                easing.type: Easing.OutCubic
-            }
+        opacity: root.animProgress
+        scale: 0.94 + 0.06 * root.animProgress
+        transformOrigin: Item.Center
+        transform: Translate {
+            y: (1.0 - root.animProgress) * -10
         }
 
-        Behavior on opacity {
+        Behavior on anchors.topMargin {
+            enabled: root.isOpen && !root.closingAnimActive && root.animProgress >= 0.99
             NumberAnimation {
-                duration: 150
+                duration: 240
                 easing.type: Easing.OutCubic
             }
         }
 
         Behavior on width {
+            enabled: root.isOpen && !root.closingAnimActive && root.animProgress >= 0.99
             NumberAnimation {
-                duration: 380
+                duration: 260
                 easing.type: Easing.OutCubic
             }
         }
 
         Behavior on height {
+            enabled: root.isOpen && !root.closingAnimActive && root.animProgress >= 0.99
             NumberAnimation {
-                duration: 380
+                duration: 260
                 easing.type: Easing.OutCubic
             }
         }
@@ -1405,6 +1458,7 @@ PanelWindow {
                             opacity: 0.22
                             asynchronous: true
                             smooth: true
+                            mipmap: true
                         }
 
                         Rectangle {
@@ -1911,7 +1965,7 @@ PanelWindow {
                                             id: recIcon
                                             Layout.preferredWidth: Math.round(24 * root.uiScale)
                                             Layout.preferredHeight: Math.round(24 * root.uiScale)
-                                            source: modelData.icon ? ("image://icon/" + modelData.icon) : ""
+                                            source: modelData.icon ? IconService.resolveLauncherIcon(modelData.icon) : ""
                                             smooth: true
                                             mipmap: true
                                         }
@@ -2029,7 +2083,7 @@ PanelWindow {
                                 visible: !modelData.paletteData && modelData.type !== "command" && modelData.type !== "calculator" && modelData.type !== "shell" && modelData.type !== "web"
                                 width: Math.round(26 * root.uiScale)
                                 height: Math.round(26 * root.uiScale)
-                                source: (modelData.icon && modelData.type !== "command" && modelData.type !== "calculator" && modelData.type !== "shell" && modelData.type !== "web") ? ("image://icon/" + modelData.icon) : ""
+                                source: (modelData.icon && modelData.type !== "command" && modelData.type !== "calculator" && modelData.type !== "shell" && modelData.type !== "web") ? IconService.resolveLauncherIcon(modelData.icon) : ""
                                 smooth: true
                                 mipmap: true
                             }
@@ -2179,7 +2233,7 @@ PanelWindow {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     width: Math.round(30 * root.uiScale)
                                     height: Math.round(30 * root.uiScale)
-                                    source: modelData.icon ? ("image://icon/" + modelData.icon) : ""
+                                    source: modelData.icon ? IconService.resolveLauncherIcon(modelData.icon) : ""
                                     smooth: true
                                     mipmap: true
                                 }

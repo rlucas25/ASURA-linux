@@ -2,6 +2,26 @@
 
 All notable changes to **ASURA Linux** are documented in this file.
 
+## [1.0.6] - 2026-12-20
+
+### Added
+- **M3 Application Dock:** Added a GNOME-style Application Dock (`Modules/Dock/AppDock.qml`) enabled by default with **Smart Dodge** (including special workspaces), macOS-style icon magnification, all-4-edge positioning, live horizontal capsule reordering in `Appearance > Dock`, right-click Pin/Unpin context menu, and a live **ScreencopyView** multi-window preview picker when clicking apps with 2+ open windows.
+- **Desktop Widgets & Unified DIY Mode:** Added an extensible Desktop Widgets architecture (`Modules/DesktopWidgets/`) starting with the **Clock** widget (Minimal, Stacked, Clock + Date, 12h/24h, 20%–500% scale, free rotation, and magnetic alignment guides), desktop right-click context menu, and a unified **DIY Desktop Mode** that shrinks the live workspace alongside the real Bar and Dock for drag-and-drop editing of widgets, bar applets, and pinned dock apps.
+- **Native GTK / Icon / Cursor / Font Settings:** Migrated `nwg-look` functionality directly into `Appearance > Advanced` with native M3 subpages and live previews for **App Style**, **Icon Theme**, **Mouse Cursor**, and **System Font**, removing the `nwg-look` installer dependency.
+- **Dynamic Icon Theme Resolution:** App Launchers, Dock, and `Asura Settings` now resolve icons dynamically from the active Icon Theme with live updates and Qt icon theme sync.
+- **Sound & Notifications + Redesigned Audio Control:** Refactored the Bar `Audio Control` popover to Material Design 3 with dynamic height, inline output/input device selectors, and tonal mute states; expanded `Notifications` into **Sound & Notifications** with full audio device controls and persistent per-app custom volume profiles.
+
+### Changed
+- **M3 Menus & Appearance Polish:** Aligned `WifiMenu`, `BluetoothMenu`, and `ClipboardMenu` to Material Design 3 with global translucency/blur; added a concave top-left avatar cutout on the `Appearance` hero card; rendered structured M3 *What's New* release notes in `About`.
+- **Performance & Image Quality:** Lazy-loaded heavy overlays and launchers (`LockScreen`, `WindowSwitcher`, `ShortcutsOSD`, `ClipboardPanel`, `CenterLauncher`, `ZenLauncher`) via `Loader` to cut idle RAM usage, and enabled trilinear mipmap filtering + HiDPI `sourceSize` across wallpapers and DIY mode.
+- **Bar Applet Hover Consistency:** Unified the rounded hover capsule background across `Volume`, `Battery`, `Keyboard`, `WindowMode`, and `Brightness` applets.
+
+### Fixed
+- Fixed `Themes` and `Presets` to reliably preserve and restore all Dock configuration keys (`dockEnabled`, `dockPosition`, `dockIconSize`, `dockPinnedApps`, etc.) with default fallbacks.
+- Fixed per-app volume sliders exceeding 100% and jumping back visually due to stale `AudioService` snapshots and `QVariantMap` bindings.
+- Fixed `LockScreen` startup flash and `ZenLauncher` open/close animations with lazy loading, and fixed `AppDock` Smart Dodge / DIY positioning and Hyprland layer rules.
+- Fixed `Settings` window to reopen on the current workspace when already open elsewhere.
+
 ## [1.0.5] - 2026-12-15
 
 ### Added

@@ -36,7 +36,7 @@ Item {
 
     readonly property bool isVertical: Config.isBarVertical
     implicitWidth: isVertical ? Math.round(22 * Config.barIconScale) : ((root.isCharging || root.pluggedIn) ? batteryCharging.implicitWidth + Math.round(12 * Config.barIconScale) : battery.implicitWidth + Math.round(12 * Config.barIconScale))
-    implicitHeight: isVertical ? Math.round(22 * Config.barIconScale) : battery.implicitHeight
+    implicitHeight: isVertical ? Math.round(22 * Config.barIconScale) : Math.max(Math.round(22 * Config.barIconScale), battery.implicitHeight)
     Layout.preferredWidth: implicitWidth
     Layout.preferredHeight: implicitHeight
 

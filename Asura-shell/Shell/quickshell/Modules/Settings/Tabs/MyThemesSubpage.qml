@@ -80,12 +80,13 @@ ColumnLayout {
         { "id": "wallpaper", "name": qsTr("Wallpaper"), "icon": "wallpaper" },
         { "id": "colors", "name": qsTr("Colors"), "icon": "palette" },
         { "id": "bar", "name": qsTr("Bar"), "icon": "toolbar" },
+        { "id": "dock", "name": qsTr("Dock"), "icon": "dock_to_bottom" },
         { "id": "windows", "name": qsTr("Windows"), "icon": "space_dashboard" },
         { "id": "launcher", "name": qsTr("Launcher"), "icon": "rocket_launch" },
         { "id": "apptheming", "name": qsTr("App Theming"), "icon": "format_paint" }
     ]
-    readonly property var defaultModuleIds: ["wallpaper", "colors", "bar", "windows", "launcher", "apptheming"]
-    property var selectedModulesToSave: ["wallpaper", "colors", "bar", "windows", "launcher", "apptheming"]
+    readonly property var defaultModuleIds: ["wallpaper", "colors", "bar", "dock", "windows", "launcher", "apptheming"]
+    property var selectedModulesToSave: ["wallpaper", "colors", "bar", "dock", "windows", "launcher", "apptheming"]
 
     readonly property var filteredThemes: {
         var list = PresetService.themes || [];
@@ -106,6 +107,7 @@ ColumnLayout {
         if (key === "wallpaper") return { "icon": "wallpaper", "name": qsTr("Wallpaper") };
         if (key === "colors" || key === "theme") return { "icon": "palette", "name": qsTr("Colors") };
         if (key === "bar") return { "icon": "toolbar", "name": qsTr("Bar") };
+        if (key === "dock") return { "icon": "dock_to_bottom", "name": qsTr("Dock") };
         if (key === "windows") return { "icon": "space_dashboard", "name": qsTr("Windows") };
         if (key === "launcher") return { "icon": "rocket_launch", "name": qsTr("Launcher") };
         if (key === "apptheming" || key === "app theming") return { "icon": "format_paint", "name": qsTr("Theming") };
@@ -677,6 +679,8 @@ ColumnLayout {
                         source: Config.wallpaperUrl
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
+                        smooth: true
+                        mipmap: true
                     }
                 }
 
@@ -971,7 +975,9 @@ ColumnLayout {
                             source: themeCard.modelData.wallpaperCopyPath ? ("file://" + themeCard.modelData.wallpaperCopyPath) : ""
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            sourceSize: Qt.size(400, 180)
+                            smooth: true
+                            mipmap: true
+                            sourceSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
                         }
 
                         Rectangle {
@@ -1043,35 +1049,6 @@ ColumnLayout {
                                         font.pixelSize: 9
                                         font.bold: true
                                         color: "#ffffff"
-                                    }
-                                }
-                            }
-
-                            Rectangle {
-                                visible: themeCard.isActiveTheme
-                                implicitHeight: 24
-                                implicitWidth: activePillRow.implicitWidth + 16
-                                radius: Config.m3PillRadius(implicitHeight)
-                                color: root.color1
-
-                                RowLayout {
-                                    id: activePillRow
-                                    anchors.centerIn: parent
-                                    spacing: 4
-
-                                    Text {
-                                        text: "check"
-                                        font.pixelSize: 12
-                                        font.family: "Material Symbols Rounded"
-                                        color: root.foreground
-                                    }
-
-                                    Text {
-                                        text: qsTr("ACTIVE")
-                                        font.family: "Google Sans"
-                                        font.pixelSize: 9
-                                        font.bold: true
-                                        color: root.foreground
                                     }
                                 }
                             }

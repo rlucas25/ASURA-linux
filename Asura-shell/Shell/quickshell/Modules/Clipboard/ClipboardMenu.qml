@@ -23,6 +23,7 @@ Item {
 
     property color primary: Colors.cfg.primary
     property color secondary: Colors.cfg.secondary
+    property bool drawBackground: false
     property color background: Colors.cfg.background
     property color surface: Colors.cfg.surface
     property color surfaceContainer: Colors.cfg.surfaceContainer
@@ -123,7 +124,7 @@ Item {
         id: surfaceBg
         anchors.fill: parent
         radius: Config.m3ContainerRadius
-        color: Qt.alpha(Colors.m3SurfaceContainerLow, Math.max(0.95, Config.effectiveGeneralOpacity))
+        color: root.drawBackground ? Qt.alpha(Colors.m3SurfaceContainerLow, Config.effectiveGeneralOpacity) : "transparent"
 
         ColumnLayout {
             anchors.fill: parent
@@ -172,7 +173,7 @@ Item {
                     radius: Config.m3PillRadius(height)
                     color: clearMouse.containsMouse
                         ? Qt.alpha(root.error, 0.22)
-                        : Colors.m3SurfaceContainerHigh
+                        : Qt.alpha(Colors.m3SurfaceContainerHigh, Config.effectiveGeneralOpacity)
                     visible: root.allItems.length > 0
 
                     Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
@@ -215,8 +216,8 @@ Item {
                 Layout.preferredHeight: 38
                 radius: Config.m3PillRadius(height)
                 color: searchInput.activeFocus
-                    ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.06)
-                    : Colors.m3SurfaceContainerHigh
+                    ? Qt.alpha(Qt.lighter(Colors.m3SurfaceContainerHigh, 1.06), Config.effectiveGeneralOpacity)
+                    : Qt.alpha(Colors.m3SurfaceContainerHigh, Config.effectiveGeneralOpacity)
 
                 Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
@@ -397,7 +398,9 @@ Item {
                         radius: Config.m3ItemRadius
                         color: isSelected
                             ? Colors.m3SecondaryContainer
-                            : (isCardHovered ? Colors.m3SurfaceContainerHigh : Colors.m3SurfaceContainer)
+                            : (isCardHovered
+                                ? Qt.alpha(Colors.m3SurfaceContainerHigh, Config.effectiveGeneralOpacity)
+                                : Qt.alpha(Colors.m3SurfaceContainer, Config.effectiveGeneralOpacity))
 
                         Behavior on color {
                             ColorAnimation { duration: 140; easing.type: Easing.OutCubic }

@@ -177,6 +177,15 @@ hl.layer_rule({
     ignore_alpha = 0.05,
 })
 hl.layer_rule({
+    name = "asura-dock",
+    match = {
+        namespace = "^(asura-dock.*)$",
+    },
+    no_anim = true,
+    blur = true,
+    ignore_alpha = 0.05,
+})
+hl.layer_rule({
     name = "CenterLauncher",
     match = {
         namespace = "^(CenterLauncher.*)$",
@@ -279,5 +288,34 @@ hl.layer_rule({
 hl.layer_rule({
     name      = "qs",
     match     = { namespace = "selection" },
+    no_anim   = true,
+})
+hl.layer_rule({
+    name         = "asura-desktop-menu",
+    match        = { namespace = "^asura-desktop-menu.*" },
+    no_anim      = true,
+    blur         = true,
+    ignore_alpha = 0.05,
+})
+hl.layer_rule({
+    name      = "asura-edit-chrome",
+    match     = { namespace = "^asura-edit-chrome.*" },
+    no_anim   = true,
+})
+hl.layer_rule({
+    name      = "asura-desktop-widgets",
+    match     = { namespace = "^asura-desktop-widgets.*" },
+    no_anim   = true,
+})
+hl.layer_rule({
+    name         = "asura-dock-menu",
+    match        = { namespace = "^asura-dock-menu$" },
+    no_anim      = true,
+    blur         = true,
+    ignore_alpha = 0.05,
+})
+hl.layer_rule({
+    name      = "asura-dock",
+    match     = { namespace = "^asura-dock-.*" },
     no_anim   = true,
 })

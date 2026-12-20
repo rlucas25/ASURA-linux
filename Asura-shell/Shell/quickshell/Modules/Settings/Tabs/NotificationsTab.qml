@@ -14,13 +14,664 @@ ColumnLayout {
 
     required property var settingsRoot
     readonly property var root: settingsRoot
+    readonly property color errorContainer: Qt.alpha(Colors.cfg.error, 0.22)
+    readonly property color onErrorContainer: Colors.cfg.error
+    property bool outputSelectorOpen: false
+    property bool inputSelectorOpen: false
+
     Layout.fillWidth: true
     spacing: 16
 
+    Component.onCompleted: AudioService.refresh()
+
     SettingSectionHeader {
-        icon: "notifications"
-        title: qsTr("Notifications & Sound Alerts")
-        description: qsTr("Manage notification toasts, system sound triggers, and sound volume profiles")
+        icon: "volume_up"
+        title: qsTr("Sound & Notifications")
+        description: qsTr("Manage audio devices, customized per-app volume profiles, and notification alerts")
+    }
+
+    // Audio Output & Input Card
+    SettingCard {
+        // Master Output
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 10
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Text {
+                    text: qsTr("Master Output")
+                    font.family: "Google Sans"
+                    font.pixelSize: 13
+                    font.bold: true
+                    color: Colors.cfg.textBright
+                }
+
+                Rectangle {
+                    Layout.maximumWidth: 260
+                    implicitWidth: Math.min(260, outDevPillRow.implicitWidth + 18)
+                    implicitHeight: 26
+                    radius: Config.m3PillRadius(height)
+                    color: (tabRoot.outputSelectorOpen || outDevPillMa.containsMouse)
+                        ? Colors.m3SecondaryContainer
+                        : Colors.m3SurfaceContainerHigh
+
+                    Behavior on color { ColorAnimation { duration: 130 } }
+
+                    RowLayout {
+                        id: outDevPillRow
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 8
+                        spacing: 4
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: AudioService.defaultOutputLabel
+                            font.family: "Google Sans"
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                            color: (tabRoot.outputSelectorOpen || outDevPillMa.containsMouse)
+                                ? Colors.m3OnSecondaryContainer
+                                : Colors.cfg.textSecondary
+                            elide: Text.ElideRight
+                        }
+
+                        Text {
+                            text: tabRoot.outputSelectorOpen ? "expand_less" : "expand_more"
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 15
+                            color: (tabRoot.outputSelectorOpen || outDevPillMa.containsMouse)
+                                ? Colors.m3OnSecondaryContainer
+                                : Colors.cfg.textSecondary
+                        }
+                    }
+
+                    MouseArea {
+                        id: outDevPillMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            tabRoot.outputSelectorOpen = !tabRoot.outputSelectorOpen;
+                            if (tabRoot.outputSelectorOpen)
+                                tabRoot.inputSelectorOpen = false;
+                        }
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Text {
+                    text: AudioService.masterMuted ? qsTr("Muted") : (AudioService.masterVolume + "%")
+                    font.family: "Google Sans"
+                    font.pixelSize: 12
+                    font.bold: true
+                    color: AudioService.masterMuted ? tabRoot.onErrorContainer : Colors.cfg.primary
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+
+                Rectangle {
+                    implicitWidth: 34
+                    implicitHeight: 34
+                    radius: Config.m3PillRadius(width)
+                    color: AudioService.masterMuted
+                        ? tabRoot.errorContainer
+                        : (stMasterMuteMa.containsMouse ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh)
+
+                    Behavior on color { ColorAnimation { duration: 140 } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: AudioService.masterMuted ? "volume_off" : "volume_up"
+                        font.family: "Material Symbols Rounded"
+                        font.pixelSize: 18
+                        color: AudioService.masterMuted
+                            ? tabRoot.onErrorContainer
+                            : (stMasterMuteMa.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright)
+                    }
+
+                    MouseArea {
+                        id: stMasterMuteMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: AudioService.toggleMasterMute()
+                    }
+                }
+
+                SettingSlider {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 20
+                    showEndMark: true
+                    compact: true
+                    from: 0
+                    to: 100
+                    stepSize: 1
+                    value: AudioService.masterVolume
+                    activeColor: AudioService.masterMuted
+                        ? Qt.alpha(Colors.cfg.primary, 0.4)
+                        : Colors.cfg.primary
+                    trackColor: Colors.m3SurfaceContainerHigh
+                    radius: 6
+                    showFloatingTooltip: false
+                    onMoved: (val) => AudioService.setMasterVolume(Math.round(val))
+                    onValueCommitted: (val) => AudioService.setMasterVolume(Math.round(val))
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: tabRoot.outputSelectorOpen
+                spacing: 4
+
+                Repeater {
+                    model: AudioService.outputDevices
+
+                    delegate: Rectangle {
+                        id: stOutItem
+                        required property var modelData
+                        readonly property bool isActive: modelData.name === AudioService.defaultOutputName
+
+                        Layout.fillWidth: true
+                        implicitHeight: 38
+                        radius: Config.m3ItemRadius
+                        color: isActive
+                            ? Colors.m3SecondaryContainer
+                            : (stOutItemMa.containsMouse ? Colors.m3SurfaceContainerHigh : "transparent")
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            spacing: 10
+
+                            Text {
+                                text: stOutItem.modelData.icon || "speaker"
+                                font.family: "Material Symbols Rounded"
+                                font.pixelSize: 17
+                                color: stOutItem.isActive ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: stOutItem.modelData.description || stOutItem.modelData.shortName
+                                font.family: "Google Sans"
+                                font.pixelSize: 12
+                                font.weight: stOutItem.isActive ? Font.DemiBold : Font.Normal
+                                color: stOutItem.isActive ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                visible: stOutItem.isActive
+                                text: "check"
+                                font.family: "Material Symbols Rounded"
+                                font.pixelSize: 16
+                                color: Colors.m3OnSecondaryContainer
+                            }
+                        }
+
+                        MouseArea {
+                            id: stOutItemMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                AudioService.setDefaultOutput(stOutItem.modelData.name);
+                                tabRoot.outputSelectorOpen = false;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingDivider {}
+
+        // Input (Microphone)
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 10
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Text {
+                    text: qsTr("Input")
+                    font.family: "Google Sans"
+                    font.pixelSize: 13
+                    font.bold: true
+                    color: Colors.cfg.textBright
+                }
+
+                Rectangle {
+                    Layout.maximumWidth: 260
+                    implicitWidth: Math.min(260, inDevPillRow.implicitWidth + 18)
+                    implicitHeight: 26
+                    radius: Config.m3PillRadius(height)
+                    color: (tabRoot.inputSelectorOpen || inDevPillMa.containsMouse)
+                        ? Colors.m3SecondaryContainer
+                        : Colors.m3SurfaceContainerHigh
+
+                    Behavior on color { ColorAnimation { duration: 130 } }
+
+                    RowLayout {
+                        id: inDevPillRow
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 8
+                        spacing: 4
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: AudioService.defaultInputLabel
+                            font.family: "Google Sans"
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                            color: (tabRoot.inputSelectorOpen || inDevPillMa.containsMouse)
+                                ? Colors.m3OnSecondaryContainer
+                                : Colors.cfg.textSecondary
+                            elide: Text.ElideRight
+                        }
+
+                        Text {
+                            text: tabRoot.inputSelectorOpen ? "expand_less" : "expand_more"
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 15
+                            color: (tabRoot.inputSelectorOpen || inDevPillMa.containsMouse)
+                                ? Colors.m3OnSecondaryContainer
+                                : Colors.cfg.textSecondary
+                        }
+                    }
+
+                    MouseArea {
+                        id: inDevPillMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            tabRoot.inputSelectorOpen = !tabRoot.inputSelectorOpen;
+                            if (tabRoot.inputSelectorOpen)
+                                tabRoot.outputSelectorOpen = false;
+                        }
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Text {
+                    text: AudioService.micMuted ? qsTr("Muted") : (AudioService.micVolume + "%")
+                    font.family: "Google Sans"
+                    font.pixelSize: 12
+                    font.bold: true
+                    color: AudioService.micMuted ? tabRoot.onErrorContainer : Colors.cfg.primary
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+
+                Rectangle {
+                    implicitWidth: 34
+                    implicitHeight: 34
+                    radius: Config.m3PillRadius(width)
+                    color: AudioService.micMuted
+                        ? tabRoot.errorContainer
+                        : (stMicMuteMa.containsMouse ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainerHigh)
+
+                    Behavior on color { ColorAnimation { duration: 140 } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: AudioService.micMuted ? "mic_off" : "mic"
+                        font.family: "Material Symbols Rounded"
+                        font.pixelSize: 18
+                        color: AudioService.micMuted
+                            ? tabRoot.onErrorContainer
+                            : (stMicMuteMa.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright)
+                    }
+
+                    MouseArea {
+                        id: stMicMuteMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: AudioService.toggleMicMute()
+                    }
+                }
+
+                SettingSlider {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 20
+                    showEndMark: true
+                    compact: true
+                    from: 0
+                    to: 100
+                    stepSize: 1
+                    value: AudioService.micVolume
+                    activeColor: AudioService.micMuted
+                        ? Qt.alpha(Colors.cfg.primary, 0.4)
+                        : Colors.cfg.primary
+                    trackColor: Colors.m3SurfaceContainerHigh
+                    radius: 6
+                    showFloatingTooltip: false
+                    onMoved: (val) => AudioService.setMicVolume(Math.round(val))
+                    onValueCommitted: (val) => AudioService.setMicVolume(Math.round(val))
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: tabRoot.inputSelectorOpen
+                spacing: 4
+
+                Repeater {
+                    model: AudioService.inputDevices
+
+                    delegate: Rectangle {
+                        id: stInItem
+                        required property var modelData
+                        readonly property bool isActive: modelData.name === AudioService.defaultInputName
+
+                        Layout.fillWidth: true
+                        implicitHeight: 38
+                        radius: Config.m3ItemRadius
+                        color: isActive
+                            ? Colors.m3SecondaryContainer
+                            : (stInItemMa.containsMouse ? Colors.m3SurfaceContainerHigh : "transparent")
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            spacing: 10
+
+                            Text {
+                                text: stInItem.modelData.icon || "mic"
+                                font.family: "Material Symbols Rounded"
+                                font.pixelSize: 17
+                                color: stInItem.isActive ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: stInItem.modelData.description || stInItem.modelData.shortName
+                                font.family: "Google Sans"
+                                font.pixelSize: 12
+                                font.weight: stInItem.isActive ? Font.DemiBold : Font.Normal
+                                color: stInItem.isActive ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                visible: stInItem.isActive
+                                text: "check"
+                                font.family: "Material Symbols Rounded"
+                                font.pixelSize: 16
+                                color: Colors.m3OnSecondaryContainer
+                            }
+                        }
+
+                        MouseArea {
+                            id: stInItemMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                AudioService.setDefaultInput(stInItem.modelData.name);
+                                tabRoot.inputSelectorOpen = false;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Customized Application Volumes Card (only apps whose sound has been edited, active or offline)
+    SettingCard {
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Text {
+                text: qsTr("Application Volumes")
+                font.family: "Google Sans"
+                font.pixelSize: 14
+                font.bold: true
+                color: Colors.cfg.textBright
+            }
+
+            Rectangle {
+                implicitWidth: Math.max(22, savedAppCountLbl.implicitWidth + 14)
+                implicitHeight: 20
+                radius: Config.m3PillRadius(height)
+                color: Colors.m3SecondaryContainer
+
+                Text {
+                    id: savedAppCountLbl
+                    anchors.centerIn: parent
+                    text: AudioService.savedAppVolumes.length.toString()
+                    font.family: "Google Sans"
+                    font.pixelSize: 11
+                    font.bold: true
+                    color: Colors.m3OnSecondaryContainer
+                }
+            }
+
+            Item { Layout.fillWidth: true }
+        }
+
+        Text {
+            visible: AudioService.savedAppVolumes.length === 0
+            Layout.fillWidth: true
+            text: qsTr("No applications with custom volume yet. Adjust an app's volume in the Bar Audio Control to save and manage it here.")
+            font.family: "Google Sans"
+            font.pixelSize: 12
+            color: Colors.cfg.textSecondary
+            wrapMode: Text.WordWrap
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            visible: AudioService.savedAppVolumes.length > 0
+            spacing: 8
+
+            Repeater {
+                model: AudioService.savedAppVolumes
+
+                delegate: Rectangle {
+                    id: savedAppCard
+                    required property var modelData
+                    property int currentVol: modelData && modelData.volume !== undefined ? modelData.volume : 100
+                    property bool currentMute: modelData && modelData.muted !== undefined ? modelData.muted : false
+
+                    Layout.fillWidth: true
+                    implicitHeight: savedAppCol.implicitHeight + 20
+                    radius: Config.m3ItemRadius
+                    color: Colors.m3SurfaceContainerHigh
+
+                    onModelDataChanged: {
+                        if (!savedAppSlider.pressed && modelData && modelData.volume !== undefined)
+                            currentVol = modelData.volume;
+                    }
+
+                    Binding {
+                        target: savedAppCard
+                        property: "currentMute"
+                        value: savedAppCard.modelData ? savedAppCard.modelData.muted : false
+                    }
+
+                    ColumnLayout {
+                        id: savedAppCol
+                        anchors.fill: parent
+                        anchors.margins: 10
+                        spacing: 8
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            ThemedIcon {
+                                size: 20
+                                source: savedAppCard.modelData.icon || "audio-x-generic"
+                                color: Colors.cfg.primary
+                                fallbackGlyph: "music_note"
+                            }
+
+                            Text {
+                                text: savedAppCard.modelData.name
+                                font.family: "Google Sans"
+                                font.pixelSize: 13
+                                font.bold: true
+                                color: Colors.cfg.textBright
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+
+                            Rectangle {
+                                visible: savedAppCard.modelData.active === true
+                                implicitWidth: playingBadgeLbl.implicitWidth + 14
+                                implicitHeight: 20
+                                radius: Config.m3PillRadius(height)
+                                color: Colors.m3SecondaryContainer
+
+                                Text {
+                                    id: playingBadgeLbl
+                                    anchors.centerIn: parent
+                                    text: qsTr("Playing")
+                                    font.family: "Google Sans"
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                    color: Colors.m3OnSecondaryContainer
+                                }
+                            }
+
+                            Text {
+                                text: savedAppCard.currentMute ? qsTr("Muted") : (savedAppCard.currentVol + "%")
+                                font.family: "Google Sans"
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: savedAppCard.currentMute ? tabRoot.onErrorContainer : Colors.cfg.primary
+                            }
+
+                            Rectangle {
+                                implicitWidth: 26
+                                implicitHeight: 26
+                                radius: Config.m3PillRadius(width)
+                                color: forgetAppMa.containsMouse ? tabRoot.errorContainer : "transparent"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "close"
+                                    font.family: "Material Symbols Rounded"
+                                    font.pixelSize: 15
+                                    color: forgetAppMa.containsMouse ? tabRoot.onErrorContainer : Colors.cfg.textSecondary
+                                }
+
+                                MouseArea {
+                                    id: forgetAppMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: AudioService.forgetSavedApp(savedAppCard.modelData.key)
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            Rectangle {
+                                implicitWidth: 30
+                                implicitHeight: 30
+                                radius: Config.m3PillRadius(width)
+                                color: savedAppCard.currentMute
+                                    ? tabRoot.errorContainer
+                                    : (savedAppMuteMa.containsMouse ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainer)
+
+                                Behavior on color { ColorAnimation { duration: 140 } }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: savedAppCard.currentMute ? "volume_off" : "volume_up"
+                                    font.family: "Material Symbols Rounded"
+                                    font.pixelSize: 16
+                                    color: savedAppCard.currentMute
+                                        ? tabRoot.onErrorContainer
+                                        : (savedAppMuteMa.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright)
+                                }
+
+                                MouseArea {
+                                    id: savedAppMuteMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        savedAppCard.currentMute = !savedAppCard.currentMute;
+                                        AudioService.toggleSavedAppMute(
+                                            savedAppCard.modelData.key,
+                                            savedAppCard.currentMute,
+                                            savedAppCard.modelData.name,
+                                            savedAppCard.modelData.id
+                                        );
+                                    }
+                                }
+                            }
+
+                            SettingSlider {
+                                id: savedAppSlider
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 18
+                                showEndMark: true
+                                compact: true
+                                animated: false
+                                from: 0
+                                to: 100
+                                stepSize: 1
+                                value: savedAppCard.currentVol
+                                activeColor: savedAppCard.currentMute
+                                    ? Qt.alpha(Colors.cfg.primary, 0.4)
+                                    : Colors.cfg.primary
+                                trackColor: Colors.m3SurfaceContainer
+                                radius: 5
+                                showFloatingTooltip: false
+                                onMoved: (val) => {
+                                    var r = Math.round(val);
+                                    savedAppCard.currentVol = r;
+                                    AudioService.setSavedAppVolume(
+                                        savedAppCard.modelData.key,
+                                        r,
+                                        savedAppCard.modelData.name,
+                                        savedAppCard.modelData.id
+                                    );
+                                }
+                                onValueCommitted: (val) => {
+                                    var r = Math.round(val);
+                                    savedAppCard.currentVol = r;
+                                    AudioService.setSavedAppVolume(
+                                        savedAppCard.modelData.key,
+                                        r,
+                                        savedAppCard.modelData.name,
+                                        savedAppCard.modelData.id
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     SettingCard {

@@ -31,7 +31,7 @@ Item {
             searchInput.forceActiveFocus();
     }
 
-    readonly property var allPresets: PresetService.presets || []
+    readonly property var allPresets: PresetService.themes || []
 
     readonly property var filteredPresets: {
         var list = root.allPresets;
@@ -100,7 +100,7 @@ Item {
         if (!filteredPresets || filteredPresets.length === 0)
             return -1;
 
-        var activeId = PresetService.activePresetId;
+        var activeId = PresetService.activeThemeId;
         for (var i = 0; i < filteredPresets.length; i++) {
             if (filteredPresets[i] && filteredPresets[i].id === activeId)
                 return i;
@@ -128,7 +128,7 @@ Item {
         root.appliedPresetId = item.id;
         root.appliedPresetName = item.name || item.id;
         appliedToastAnim.restart();
-        PresetService.applyPreset(item.id);
+        PresetService.applyTheme(item.id);
     }
 
     function applyCurrentItem() {
@@ -137,43 +137,51 @@ Item {
         }
     }
 
-    Component.onCompleted: {
-        PresetService.loadPresets();
-        Qt.callLater(function() {
-            if (root && searchInput) {
+    Timer {
+        id: focusAndScrollTimer
+        interval: 1
+        repeat: false
+        onTriggered: {
+            if (searchInput)
                 searchInput.forceActiveFocus();
-                root.scrollToActivePreset();
-            }
-        });
+            root.scrollToActivePreset();
+        }
+    }
+
+    Timer {
+        id: scrollOnlyTimer
+        interval: 1
+        repeat: false
+        onTriggered: root.scrollToActivePreset()
+    }
+
+    Component.onCompleted: {
+        PresetService.loadThemes();
+        focusAndScrollTimer.restart();
     }
 
     onVisibleChanged: {
         if (visible) {
-            PresetService.loadPresets();
+            PresetService.loadThemes();
             if (searchInput)
                 searchInput.text = "";
 
-            Qt.callLater(function() {
-                if (root && searchInput) {
-                    searchInput.forceActiveFocus();
-                    root.scrollToActivePreset();
-                }
-            });
+            focusAndScrollTimer.restart();
+        } else {
+            focusAndScrollTimer.stop();
+            scrollOnlyTimer.stop();
         }
     }
 
     Connections {
         target: PresetService
-        function onPresetApplied(presetId, name) {
-            root.appliedPresetId = presetId;
+        function onThemeApplied(themeId, name) {
+            root.appliedPresetId = themeId;
             root.appliedPresetName = name;
         }
-        function onPresetsLoaded() {
-            if (root && root.visible && searchInput && searchInput.text === "") {
-                Qt.callLater(function() {
-                    if (root && typeof root.scrollToActivePreset === "function")
-                        root.scrollToActivePreset();
-                });
+        function onThemesLoaded() {
+            if (root.visible && searchInput && searchInput.text === "") {
+                scrollOnlyTimer.restart();
             }
         }
     }
@@ -266,7 +274,7 @@ Item {
             }
 
             Text {
-                text: qsTr("Search presets...")
+                text: qsTr("Search themes...")
                 color: root.primary
                 opacity: 0.3
                 font.pixelSize: 16
@@ -311,7 +319,7 @@ Item {
             }
 
             Text {
-                text: root.appliedPresetName ? qsTr("Preset '%1' Applied").arg(root.appliedPresetName) : qsTr("Preset Applied")
+                text: root.appliedPresetName ? qsTr("Theme '%1' Applied").arg(root.appliedPresetName) : qsTr("Theme Applied")
                 font.pixelSize: 12
                 font.bold: true
                 color: Colors.cfg.textBright || "white"
@@ -414,9 +422,9 @@ Item {
             visible: root.filteredPresets.length === 0
             text: (root.allPresets.length > 0)
                 ? (root.showOnlyFavorites
-                    ? qsTr("No favorite presets yet\nPress 'Ctrl' to favorite a preset")
-                    : qsTr("No presets found matching '%1'").arg(searchInput.text.trim()))
-                : qsTr("No appearance presets saved yet\nSave presets in Settings > Presets")
+                    ? qsTr("No favorite themes yet\nPress 'Ctrl' to favorite a theme")
+                    : qsTr("No themes found matching '%1'").arg(searchInput.text.trim()))
+                : qsTr("No themes saved yet\nSave themes in Settings > Themes > My themes")
             horizontalAlignment: Text.AlignHCenter
             font.pixelSize: 15
             color: root.primary
@@ -453,7 +461,7 @@ Item {
             readonly property string presetId: modelData ? (modelData.id || "") : ""
             readonly property string presetName: modelData ? (modelData.name || "") : ""
             readonly property string wpPath: modelData ? (modelData.wallpaperCopyPath || modelData.originalWallpaper || "") : ""
-            readonly property bool isActiveRice: PresetService.activePresetId === presetId
+            readonly property bool isActiveRice: PresetService.activeThemeId === presetId
             readonly property string presetBarPosition: (modelData && modelData.barPosition) ? modelData.barPosition : (Config.barPosition || "top")
             readonly property int presetBarMode: (modelData && modelData.barMode !== undefined) ? modelData.barMode : ((Config.cfg && Config.cfg.barMode !== undefined) ? Config.cfg.barMode : 1)
             readonly property var presetActiveCapsules: (modelData && modelData.activeCapsules) ? modelData.activeCapsules : ({ "left": true, "center": true, "right": true })
@@ -493,8 +501,10 @@ Item {
                         anchors.fill: parent
                         source: delegateRoot.wpPath ? ("file://" + delegateRoot.wpPath) : ""
                         fillMode: Image.PreserveAspectCrop
-                        sourceSize: Qt.size(320, 200)
+                        sourceSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
                         asynchronous: true
+                        smooth: true
+                        mipmap: true
                         visible: delegateRoot.wpPath !== ""
                     }
 

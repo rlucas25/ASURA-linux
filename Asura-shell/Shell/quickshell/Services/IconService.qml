@@ -43,7 +43,9 @@ Singleton {
         "steam": "steam",
         "notion": "notion-app",
         "obs": "obs",
-        "pavucontrol": "org.pulseaudio.pavucontrol"
+        "pavucontrol": "org.pulseaudio.pavucontrol",
+        "asura-settings": "systemsettings",
+        "org.quickshell": "systemsettings"
     })
 
     readonly property var glyphFallbacks: ({
@@ -207,5 +209,28 @@ Singleton {
         }
 
         return fallback ? root.getIconUrl(fallback) : "";
+    }
+
+    function resolveLauncherIcon(iconName) {
+        if (!iconName)
+            return "";
+        var s = String(iconName).trim();
+        if (!s)
+            return "";
+        if (s.startsWith("file:") || s.startsWith("image:"))
+            return s;
+        if (s.startsWith("/"))
+            return "file://" + s;
+        // Skip Unicode / Nerd Font glyphs (e.g. command items) — not XDG icon names
+        if (s.charCodeAt(0) > 0x7F)
+            return "";
+
+        // Subscribe reactively to live icon theme changes
+        var _rev = GtkThemeService.iconThemeRevision;
+        var map = GtkThemeService.resolvedIconMap;
+        if (map && map[s]) {
+            return "file://" + map[s];
+        }
+        return "image://icon/" + s;
     }
 }

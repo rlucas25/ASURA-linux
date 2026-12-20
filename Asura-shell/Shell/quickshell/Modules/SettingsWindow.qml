@@ -29,7 +29,6 @@ FloatingWindow {
     property alias textColor: root.text
     property alias reloadShellProc: reloadShellProc
     property alias playSoundProc: playSoundProc
-    property alias nwgLookProc: nwgLookProc
     property alias loadTemplatesProc: loadTemplatesProc
     property alias applyTemplatesProc: applyTemplatesProc
     property alias wpListProc: wpListProc
@@ -81,7 +80,7 @@ FloatingWindow {
         "name": qsTr("Appearance"),
         "desc": qsTr("Wallpaper & style"),
         "icon": "palette",
-        "keywords": "appearance wallpaper background dark light mode colors theme palette base16 matugen app auto theming templates bar applets melt launcher windows gaps borders shadows opacity blur glassmorphism curvature radius gtk font cursor aparencia papel de parede escuro claro cores barra janelas desfoque transparencia"
+        "keywords": "appearance wallpaper background dark light mode colors theme palette base16 matugen app auto theming templates bar applets melt dock pinned autohide dodge launcher windows gaps borders shadows opacity blur glassmorphism curvature radius gtk font cursor aparencia papel de parede escuro claro cores barra dock janelas desfoque transparencia"
     }, {
         "id": "themes",
         "block": 2,
@@ -120,10 +119,10 @@ FloatingWindow {
     }, {
         "id": "notifications",
         "block": 4,
-        "name": qsTr("Notifications"),
-        "desc": qsTr("Sound & toasts"),
-        "icon": "notifications",
-        "keywords": "notifications toasts sound alerts timeout do not disturb dnd som audio volume notificacoes notificacao alertas campainha silencioso aviso toques efeitos sonoros chime bell"
+        "name": qsTr("Sound & Notifications"),
+        "desc": qsTr("Audio, mixer & alerts"),
+        "icon": "volume_up",
+        "keywords": "notifications toasts sound alerts timeout do not disturb dnd som audio volume mixer output input microphone sink source headset speaker fone microfone notificacoes notificacao alertas campainha silencioso aviso toques efeitos sonoros chime bell"
     }, {
         "id": "shortcuts",
         "block": 4,
@@ -817,12 +816,22 @@ FloatingWindow {
             return appthemingTabLoader;
         case "bar":
             return barTabLoader;
+        case "dock":
+            return dockTabLoader;
         case "launcher":
             return launcherTabLoader;
         case "windows":
             return windowsTabLoader;
         case "appearance_advanced":
             return appearanceAdvancedSubpageLoader;
+        case "advanced_app_style":
+            return appStyleSubpageLoader;
+        case "advanced_icon_theme":
+            return iconThemeSubpageLoader;
+        case "advanced_mouse_cursor":
+            return mouseCursorSubpageLoader;
+        case "advanced_system_font":
+            return systemFontSubpageLoader;
         case "themes":
             return themesTabLoader;
         case "my_themes":
@@ -908,6 +917,7 @@ FloatingWindow {
             "colors": { "tab": "appearance", "sub": { "id": "colors", "title": qsTr("Colors"), "icon": "color_lens" } },
             "apptheming": { "tab": "appearance", "sub": { "id": "apptheming", "title": qsTr("App auto theming"), "icon": "format_paint" } },
             "bar": { "tab": "appearance", "sub": { "id": "bar", "title": qsTr("Bar"), "icon": "space_bar" } },
+            "dock": { "tab": "appearance", "sub": { "id": "dock", "title": qsTr("Dock"), "icon": "dock_to_bottom" } },
             "launcher": { "tab": "appearance", "sub": { "id": "launcher", "title": qsTr("App Launcher"), "icon": "rocket_launch" } },
             "windows": { "tab": "appearance", "sub": { "id": "windows", "title": qsTr("Windows"), "icon": "space_dashboard" } },
             "gtk": { "tab": "appearance", "sub": { "id": "appearance_advanced", "title": qsTr("Advanced"), "icon": "tune" } },
@@ -1067,11 +1077,6 @@ FloatingWindow {
         if (typeof settingsSearchInput !== "undefined" && settingsSearchInput)
             settingsSearchInput.text = q || "";
 
-    }
-
-    function openNwgLook() {
-        nwgLookProc.running = false;
-        nwgLookProc.running = true;
     }
 
     function refreshWallpapers() {
@@ -1337,7 +1342,6 @@ FloatingWindow {
         SettingsService.forceClose();
         wpListProc.running = false;
         reloadShellProc.running = false;
-        nwgLookProc.running = false;
         importWpProc.running = false;
         selectFolderProc.running = false;
         selectRecordingsFolderProc.running = false;
@@ -1549,12 +1553,6 @@ FloatingWindow {
         id: playSoundProc
 
         command: []
-    }
-
-    Process {
-        id: nwgLookProc
-
-        command: ["nwg-look"]
     }
 
     Process {
@@ -2558,6 +2556,10 @@ FloatingWindow {
                                     BarTab { settingsRoot: settingsWindowRoot }
                                 }
                                 Component {
+                                    id: dockTabComp
+                                    DockTab { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
                                     id: launcherTabComp
                                     LauncherTab { settingsRoot: settingsWindowRoot }
                                 }
@@ -2568,6 +2570,22 @@ FloatingWindow {
                                 Component {
                                     id: appearanceAdvancedSubpageComp
                                     AppearanceAdvancedSubpage { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
+                                    id: appStyleSubpageComp
+                                    AppStyleSubpage { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
+                                    id: iconThemeSubpageComp
+                                    IconThemeSubpage { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
+                                    id: mouseCursorSubpageComp
+                                    MouseCursorSubpage { settingsRoot: settingsWindowRoot }
+                                }
+                                Component {
+                                    id: systemFontSubpageComp
+                                    SystemFontSubpage { settingsRoot: settingsWindowRoot }
                                 }
                                 Component {
                                     id: themesTabComp
@@ -2752,6 +2770,16 @@ FloatingWindow {
                                     onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
                                 }
                                 Loader {
+                                    id: dockTabLoader
+                                    property bool loadedOnce: false
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "dock" || loadedOnce
+                                    onActiveChanged: if (active) loadedOnce = true
+                                    visible: root.activePageId === "dock"
+                                    sourceComponent: active ? dockTabComp : null
+                                    onLoaded: if (visible && root.settingsSearchQuery.trim() !== "") flashTabTimer.restart()
+                                }
+                                Loader {
                                     id: launcherTabLoader
                                     property bool loadedOnce: false
                                     Layout.fillWidth: true
@@ -2779,6 +2807,34 @@ FloatingWindow {
                                     onActiveChanged: if (active) loadedOnce = true
                                     visible: root.activePageId === "appearance_advanced"
                                     sourceComponent: active ? appearanceAdvancedSubpageComp : null
+                                }
+                                Loader {
+                                    id: appStyleSubpageLoader
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "advanced_app_style"
+                                    visible: active
+                                    sourceComponent: active ? appStyleSubpageComp : null
+                                }
+                                Loader {
+                                    id: iconThemeSubpageLoader
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "advanced_icon_theme"
+                                    visible: active
+                                    sourceComponent: active ? iconThemeSubpageComp : null
+                                }
+                                Loader {
+                                    id: mouseCursorSubpageLoader
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "advanced_mouse_cursor"
+                                    visible: active
+                                    sourceComponent: active ? mouseCursorSubpageComp : null
+                                }
+                                Loader {
+                                    id: systemFontSubpageLoader
+                                    Layout.fillWidth: true
+                                    active: root.activePageId === "advanced_system_font"
+                                    visible: active
+                                    sourceComponent: active ? systemFontSubpageComp : null
                                 }
                                 Loader {
                                     id: themesTabLoader

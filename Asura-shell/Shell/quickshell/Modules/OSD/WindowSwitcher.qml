@@ -207,22 +207,6 @@ PanelWindow {
         root.selectedIndex = (root.selectedIndex - 1 + root.windowList.length) % root.windowList.length
     }
 
-    IpcHandler {
-        target: "switcher"
-
-        function toggle() {
-            if (root.isOpen) root.next()
-            else root.openSwitcher()
-        }
-        function open() { root.openSwitcher() }
-        function close() { root.isOpen = false }
-        function next() { root.next() }
-        function prev() { root.prev() }
-        function select() {
-            if (root.isOpen) root.focusCurrent()
-        }
-    }
-
     function collectToplevels() {
         var result = []
         var seen = {}

@@ -622,40 +622,132 @@ ColumnLayout {
 
                 property bool expanded: false
 
+                function escapeHtml(str) {
+                    return String(str || "")
+                        .replace(/&/g, "&amp;")
+                        .replace(/</g, "&lt;")
+                        .replace(/>/g, "&gt;");
+                }
+
+                function formatInlineMarkdown(rawText) {
+                    var text = escapeHtml(rawText);
+                    var codeTokens = [];
+                    var codeColor = Colors.cfg.primary ? Colors.cfg.primary.toString() : "#89B4FA";
+                    var boldColor = root.textBright ? root.textBright.toString() : "#FFFFFF";
+
+                    // Extract inline code first so asterisks inside code are preserved
+                    text = text.replace(/`([^`]+)`/g, function(_, code) {
+                        var idx = codeTokens.length;
+                        codeTokens.push("<span style=\"font-family:'JetBrains Mono','GeistMono Nerd Font Propo',monospace; color:" + codeColor + ";\">" + code + "</span>");
+                        return "@@CODE_" + idx + "@@";
+                    });
+
+                    // Bold (**...**)
+                    text = text.replace(/\*\*([^*]+)\*\*/g, "<b style=\"color:" + boldColor + ";\">$1</b>");
+
+                    // Italic (*...*)
+                    text = text.replace(/\*([^*]+)\*/g, "<i>$1</i>");
+
+                    // Restore inline code tokens
+                    for (var i = 0; i < codeTokens.length; i++) {
+                        text = text.replace("@@CODE_" + i + "@@", codeTokens[i]);
+                    }
+                    return text;
+                }
+
+                function sectionMeta(title) {
+                    var key = String(title || "").trim().toLowerCase();
+                    if (key === "added" || key === "new") {
+                        return { icon: "add_circle", color: Colors.cfg.primary };
+                    }
+                    if (key === "changed" || key === "improved" || key === "updated") {
+                        return { icon: "tune", color: Colors.cfg.secondary };
+                    }
+                    if (key === "fixed" || key === "bug fixes") {
+                        return { icon: "bug_report", color: Colors.cfg.tertiary };
+                    }
+                    if (key === "removed" || key === "deprecated") {
+                        return { icon: "remove_circle", color: Colors.cfg.error || "#ff5555" };
+                    }
+                    return { icon: "auto_awesome", color: Colors.cfg.primary };
+                }
+
+                readonly property var parsedReleaseSections: {
+                    var raw = UpdateService.releaseNotes || "";
+                    var lines = raw.split(/\r?\n/);
+                    var sections = [];
+                    var current = null;
+
+                    for (var i = 0; i < lines.length; i++) {
+                        var line = lines[i].trim();
+                        if (!line)
+                            continue;
+
+                        var headingMatch = line.match(/^#{2,4}\s+(.+)$/);
+                        if (headingMatch) {
+                            current = {
+                                title: headingMatch[1].trim(),
+                                items: []
+                            };
+                            sections.push(current);
+                            continue;
+                        }
+
+                        var bulletMatch = line.match(/^[-*]\s+(.+)$/);
+                        var textContent = bulletMatch ? bulletMatch[1].trim() : line;
+                        if (!current) {
+                            current = {
+                                title: qsTr("Highlights"),
+                                items: []
+                            };
+                            sections.push(current);
+                        }
+                        current.items.push({
+                            isBullet: Boolean(bulletMatch),
+                            text: textContent
+                        });
+                    }
+                    return sections;
+                }
+
                 visible: UpdateService.releaseNotes.trim().length > 0
                 Layout.fillWidth: true
-                implicitHeight: releaseNotesCol.implicitHeight + 24
+                implicitHeight: releaseNotesCol.implicitHeight + 8
                 radius: Config.m3ItemRadius
-                color: releaseNotesHeaderHover.hovered
-                    ? Colors.m3SecondaryContainer
-                    : Colors.m3SurfaceContainerHigh
+                color: Colors.m3SurfaceContainerHigh
                 clip: true
-
-                Behavior on color {
-                    ColorAnimation { duration: 150 }
-                }
 
                 ColumnLayout {
                     id: releaseNotesCol
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    anchors.margins: 10
-                    spacing: releaseNotesCard.expanded ? 10 : 0
+                    anchors.margins: 4
+                    spacing: 0
 
-                    Item {
+                    Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: 24
+                        implicitHeight: 38
+                        radius: Config.m3ClampedCardRadius(implicitHeight)
+                        color: releaseNotesHeaderHover.hovered
+                            ? Colors.m3SecondaryContainer
+                            : "transparent"
+
+                        Behavior on color {
+                            ColorAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        }
 
                         RowLayout {
                             anchors.fill: parent
-                            spacing: 6
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            spacing: 8
 
                             Text {
                                 text: "new_releases"
                                 font.family: "Material Symbols Rounded"
-                                font.pixelSize: 16
-                                color: Colors.cfg.primary
+                                font.pixelSize: 17
+                                color: releaseNotesHeaderHover.hovered ? Colors.m3OnSecondaryContainer : Colors.cfg.primary
                             }
 
                             Text {
@@ -663,7 +755,7 @@ ColumnLayout {
                                 font.family: "Google Sans"
                                 font.pixelSize: 12
                                 font.bold: true
-                                color: root.textBright
+                                color: releaseNotesHeaderHover.hovered ? Colors.m3OnSecondaryContainer : root.textBright
                             }
 
                             Item { Layout.fillWidth: true }
@@ -672,14 +764,15 @@ ColumnLayout {
                                 text: releaseNotesCard.expanded ? qsTr("Hide") : qsTr("Show")
                                 font.family: "Google Sans"
                                 font.pixelSize: 11
-                                color: Colors.cfg.textSecondary
+                                font.weight: Font.Medium
+                                color: releaseNotesHeaderHover.hovered ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                             }
 
                             Text {
                                 text: "expand_more"
                                 font.family: "Material Symbols Rounded"
                                 font.pixelSize: 18
-                                color: Colors.cfg.textSecondary
+                                color: releaseNotesHeaderHover.hovered ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
                                 rotation: releaseNotesCard.expanded ? 180 : 0
 
                                 Behavior on rotation {
@@ -704,15 +797,105 @@ ColumnLayout {
                         }
                     }
 
-                    Text {
+                    Rectangle {
                         visible: releaseNotesCard.expanded
                         Layout.fillWidth: true
-                        text: UpdateService.releaseNotes
-                        font.family: "Google Sans"
-                        font.pixelSize: 11
-                        lineHeight: 1.4
-                        color: Colors.cfg.textSecondary
-                        wrapMode: Text.Wrap
+                        Layout.leftMargin: 10
+                        Layout.rightMargin: 10
+                        Layout.topMargin: 4
+                        Layout.bottomMargin: 8
+                        implicitHeight: 1
+                        color: Qt.alpha(root.textBright, 0.08)
+                    }
+
+                    ColumnLayout {
+                        visible: releaseNotesCard.expanded
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 12
+                        Layout.rightMargin: 12
+                        Layout.bottomMargin: 10
+                        spacing: 14
+
+                        Repeater {
+                            model: releaseNotesCard.parsedReleaseSections
+
+                            delegate: ColumnLayout {
+                                id: sectionBlock
+                                required property var modelData
+                                readonly property var meta: releaseNotesCard.sectionMeta(modelData.title)
+
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                // Section Pill Header (Added / Changed / Fixed)
+                                Rectangle {
+                                    implicitHeight: 24
+                                    implicitWidth: secHeaderRow.implicitWidth + 16
+                                    radius: Config.m3PillRadius(implicitHeight)
+                                    color: Qt.alpha(sectionBlock.meta.color, 0.16)
+
+                                    RowLayout {
+                                        id: secHeaderRow
+                                        anchors.centerIn: parent
+                                        spacing: 5
+
+                                        Text {
+                                            text: sectionBlock.meta.icon
+                                            font.family: "Material Symbols Rounded"
+                                            font.pixelSize: 14
+                                            color: sectionBlock.meta.color
+                                        }
+
+                                        Text {
+                                            text: sectionBlock.modelData.title
+                                            font.family: "Google Sans"
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                            color: sectionBlock.meta.color
+                                        }
+                                    }
+                                }
+
+                                // Bullet Items
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.leftMargin: 4
+                                    spacing: 7
+
+                                    Repeater {
+                                        model: sectionBlock.modelData.items
+
+                                        delegate: RowLayout {
+                                            required property var modelData
+
+                                            Layout.fillWidth: true
+                                            spacing: 10
+
+                                            Rectangle {
+                                                visible: modelData.isBullet
+                                                Layout.alignment: Qt.AlignTop
+                                                Layout.topMargin: 7
+                                                implicitWidth: 5
+                                                implicitHeight: 5
+                                                radius: 3
+                                                color: Qt.alpha(sectionBlock.meta.color, 0.85)
+                                            }
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                textFormat: Text.RichText
+                                                text: releaseNotesCard.formatInlineMarkdown(modelData.text)
+                                                font.family: "Google Sans"
+                                                font.pixelSize: 12
+                                                lineHeight: 1.45
+                                                color: Qt.alpha(root.textBright, 0.82)
+                                                wrapMode: Text.Wrap
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

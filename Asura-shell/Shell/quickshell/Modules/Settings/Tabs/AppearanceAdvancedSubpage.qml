@@ -150,9 +150,56 @@ ColumnLayout {
         }
     }
 
-    GtkTab {
-        settingsRoot: subRoot.settingsRoot
-        visible: true
+    Component.onCompleted: {
+        GtkThemeService.refresh();
+    }
+
+    SettingSectionHeader {
+        icon: "palette"
+        title: qsTr("System Styling")
+        description: qsTr("Application styles, icon packs, mouse cursors, and system fonts")
+    }
+
+    SettingNavGroup {
+        SettingNavItem {
+            icon: "style"
+            title: qsTr("App Style")
+            description: qsTr("Application theme, toolbars, and control icons")
+            statusText: GtkThemeService.gtkTheme || ""
+            isFirstInGroup: true
+            isLastInGroup: false
+            onClicked: root.pushSubpage("advanced_app_style", qsTr("App Style"), "style")
+        }
+
+        SettingNavItem {
+            icon: "apps"
+            title: qsTr("Icon Theme")
+            description: qsTr("Desktop and application icon packs")
+            statusText: GtkThemeService.iconTheme || ""
+            isFirstInGroup: false
+            isLastInGroup: false
+            onClicked: root.pushSubpage("advanced_icon_theme", qsTr("Icon Theme"), "apps")
+        }
+
+        SettingNavItem {
+            icon: "mouse"
+            title: qsTr("Mouse Cursor")
+            description: qsTr("Pointer theme and cursor size")
+            statusText: (GtkThemeService.cursorTheme || "Bibata-Modern-Ice") + " • " + GtkThemeService.cursorSize + " px"
+            isFirstInGroup: false
+            isLastInGroup: false
+            onClicked: root.pushSubpage("advanced_mouse_cursor", qsTr("Mouse Cursor"), "mouse")
+        }
+
+        SettingNavItem {
+            icon: "font_download"
+            title: qsTr("System Font")
+            description: qsTr("Interface typeface, scaling, and rendering")
+            statusText: (GtkThemeService.fontFamily || "Roboto Flex") + " • " + GtkThemeService.fontSize + " pt"
+            isFirstInGroup: false
+            isLastInGroup: true
+            onClicked: root.pushSubpage("advanced_system_font", qsTr("System Font"), "font_download")
+        }
     }
 }
 

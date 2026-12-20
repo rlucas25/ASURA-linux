@@ -90,6 +90,7 @@ hl.config({{
     }}
 }})
 hl.layer_rule({{ name = "asura-bar", match = {{ namespace = "^(asura-bar.*)$" }}, animation = "slide top", blur = {b_str}, ignore_alpha = 0.05 }})
+hl.layer_rule({{ name = "asura-dock", match = {{ namespace = "^(asura-dock.*)$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
 hl.layer_rule({{ name = "CenterLauncher", match = {{ namespace = "^(CenterLauncher.*)$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
 hl.layer_rule({{ name = "ZenLauncher", match = {{ namespace = "^(ZenLauncher.*)$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
 hl.layer_rule({{ name = "ClipboardPanel", match = {{ namespace = "^(ClipboardPanel.*)$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
@@ -150,6 +151,7 @@ def persist_rules(enabled: bool):
         b_str = "true" if enabled else "false"
         targets = [
             "asura-bar",
+            "asura-dock",
             "CenterLauncher",
             "ZenLauncher",
             "ClipboardPanel",

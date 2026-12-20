@@ -227,6 +227,9 @@ class PresetAndThemeIsolationTestCase(unittest.TestCase):
         mutated["isDarkMode"] = False
         mutated["generalRadius"] = 0
         mutated["barPosition"] = "bottom"
+        mutated["dockEnabled"] = False
+        mutated["dockPosition"] = "left"
+        mutated["desktopWidgets"] = [{"id": "dw_1", "type": "clock", "x": 0.5, "y": 0.3, "scale": 1.1, "rotation": 15, "mode": "stacked", "options": {"use24h": True}}]
         mutated["nightLightTemp"] = 5100
         mutated["ecoMode"] = True
         pm.write_json_file(self.config_file, mutated)
@@ -238,6 +241,9 @@ class PresetAndThemeIsolationTestCase(unittest.TestCase):
         self.assertEqual(after_theme["isDarkMode"], True)
         self.assertEqual(after_theme["generalRadius"], 20)
         self.assertEqual(after_theme["barPosition"], "top")
+        self.assertEqual(after_theme["dockEnabled"], True)
+        self.assertEqual(after_theme["dockPosition"], "bottom")
+        self.assertEqual(after_theme["desktopWidgets"], [])
         # Non-appearance keys untouched by theme
         self.assertEqual(after_theme["nightLightTemp"], 5100)
         self.assertEqual(after_theme["ecoMode"], True)
@@ -252,6 +258,50 @@ class PresetAndThemeIsolationTestCase(unittest.TestCase):
         restored_bar = pm.read_json_file(self.bar_widgets_file)
         self.assertTrue(len(restored_bar.get("left", [])) > 0)
         self.assertTrue(len(restored_bar.get("right", [])) > 0)
+
+    def test_theme_and_preset_save_and_restore_dock_settings(self):
+        # Simulate config.json with custom dock settings and missing default dock keys
+        cfg = dict(self.initial_config)
+        cfg["dockEnabled"] = False
+        cfg["dockPosition"] = "left"
+        cfg["dockIconSize"] = 56
+        cfg["dockPinnedApps"] = ["kitty", "firefox"]
+        cfg.pop("dockVisibilityMode", None)
+        pm.write_json_file(self.config_file, cfg)
+
+        saved_theme = pm.save_item("Custom Dock Theme", scope="themes")
+        self.assertEqual(saved_theme["status"], "ok")
+        t_id = saved_theme["item"]["id"]
+        self.assertIn("dock", saved_theme["item"]["modules"])
+
+        # Mutate dock settings, then apply saved theme -> must restore all dock settings (including default fallback)
+        mutated = dict(cfg)
+        mutated["dockEnabled"] = True
+        mutated["dockPosition"] = "right"
+        mutated["dockIconSize"] = 36
+        mutated["dockPinnedApps"] = ["code"]
+        mutated["dockVisibilityMode"] = "always"
+        pm.write_json_file(self.config_file, mutated)
+
+        self.assertEqual(pm.apply_item(t_id, scope="themes")["status"], "ok")
+        after = pm.read_json_file(self.config_file)
+        self.assertEqual(after["dockEnabled"], False)
+        self.assertEqual(after["dockPosition"], "left")
+        self.assertEqual(after["dockIconSize"], 56)
+        self.assertEqual(after["dockPinnedApps"], ["kitty", "firefox"])
+        self.assertEqual(after["dockVisibilityMode"], "dodge")
+
+        # Also verify full Preset save & restore preserves dock settings
+        saved_preset = pm.save_item("Custom Dock Preset", scope="presets")
+        self.assertEqual(saved_preset["status"], "ok")
+        p_id = saved_preset["item"]["id"]
+        pm.write_json_file(self.config_file, mutated)
+        self.assertEqual(pm.apply_item(p_id, scope="presets")["status"], "ok")
+        after_p = pm.read_json_file(self.config_file)
+        self.assertEqual(after_p["dockEnabled"], False)
+        self.assertEqual(after_p["dockPosition"], "left")
+        self.assertEqual(after_p["dockIconSize"], 56)
+        self.assertEqual(after_p["dockPinnedApps"], ["kitty", "firefox"])
 
 
 if __name__ == "__main__":

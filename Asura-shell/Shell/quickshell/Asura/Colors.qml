@@ -56,6 +56,11 @@ Singleton {
     }
 
     // Material Design 3 Tonal Surface Hierarchy (dynamic per palette, warm/cool dark surface without pure #000)
+    readonly property color m3SurfaceContainerLowest: {
+        if (root.isDarkMode)
+            return _mixColor(m3Surface, "#07090D", 0.55);
+        return Qt.color(adapter.surface_container_lowest || "#FFFFFF");
+    }
     readonly property color m3Surface: {
         var base = adapter.surface || adapter.background || "#111318";
         if (root.isDarkMode && _colorLum(base) < 0.04)
