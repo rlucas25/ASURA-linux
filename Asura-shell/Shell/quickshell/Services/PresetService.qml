@@ -64,6 +64,8 @@ Item {
                 Config.applyWallpaper();
             if (typeof BlurService !== "undefined" && typeof BlurService.applyBlur === "function")
                 BlurService.applyBlur(Config.cfg ? Config.cfg.blurEnabled : true, Config.effectiveBlurStrength);
+            if (typeof DockService !== "undefined" && typeof DockService.rebuildModel === "function")
+                DockService.rebuildModel();
         });
     }
 
@@ -103,6 +105,8 @@ Item {
                     Config.applyWallpaper();
                 if (typeof BlurService !== "undefined" && typeof BlurService.applyBlur === "function")
                     BlurService.applyBlur(Config.cfg ? Config.cfg.blurEnabled : true, Config.effectiveBlurStrength);
+                if (typeof DockService !== "undefined" && typeof DockService.rebuildModel === "function")
+                    DockService.rebuildModel();
             });
         }
     }
@@ -393,7 +397,7 @@ Item {
             "name": name ? name.trim() : "",
             "modules": (modules && Array.isArray(modules) && modules.length > 0)
                 ? modules
-                : ["wallpaper", "colors", "bar", "windows", "launcher", "apptheming"]
+                : ["wallpaper", "colors", "bar", "dock", "windows", "launcher", "apptheming"]
         };
         themeActionProc.command = ["python3", root.scriptPath, "--scope", "themes", "save", JSON.stringify(payload)];
         themeActionProc.running = false;

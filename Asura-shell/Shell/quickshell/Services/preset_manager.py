@@ -732,11 +732,14 @@ def save_item(name, item_id=None, selected_modules=None, scope: str = "presets")
             break
 
     # 4. Strictly filter config keys for the selected scope & modules
+    default_cfg = build_default_appearance_config() if is_theme else build_default_system_config()
     filtered_config = {}
     for mod in modules:
         for k in module_key_map.get(mod, []):
             if k in config_data:
                 filtered_config[k] = config_data[k]
+            elif k in default_cfg:
+                filtered_config[k] = default_cfg[k]
     if include_colors:
         filtered_config["primarySlot"] = primary_slot
     if not include_wallpaper:

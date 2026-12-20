@@ -107,6 +107,7 @@ ColumnLayout {
         if (key === "wallpaper") return { "icon": "wallpaper", "name": qsTr("Wallpaper") };
         if (key === "colors" || key === "theme") return { "icon": "palette", "name": qsTr("Colors") };
         if (key === "bar") return { "icon": "toolbar", "name": qsTr("Bar") };
+        if (key === "dock") return { "icon": "dock_to_bottom", "name": qsTr("Dock") };
         if (key === "windows") return { "icon": "space_dashboard", "name": qsTr("Windows") };
         if (key === "launcher") return { "icon": "rocket_launch", "name": qsTr("Launcher") };
         if (key === "apptheming" || key === "app theming") return { "icon": "format_paint", "name": qsTr("Theming") };

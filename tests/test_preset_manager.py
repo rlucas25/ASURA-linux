@@ -259,6 +259,50 @@ class PresetAndThemeIsolationTestCase(unittest.TestCase):
         self.assertTrue(len(restored_bar.get("left", [])) > 0)
         self.assertTrue(len(restored_bar.get("right", [])) > 0)
 
+    def test_theme_and_preset_save_and_restore_dock_settings(self):
+        # Simulate config.json with custom dock settings and missing default dock keys
+        cfg = dict(self.initial_config)
+        cfg["dockEnabled"] = False
+        cfg["dockPosition"] = "left"
+        cfg["dockIconSize"] = 56
+        cfg["dockPinnedApps"] = ["kitty", "firefox"]
+        cfg.pop("dockVisibilityMode", None)
+        pm.write_json_file(self.config_file, cfg)
+
+        saved_theme = pm.save_item("Custom Dock Theme", scope="themes")
+        self.assertEqual(saved_theme["status"], "ok")
+        t_id = saved_theme["item"]["id"]
+        self.assertIn("dock", saved_theme["item"]["modules"])
+
+        # Mutate dock settings, then apply saved theme -> must restore all dock settings (including default fallback)
+        mutated = dict(cfg)
+        mutated["dockEnabled"] = True
+        mutated["dockPosition"] = "right"
+        mutated["dockIconSize"] = 36
+        mutated["dockPinnedApps"] = ["code"]
+        mutated["dockVisibilityMode"] = "always"
+        pm.write_json_file(self.config_file, mutated)
+
+        self.assertEqual(pm.apply_item(t_id, scope="themes")["status"], "ok")
+        after = pm.read_json_file(self.config_file)
+        self.assertEqual(after["dockEnabled"], False)
+        self.assertEqual(after["dockPosition"], "left")
+        self.assertEqual(after["dockIconSize"], 56)
+        self.assertEqual(after["dockPinnedApps"], ["kitty", "firefox"])
+        self.assertEqual(after["dockVisibilityMode"], "dodge")
+
+        # Also verify full Preset save & restore preserves dock settings
+        saved_preset = pm.save_item("Custom Dock Preset", scope="presets")
+        self.assertEqual(saved_preset["status"], "ok")
+        p_id = saved_preset["item"]["id"]
+        pm.write_json_file(self.config_file, mutated)
+        self.assertEqual(pm.apply_item(p_id, scope="presets")["status"], "ok")
+        after_p = pm.read_json_file(self.config_file)
+        self.assertEqual(after_p["dockEnabled"], False)
+        self.assertEqual(after_p["dockPosition"], "left")
+        self.assertEqual(after_p["dockIconSize"], 56)
+        self.assertEqual(after_p["dockPinnedApps"], ["kitty", "firefox"])
+
 
 if __name__ == "__main__":
     unittest.main()
