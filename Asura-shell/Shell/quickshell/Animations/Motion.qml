@@ -18,28 +18,28 @@ Singleton {
         return Math.max(1, Math.round(ms * root.speed));
     }
 
-    // Liquid popout open: silky front-loaded expansion with a subtle expressive overshoot
-    readonly property int liquidOpen: dur(380)
-    readonly property var liquidOpenCurve: [0.22, 1.12, 0.24, 1.0, 1.0, 1.0]
+    // Liquid popout open: C1-continuous 2-segment damped spring spline (fast launch -> +11% overshoot -> micro-rebound -> rest)
+    readonly property int liquidOpen: dur(440)
+    readonly property var liquidOpenCurve: [0.18, 0.92, 0.34, 1.11, 0.56, 1.11, 0.72, 1.11, 0.78, 0.975, 1.0, 1.0]
 
     // Liquid popout close: fast, strictly monotonic retract (zero overshoot past bar lip)
-    readonly property int liquidClose: dur(230)
+    readonly property int liquidClose: dur(220)
     readonly property int liquidCloseCurve: Easing.OutCubic
 
-    // Large panels (Control Panel, Launcher, Wallpaper, Presets): weightier, unhurried motion
-    readonly property int liquidLargeOpen: dur(480)
-    readonly property var liquidLargeOpenCurve: [0.38, 1.18, 0.22, 1.0, 1.0, 1.0]
-    readonly property int liquidLargeClose: dur(360)
+    // Large panels (Control Panel, Launcher, Wallpaper, Presets): weightier C1 damped spring
+    readonly property int liquidLargeOpen: dur(500)
+    readonly property var liquidLargeOpenCurve: [0.20, 0.90, 0.36, 1.08, 0.58, 1.08, 0.74, 1.08, 0.80, 0.985, 1.0, 1.0]
+    readonly property int liquidLargeClose: dur(290)
     readonly property int liquidLargeCloseCurve: Easing.OutCubic
-    readonly property int liquidLargeResize: dur(420)
+    readonly property int liquidLargeResize: dur(440)
 
-    // Gliding along the bar when switching between open menus (e.g. Volume -> Wi-Fi -> Battery)
-    readonly property int liquidSlide: dur(310)
-    readonly property var liquidSlideCurve: [0.16, 1.0, 0.3, 1.0, 1.0, 1.0]
+    // Gliding along the bar when switching between open menus (springy overshoot + settle)
+    readonly property int liquidSlide: dur(380)
+    readonly property var liquidSlideCurve: [0.18, 0.94, 0.36, 1.07, 0.58, 1.07, 0.74, 1.07, 0.80, 0.99, 1.0, 1.0]
 
-    // Morphing width/height while already settled open
-    readonly property int liquidResize: dur(320)
-    readonly property var liquidResizeCurve: [0.2, 0.0, 0.0, 1.0, 1.0, 1.0]
+    // Morphing width/height while already settled open (springy Caelestia-style spatial morph)
+    readonly property int liquidResize: dur(400)
+    readonly property var liquidResizeCurve: [0.18, 0.94, 0.36, 1.07, 0.58, 1.07, 0.74, 1.07, 0.80, 0.99, 1.0, 1.0]
 
     // Dual-slot content crossfade inside the morphing popout
     readonly property int crossfade: dur(180)

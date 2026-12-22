@@ -23,17 +23,21 @@ Item {
     implicitHeight: 460
     clip: true
 
-    MenuEntrance {
-        id: btEntrance
-        active: root.visible
-        duration: 320
-        startOffsetY: 14
+    Timer {
+        id: scanDelayTimer
+        interval: 420
+        repeat: false
+        onTriggered: {
+            if (root.visible && BluetoothService.bluetoothEnabled)
+                BluetoothService.startScan();
+        }
     }
 
     onVisibleChanged: {
         if (visible && BluetoothService.bluetoothEnabled) {
-            BluetoothService.startScan();
+            scanDelayTimer.restart();
         } else if (!visible) {
+            scanDelayTimer.stop();
             root.confirmForgetAddress = "";
             if (BluetoothService.isScanning)
                 BluetoothService.stopScan();
@@ -52,10 +56,6 @@ Item {
         anchors.fill: parent
         anchors.margins: 14
         spacing: 10
-        opacity: btEntrance.opacity
-        transform: Translate {
-            y: btEntrance.offsetY
-        }
 
         // M3 Header Card (matches Settings > Connected Devices > Bluetooth)
         Rectangle {
@@ -907,7 +907,7 @@ Item {
                 }
 
                 Repeater {
-                    model: BluetoothService.availableDevices
+                    model: (BluetoothService.availableDevices || []).slice(0, 15)
 
                     delegate: Rectangle {
                         id: availCard

@@ -309,8 +309,45 @@ Item {
     readonly property real _bodyOpenW: isOpen ? liveW : _heldW
     readonly property real _bodyOpenH: isOpen ? liveH : _heldH
     readonly property real _bodyAlong: isOpen ? liveAlong : _heldAlong
+    // Static target depth (does NOT animate per-frame, preventing ShaderEffect quad resizes during morphs)
+    readonly property real maxActiveDepth: showing
+        ? (Math.max(vertical ? _targetW : _targetH, vertical ? _heldW : _heldH) * 1.12 + edgeGap)
+        : 0
 
-    readonly property var _geom: LiquidMath.computePopoutGeometry({
+    // Optional native C++ zero-allocation popout layout engine (Asura.Liquid); automatic fallback to LiquidMath.js
+    property var _nativeLayout: null
+    readonly property bool usingNativeLayout: _nativeLayout !== null
+
+    Component.onCompleted: {
+        try {
+            var qmlSrc = 'import QtQuick; import Asura.Liquid 1.0; AsuraPopoutLayout { '
+                + 'edge: root.edge; '
+                + 'span: root.vertical ? root.height : root.width; '
+                + 'depth: root.vertical ? root.width : root.height; '
+                + 'barThickness: root.barThickness; '
+                + 'openW: root._bodyOpenW; '
+                + 'openH: root._bodyOpenH; '
+                + 'alongCenter: root._bodyAlong; '
+                + 'prog: root.prog; '
+                + 'weldToBar: root.weldToBar; '
+                + 'smoothK: root.smoothK; '
+                + 'cardRadius: root.cardRadius; '
+                + 'edgeGap: root.edgeGap; '
+                + 'edgeInset: root.edgeInset; '
+                + 'minBound: root.minBound; '
+                + 'maxBound: root.maxBound; '
+                + 'allowWallHug: root.allowWallHug; '
+                + 'triggerSpan: root.triggerSpan; '
+                + '}';
+            var obj = Qt.createQmlObject(qmlSrc, root, "AsuraPopoutLayout");
+            if (obj)
+                root._nativeLayout = obj;
+        } catch (e) {
+            root._nativeLayout = null;
+        }
+    }
+
+    readonly property var _geom: root._nativeLayout ? null : LiquidMath.computePopoutGeometry({
         edge: root.edge,
         span: root.vertical ? root.height : root.width,
         depth: root.vertical ? root.width : root.height,
@@ -330,17 +367,26 @@ Item {
         triggerSpan: root.triggerSpan
     })
 
-    // Outputs consumed by LiquidSurface (GPU SDF shader) and parent Wayland mask
-    readonly property rect blobCardRect: _geom.visible
-        ? Qt.rect(_geom.blobX, _geom.blobY, _geom.blobW, _geom.blobH)
+    readonly property bool _geomVisible: _nativeLayout ? _nativeLayout.visible : _geom.visible
+    readonly property real _clipX: _nativeLayout ? _nativeLayout.clipRect.x : _geom.clipX
+    readonly property real _clipY: _nativeLayout ? _nativeLayout.clipRect.y : _geom.clipY
+    readonly property real _clipW: _nativeLayout ? _nativeLayout.clipRect.width : _geom.clipW
+    readonly property real _clipH: _nativeLayout ? _nativeLayout.clipRect.height : _geom.clipH
+
+    // Outputs consumed by LiquidSurface (GPU SDF shader) and parent Wayland mask.
+    // Driven strictly on the single VSync NumberAnimation clock (zero out-of-phase FrameAnimation jitter).
+    readonly property rect blobCardRect: _geomVisible
+        ? (_nativeLayout ? _nativeLayout.blobRect : Qt.rect(_geom.blobX, _geom.blobY, _geom.blobW, _geom.blobH))
         : Qt.rect(0, 0, 0, 0)
-    readonly property vector4d blobCardRadii: Qt.vector4d(_geom.radii.tr, _geom.radii.br, _geom.radii.bl, _geom.radii.tl)
-    readonly property bool hugStart: _geom.visible && _geom.hugStart
-    readonly property bool hugEnd: _geom.visible && _geom.hugEnd
+    readonly property vector4d blobCardRadii: _nativeLayout
+        ? _nativeLayout.radii
+        : Qt.vector4d(_geom.radii.tr, _geom.radii.br, _geom.radii.bl, _geom.radii.tl)
+    readonly property bool hugStart: _geomVisible && (_nativeLayout ? _nativeLayout.hugStart : _geom.hugStart)
+    readonly property bool hugEnd: _geomVisible && (_nativeLayout ? _nativeLayout.hugEnd : _geom.hugEnd)
 
     // Static Wayland input mask rect — drops immediately on close (zero 60Hz mask churn!)
     readonly property rect inputMaskRect: isOpen
-        ? Qt.rect(_geom.maskX, _geom.maskY, _geom.maskW, _geom.maskH)
+        ? (_nativeLayout ? _nativeLayout.maskRect : Qt.rect(_geom.maskX, _geom.maskY, _geom.maskW, _geom.maskH))
         : Qt.rect(0, 0, 0, 0)
 
     readonly property bool bodyHovered: bodyHoverHandler.hovered
@@ -348,11 +394,12 @@ Item {
     LiquidSpring {
         id: liquidSpring
 
-        active: root.showing
-        trackX: root._geom.clipX
-        trackY: root._geom.clipY
-        trackW: root._geom.clipW
-        trackH: root._geom.clipH
+        // Disabled during popout animation to keep all geometry on a single VSync animation clock (zero CPU overhead)
+        active: false
+        trackX: root._clipX
+        trackY: root._clipY
+        trackW: root._clipW
+        trackH: root._clipH
         pivotX: root.edge === "left" ? 0
               : root.edge === "right" ? root._bodyOpenW
               : root._bodyOpenW * 0.5
@@ -365,12 +412,12 @@ Item {
     Item {
         id: bodyClip
 
-        x: root._geom.clipX
-        y: root._geom.clipY
-        width: root._geom.clipW
-        height: root._geom.clipH
+        x: root._clipX
+        y: root._clipY
+        width: root._clipW
+        height: root._clipH
         clip: true
-        visible: root._geom.visible
+        visible: root._geomVisible
 
         // Swallow clicks inside the menu so dismissBackdrop never closes it
         MouseArea {
@@ -390,36 +437,33 @@ Item {
             width: root._bodyOpenW
             height: root._bodyOpenH
 
+            readonly property real _pSpring: root.prog <= 1.0
+                ? Math.max(0.0, root.prog)
+                : (1.0 + (root.prog - 1.0) * 0.55)
+            readonly property real _slideDrift: (1.0 - _pSpring) * Math.min((root.vertical ? width : height) * 0.42, 130)
+
+            // Caelestia-style physical slide-out locked 1:1 to prog (zero competing scale animation)
             x: root.edge === "right"
-                ? (bodyClip.width - width)
+                ? ((bodyClip.width - width) + _slideDrift)
                 : (root.edge === "left"
-                    ? 0
+                    ? (-_slideDrift)
                     : ((bodyClip.width - width) * 0.5))
             y: root.edge === "bottom"
-                ? (bodyClip.height - height)
+                ? ((bodyClip.height - height) + _slideDrift)
                 : (root.edge === "top"
-                    ? 0
+                    ? (-_slideDrift)
                     : ((bodyClip.height - height) * 0.5))
 
-            // Restore Asura's clean original menu content entrance (opacity 220ms effects + scale 0.95->1 400ms expressive)
             opacity: root.isOpen ? 1.0 : 0.0
-            scale: root.isOpen ? 1.0 : (Motion.reduce ? 1.0 : 0.95)
 
             Behavior on opacity {
-                Anim {
-                    type: "effects"
-                    duration: Motion.dur(220)
+                NumberAnimation {
+                    duration: root.isOpen ? Motion.dur(150) : Motion.dur(110)
+                    easing.type: Easing.OutCubic
                 }
             }
 
-            Behavior on scale {
-                Anim {
-                    type: "expressive"
-                    duration: Motion.dur(400)
-                }
-            }
-
-            // Dual-slot crossfade loader wrapper: clean opacity crossfade only (no extra competing scale)
+            // Dual-slot crossfade loader wrapper: fixed natural size prevents hidden menus from reflowing during morphs!
             component MenuSlot: Item {
                 id: slot
 
@@ -432,7 +476,12 @@ Item {
                 readonly property bool isClosingSelf: !root.isOpen && root.showing && (root._lastMenu === menuId || (menuId === "controlpanel" && root._lastMenu === "controlPanel"))
                 readonly property bool wantsVisible: selected || isClosingSelf
 
-                anchors.fill: parent
+                // Anchor by center/top WITHOUT resizing to contentInner so hidden persistent menus (like ControlPanel)
+                // NEVER reflow their entire layout tree every frame while another popout animates!
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.top
+                width: slotLoader.width
+                height: slotLoader.height
                 opacity: wantsVisible ? 1.0 : 0.0
                 visible: opacity > 0.005
                 enabled: selected
@@ -448,10 +497,8 @@ Item {
                 Loader {
                     id: slotLoader
 
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: parent.top
-                    width: item && item.implicitWidth > 0 ? Math.min(parent.width, item.implicitWidth) : parent.width
-                    height: item && item.implicitHeight > 0 ? Math.min(parent.height, item.implicitHeight) : parent.height
+                    width: item && item.implicitWidth > 0 ? Math.min(root._maxOpenW, item.implicitWidth) : root.fallbackMenuWidth(slot.menuId)
+                    height: item && item.implicitHeight > 0 ? Math.min(root._maxOpenH, item.implicitHeight) : root.fallbackMenuHeight(slot.menuId)
                     active: root.acceptsMenu(slot.menuId) && ((slot.persistent && slot._everLoaded) || slot.selected || slot.opacity > 0.005)
                     visible: slot.visible
 
@@ -522,6 +569,7 @@ Item {
             MenuSlot {
                 id: slotPlayer
                 menuId: "player"
+                persistent: true
                 sourceComponent: Component {
                     PlayerMenu {}
                 }
@@ -530,6 +578,7 @@ Item {
             MenuSlot {
                 id: slotWifi
                 menuId: "wifi"
+                persistent: true
                 sourceComponent: Component {
                     WifiMenu {}
                 }
@@ -538,6 +587,7 @@ Item {
             MenuSlot {
                 id: slotBluetooth
                 menuId: "bluetooth"
+                persistent: true
                 sourceComponent: Component {
                     BluetoothMenu {}
                 }
@@ -546,6 +596,7 @@ Item {
             MenuSlot {
                 id: slotBattery
                 menuId: "battery"
+                persistent: true
                 sourceComponent: Component {
                     BatteryMenu {}
                 }
@@ -554,6 +605,7 @@ Item {
             MenuSlot {
                 id: slotPower
                 menuId: "power"
+                persistent: true
                 sourceComponent: Component {
                     BarPowerMenu {}
                 }
@@ -562,6 +614,7 @@ Item {
             MenuSlot {
                 id: slotVolume
                 menuId: "volume"
+                persistent: true
                 sourceComponent: Component {
                     VolumeMenu {}
                 }
@@ -570,6 +623,7 @@ Item {
             MenuSlot {
                 id: slotBrightness
                 menuId: "brightness"
+                persistent: true
                 sourceComponent: Component {
                     BrightnessMenu {}
                 }
@@ -578,6 +632,7 @@ Item {
             MenuSlot {
                 id: slotClipboard
                 menuId: "clipboard"
+                persistent: true
                 sourceComponent: Component {
                     ClipboardMenu {
                         onHideMenu: root.requestClose()

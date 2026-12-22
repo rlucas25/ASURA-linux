@@ -38,7 +38,7 @@
     "clock24h": false,
     "clockFormat": "time_calendar",
     "colorsAutoGenerate": true,
-    "configVersion": 1,
+    "configVersion": 2,
     "customKeybinds": [],
     "defaultApps": {},
     "disabledTemplates": [],

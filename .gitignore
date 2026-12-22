@@ -8,3 +8,5 @@ PLAN
 
 __pycache__/
 *.pyc
+Asura-shell/plugin/build/
+Asura-shell/Shell/quickshell/Asura/Liquid/

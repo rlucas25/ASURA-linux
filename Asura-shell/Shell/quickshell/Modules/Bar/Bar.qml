@@ -962,21 +962,57 @@ PanelWindow {
             NumberAnimation { duration: Motion.dur(180); easing.type: Easing.OutCubic }
         }
 
+        readonly property real emergeAnchorCenter: {
+            if (root.mode === 1 || root.mode === 0)
+                return width * 0.5;
+            if (centerCapW > 0.5)
+                return width * 0.5;
+            if (rightCapW > 0.5)
+                return width - rightCapW * 0.5;
+            if (leftCapW > 0.5)
+                return leftCapW * 0.5;
+            return width * 0.5;
+        }
+        readonly property real emergeAnchorHalfSpan: {
+            if (root.mode === 1)
+                return width * 0.5;
+            if (root.mode === 0)
+                return Math.max(40, root.contentWidth * 0.5 - islR * 0.45);
+            if (centerCapW > 0.5)
+                return Math.max(36, centerCapW * 0.5 - capR * 0.4);
+            if (rightCapW > 0.5)
+                return Math.max(36, rightCapW * 0.5 - capR * 0.4);
+            if (leftCapW > 0.5)
+                return Math.max(36, leftCapW * 0.5 - capR * 0.4);
+            return 0;
+        }
+
+        function _syncEmergeAnchor() {
+            if (width > 0 && root.screenName)
+                SettingsService.registerBarAnchor(root.screenName, emergeAnchorCenter, emergeAnchorHalfSpan);
+        }
+
+        onEmergeAnchorCenterChanged: _syncEmergeAnchor()
+        onEmergeAnchorHalfSpanChanged: _syncEmergeAnchor()
+        onWidthChanged: _syncEmergeAnchor()
+        Component.onCompleted: _syncEmergeAnchor()
+
         anchors.fill: parent
 
         LiquidSurface {
             id: liquidBg
 
             readonly property real bandExtent: root.barThickness + root.activeSmoothK + 12
+            readonly property real activeExtent: Math.min(parent.height, Math.ceil(root.barThickness + liquidPopoutHost.maxActiveDepth + root.activeSmoothK + 56))
 
             x: 0
             width: parent.width
             y: liquidPopoutHost.showing
-                ? 0
+                ? (backgroundSurface.isTop ? 0 : Math.max(0, Math.floor(parent.height - activeExtent)))
                 : Math.floor(backgroundSurface.isTop
                     ? Math.max(0, backgroundSurface.barY - 4)
                     : Math.max(0, backgroundSurface.barY - root.activeSmoothK - 8))
-            height: liquidPopoutHost.showing ? parent.height : Math.ceil(bandExtent)
+            height: liquidPopoutHost.showing ? activeExtent : Math.ceil(bandExtent)
 
             fillColor: root.barBackground
             surfaceOpacity: backgroundSurface.surfaceAlpha
@@ -1087,7 +1123,7 @@ PanelWindow {
             height: root.barThickness
 
             HoverHandler {
-                enabled: root.hoverMenusEnabled && !root.centerOpen
+                enabled: root.hoverMenusEnabled
                 onHoveredChanged: root.handleControlPanelHover(hovered)
             }
         }

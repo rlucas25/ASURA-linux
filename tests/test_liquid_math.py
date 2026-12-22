@@ -267,6 +267,40 @@ class LiquidMathTestCase(unittest.TestCase):
         self.assertAlmostEqual(out["openRight"], 1920.0, places=3)
         self.assertAlmostEqual(out["openBr"], 0.0, places=3)
 
+    def test_overshoot_continuity_and_spring_blob_anchoring(self):
+        out = _run_js("""
+            const g1 = LiquidMath.computePopoutGeometry({
+                edge: "top", span: 1920, depth: 1080, barThickness: 36,
+                openW: 360, openH: 420, alongCenter: 960,
+                prog: 1.0, smoothK: 16, cardRadius: 24, weldToBar: true
+            });
+            const gOver = LiquidMath.computePopoutGeometry({
+                edge: "top", span: 1920, depth: 1080, barThickness: 36,
+                openW: 360, openH: 420, alongCenter: 960,
+                prog: 1.10, smoothK: 16, cardRadius: 24, weldToBar: true
+            });
+            const gSpring = LiquidMath.computePopoutGeometry({
+                edge: "top", span: 1920, depth: 1080, barThickness: 36,
+                openW: 360, openH: 420, alongCenter: 960,
+                prog: 1.0, smoothK: 16, cardRadius: 24, weldToBar: true,
+                springScaleX: 1.06, springScaleY: 0.943
+            });
+            return { g1, gOver, gSpring };
+        """)
+        # Width carries a smooth fraction of overshoot above prog=1.0 (no hard clamp kink)
+        self.assertGreater(out["gOver"]["clipW"], out["g1"]["clipW"])
+        # Symmetric overshoot keeps horizontal center locked
+        self.assertAlmostEqual(
+            out["gOver"]["clipX"] + out["gOver"]["clipW"] * 0.5,
+            out["g1"]["clipX"] + out["g1"]["clipW"] * 0.5,
+            places=4,
+        )
+        # Spring scaling deforms only the SDF blob, keeping clip rect & top weld edge untouched
+        self.assertAlmostEqual(out["gSpring"]["clipW"], out["g1"]["clipW"], places=5)
+        self.assertAlmostEqual(out["gSpring"]["blobY"], out["g1"]["blobY"], places=5)
+        self.assertGreater(out["gSpring"]["blobW"], out["g1"]["blobW"])
+        self.assertLess(out["gSpring"]["blobH"], out["g1"]["blobH"])
+
 
 if __name__ == "__main__":
     unittest.main()

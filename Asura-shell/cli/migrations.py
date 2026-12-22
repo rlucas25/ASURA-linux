@@ -7,7 +7,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-CURRENT_CONFIG_VERSION = 1
+CURRENT_CONFIG_VERSION = 2
 
 
 def _migrate_v1(cfg: dict) -> bool:
@@ -25,8 +25,29 @@ def _migrate_v1(cfg: dict) -> bool:
     return changed
 
 
+def _migrate_v2(cfg: dict) -> bool:
+    """Populate liquid motion and organic bar melt defaults if absent without overwriting user choices."""
+    changed = False
+    defaults = {
+        "barMeltEnabled": True,
+        "barMeltRadius": 16,
+        "barMeltStyle": "organic",
+        "barLiquidPhysicsEnabled": True,
+        "barLiquidIntensity": 0.06,
+        "barOrganicOutlineEnabled": True,
+        "motionSpeed": 1.0,
+        "reduceMotion": False,
+    }
+    for key, val in defaults.items():
+        if key not in cfg:
+            cfg[key] = val
+            changed = True
+    return changed
+
+
 MIGRATIONS: list[tuple[int, str, object]] = [
     (1, "Add bar widget capsule and workspace curvature keys", _migrate_v1),
+    (2, "Add liquid motion and organic bar melt defaults", _migrate_v2),
 ]
 
 

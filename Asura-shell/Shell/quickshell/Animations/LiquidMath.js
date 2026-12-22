@@ -148,6 +148,10 @@ function computePopoutGeometry(params) {
     var prog = (params.prog !== undefined) ? params.prog : 0;
     var p01 = clamp(prog, 0.0, 1.0);
     var pGrowth = Math.max(0.0, prog);
+    // Carry a smooth fraction of spring overshoot into width/along-axis so the whole blob breathes elastically
+    var pAlong = p01 + Math.max(0.0, pGrowth - 1.0) * 0.40;
+    var springScaleX = (params.springScaleX !== undefined && isFinite(params.springScaleX)) ? clamp(params.springScaleX, 0.85, 1.18) : 1.0;
+    var springScaleY = (params.springScaleY !== undefined && isFinite(params.springScaleY)) ? clamp(params.springScaleY, 0.85, 1.18) : 1.0;
     var weldToBar = (params.weldToBar !== undefined) ? !!params.weldToBar : true;
     var smoothK = weldToBar ? Math.max(0, params.smoothK || 0) : 0;
     var cardRadius = Math.max(0, params.cardRadius || 20);
@@ -202,10 +206,15 @@ function computePopoutGeometry(params) {
     var hugNeckEnd = (weldToBar && hugEnd) ? ((smoothK + 24.0) * hugRamp) : 0.0;
 
     if (!vertical) {
-        curW = (openW > 0 && pGrowth > 0.001) ? (triggerSpan + (openW - triggerSpan) * p01) : 0.0;
-        curH = (openH > 0 && pGrowth > 0.001) ? (openH * pGrowth) : 0.0;
+        var baseW = (openW > 0 && pGrowth > 0.001) ? (triggerSpan + (openW - triggerSpan) * pAlong) : 0.0;
+        var baseH = (openH > 0 && pGrowth > 0.001) ? (openH * pGrowth) : 0.0;
+        curW = baseW;
+        curH = baseH;
 
-        clipX = startAlong + (endAlong - startAlong) * p01;
+        var rawClipX = startAlong + (endAlong - startAlong) * p01;
+        // Center any gentle overshoot symmetrically around the resting card
+        var extraW = baseW - (triggerSpan + (openW - triggerSpan) * p01);
+        clipX = rawClipX - extraW * 0.5;
         clipY = (edge === "top")
             ? (barThickness + edgeGap * p01)
             : (depth - barThickness - curH - edgeGap * p01);
@@ -215,37 +224,50 @@ function computePopoutGeometry(params) {
         maskW = openW;
         maskH = openH;
 
-        blobX = clipX - hugNeckStart;
-        blobW = Math.max(0.0, curW + hugNeckStart + hugNeckEnd);
+        // Apply velocity spring squash-and-stretch ONLY to the SDF background blob (text stays 100% crisp!)
+        var sprW = curW * springScaleX;
+        var sprH = curH * springScaleY;
+        var sprDx = (curW - sprW) * 0.5;
+        blobX = clipX + sprDx - hugNeckStart;
+        blobW = Math.max(0.0, sprW + hugNeckStart + hugNeckEnd);
         if (edge === "top") {
             blobY = clipY - neck;
-            blobH = (curH > 0 || pGrowth > 0.004) ? Math.max(0.0, curH + neck - burial) : 0.0;
+            blobH = (sprH > 0 || pGrowth > 0.004) ? Math.max(0.0, sprH + neck - burial) : 0.0;
         } else {
-            blobY = clipY + burial;
-            blobH = (curH > 0 || pGrowth > 0.004) ? Math.max(0.0, curH + neck - burial) : 0.0;
+            var sprTopY = depth - barThickness - sprH - edgeGap * p01;
+            blobY = sprTopY + burial;
+            blobH = (sprH > 0 || pGrowth > 0.004) ? Math.max(0.0, sprH + neck - burial) : 0.0;
         }
     } else {
-        curW = (openW > 0 && pGrowth > 0.001) ? (openW * pGrowth) : 0.0;
-        curH = (openH > 0 && pGrowth > 0.001) ? (triggerSpan + (openH - triggerSpan) * p01) : 0.0;
+        var baseW = (openW > 0 && pGrowth > 0.001) ? (openW * pGrowth) : 0.0;
+        var baseH = (openH > 0 && pGrowth > 0.001) ? (triggerSpan + (openH - triggerSpan) * pAlong) : 0.0;
+        curW = baseW;
+        curH = baseH;
 
         clipX = (edge === "left")
             ? (barThickness + edgeGap * p01)
             : (depth - barThickness - curW - edgeGap * p01);
-        clipY = startAlong + (endAlong - startAlong) * p01;
+        var rawClipY = startAlong + (endAlong - startAlong) * p01;
+        var extraH = baseH - (triggerSpan + (openH - triggerSpan) * p01);
+        clipY = rawClipY - extraH * 0.5;
 
         maskX = (edge === "left") ? (barThickness + edgeGap) : (depth - barThickness - openW - edgeGap);
         maskY = restAlong;
         maskW = openW;
         maskH = openH;
 
-        blobY = clipY - hugNeckStart;
-        blobH = Math.max(0.0, curH + hugNeckStart + hugNeckEnd);
+        var sprW = curW * springScaleX;
+        var sprH = curH * springScaleY;
+        var sprDy = (curH - sprH) * 0.5;
+        blobY = clipY + sprDy - hugNeckStart;
+        blobH = Math.max(0.0, sprH + hugNeckStart + hugNeckEnd);
         if (edge === "left") {
             blobX = clipX - neck;
-            blobW = (curW > 0 || pGrowth > 0.004) ? Math.max(0.0, curW + neck - burial) : 0.0;
+            blobW = (sprW > 0 || pGrowth > 0.004) ? Math.max(0.0, sprW + neck - burial) : 0.0;
         } else {
-            blobX = clipX + burial;
-            blobW = (curW > 0 || pGrowth > 0.004) ? Math.max(0.0, curW + neck - burial) : 0.0;
+            var sprLeftX = depth - barThickness - sprW - edgeGap * p01;
+            blobX = sprLeftX + burial;
+            blobW = (sprW > 0 || pGrowth > 0.004) ? Math.max(0.0, sprW + neck - burial) : 0.0;
         }
     }
 

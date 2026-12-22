@@ -940,6 +940,41 @@ PanelWindow {
             NumberAnimation { duration: Motion.dur(220); easing.type: Easing.OutCubic }
         }
 
+        readonly property real emergeAnchorCenter: {
+            if (root.mode === 1 || root.mode === 0)
+                return height * 0.5;
+            if (centerCapH > 0.5)
+                return height * 0.5;
+            if (tailCapH > 0.5)
+                return height - tailCapH * 0.5;
+            if (leadCapH > 0.5)
+                return leadCapH * 0.5;
+            return height * 0.5;
+        }
+        readonly property real emergeAnchorHalfSpan: {
+            if (root.mode === 1)
+                return height * 0.5;
+            if (root.mode === 0)
+                return Math.max(40, root.contentSpan * 0.5 - islR * 0.45);
+            if (centerCapH > 0.5)
+                return Math.max(36, centerCapH * 0.5 - capR * 0.4);
+            if (tailCapH > 0.5)
+                return Math.max(36, tailCapH * 0.5 - capR * 0.4);
+            if (leadCapH > 0.5)
+                return Math.max(36, leadCapH * 0.5 - capR * 0.4);
+            return 0;
+        }
+
+        function _syncEmergeAnchor() {
+            if (height > 0 && root.screenName)
+                SettingsService.registerBarAnchor(root.screenName, emergeAnchorCenter, emergeAnchorHalfSpan);
+        }
+
+        onEmergeAnchorCenterChanged: _syncEmergeAnchor()
+        onEmergeAnchorHalfSpanChanged: _syncEmergeAnchor()
+        onHeightChanged: _syncEmergeAnchor()
+        Component.onCompleted: _syncEmergeAnchor()
+
         readonly property bool anyCardShowing: verticalPopoutHost.showing || verticalControlPanelHost.showing || verticalLauncherHost.showing
 
         anchors.fill: parent
@@ -948,15 +983,21 @@ PanelWindow {
             id: liquidBg
 
             readonly property real bandExtent: root.barThickness + root.activeSmoothK + 12
+            // ControlPanel (top) and Launcher/Wallpaper/Presets (bottom) span horizontally across the monitor center,
+            // so LiquidSurface must cover full width when either is showing; side popouts use a tight side extent.
+            readonly property bool needsFullWidth: verticalControlPanelHost.showing || verticalLauncherHost.showing
+            readonly property real activeExtent: needsFullWidth
+                ? parent.width
+                : Math.min(parent.width, Math.ceil(root.barThickness + verticalPopoutHost.maxActiveDepth + root.activeSmoothK + 56))
 
             y: 0
             height: parent.height
             x: backgroundSurface.anyCardShowing
-                ? 0
+                ? (needsFullWidth ? 0 : (backgroundSurface.isLeftBar ? 0 : Math.max(0, Math.floor(parent.width - activeExtent))))
                 : Math.floor(backgroundSurface.isLeftBar
                     ? Math.max(0, backgroundSurface.barX - 4)
                     : Math.max(0, backgroundSurface.barX - root.activeSmoothK - 8))
-            width: backgroundSurface.anyCardShowing ? parent.width : Math.ceil(bandExtent)
+            width: backgroundSurface.anyCardShowing ? activeExtent : Math.ceil(bandExtent)
 
             fillColor: root.barBackground
             surfaceOpacity: backgroundSurface.surfaceAlpha
@@ -1847,11 +1888,11 @@ PanelWindow {
         }
 
         Region {
-            item: (!DesktopWidgetService.diyModeActive && root.hoverMenusEnabled && !root.isAnyMenuOpenOrClosing) ? cpTopEdgeSensor : null
+            item: (!DesktopWidgetService.diyModeActive && root.hoverMenusEnabled && (!root.isAnyMenuOpenOrClosing || root.controlPanelOpen)) ? cpTopEdgeSensor : null
         }
 
         Region {
-            item: (!DesktopWidgetService.diyModeActive && root.hoverMenusEnabled && root.isDefaultLauncher && !root.isAnyMenuOpenOrClosing) ? launcherBottomEdgeSensor : null
+            item: (!DesktopWidgetService.diyModeActive && root.hoverMenusEnabled && root.isDefaultLauncher && (!root.isAnyMenuOpenOrClosing || root.launcherOpen)) ? launcherBottomEdgeSensor : null
         }
     }
 

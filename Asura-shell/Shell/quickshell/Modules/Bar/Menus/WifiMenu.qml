@@ -30,21 +30,25 @@ Item {
     implicitHeight: 460
     clip: true
 
-    MenuEntrance {
-        id: wifiEntrance
-        active: root.visible
-        duration: 320
-        startOffsetY: 14
-    }
-
     Binding {
         target: WifiService
         property: "paused"
         value: (root.expandingSsid !== "" || root.showHiddenConnect)
     }
 
+    Timer {
+        id: rescanDelayTimer
+        interval: 420
+        repeat: false
+        onTriggered: {
+            if (root.visible)
+                WifiService.rescan();
+        }
+    }
+
     onVisibleChanged: {
         if (!visible) {
+            rescanDelayTimer.stop();
             root.expandingSsid = "";
             root.currentPassword = "";
             root.showPasswordText = false;
@@ -53,7 +57,7 @@ Item {
             root.hiddenPassword = "";
             root.confirmForgetOpen = false;
         } else {
-            WifiService.rescan();
+            rescanDelayTimer.restart();
         }
     }
 
@@ -61,10 +65,6 @@ Item {
         anchors.fill: parent
         anchors.margins: 14
         spacing: 10
-        opacity: wifiEntrance.opacity
-        transform: Translate {
-            y: wifiEntrance.offsetY
-        }
 
         // M3 Header Card (matches Settings > Network > Wi-Fi)
         Rectangle {
@@ -683,9 +683,9 @@ Item {
                     }
                 }
 
-                // Available Networks List
+                // Available Networks List (capped for snappy Frame-0 instantiation)
                 Repeater {
-                    model: (WifiService.networks || []).filter(function(n) { return !n.active; })
+                    model: (WifiService.networks || []).filter(function(n) { return !n.active; }).slice(0, 18)
 
                     delegate: Rectangle {
                         id: netCard
@@ -799,121 +799,127 @@ Item {
                                 }
                             }
 
-                            // Inline M3 Password Prompt
-                            ColumnLayout {
+                            // Lazy-loaded Inline M3 Password Prompt (0 items allocated while collapsed!)
+                            Loader {
                                 Layout.fillWidth: true
-                                visible: netCard.isExpanded
-                                spacing: 8
+                                active: netCard.isExpanded
+                                visible: active
+                                sourceComponent: Component {
+                                    ColumnLayout {
+                                        width: parent ? parent.width : 0
+                                        spacing: 8
 
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    implicitHeight: 36
-                                    radius: Config.m3PillRadius(height)
-                                    color: Qt.alpha(Colors.m3SurfaceContainerLow, Math.max(0.85, Config.effectiveGeneralOpacity))
-
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 12
-                                        anchors.rightMargin: 8
-                                        spacing: 6
-
-                                        TextInput {
-                                            id: pwInput
+                                        Rectangle {
                                             Layout.fillWidth: true
-                                            font.family: "Google Sans"
-                                            font.pixelSize: 12
-                                            color: Colors.cfg.textBright
-                                            echoMode: root.showPasswordText ? TextInput.Normal : TextInput.Password
-                                            clip: true
-                                            text: root.currentPassword
-                                            onTextChanged: root.currentPassword = text
-                                            Keys.onReturnPressed: {
-                                                WifiService.connect(netCard.modelData.ssid, root.currentPassword);
-                                                root.expandingSsid = "";
-                                                root.currentPassword = "";
-                                            }
+                                            implicitHeight: 36
+                                            radius: Config.m3PillRadius(height)
+                                            color: Qt.alpha(Colors.m3SurfaceContainerLow, Math.max(0.85, Config.effectiveGeneralOpacity))
 
-                                            Text {
+                                            RowLayout {
                                                 anchors.fill: parent
-                                                verticalAlignment: Text.AlignVCenter
-                                                text: qsTr("Enter password...")
-                                                font.family: "Google Sans"
-                                                font.pixelSize: 12
-                                                color: Colors.cfg.textSecondary
-                                                visible: !pwInput.text
+                                                anchors.leftMargin: 12
+                                                anchors.rightMargin: 8
+                                                spacing: 6
+
+                                                TextInput {
+                                                    id: pwInput
+                                                    Layout.fillWidth: true
+                                                    font.family: "Google Sans"
+                                                    font.pixelSize: 12
+                                                    color: Colors.cfg.textBright
+                                                    echoMode: root.showPasswordText ? TextInput.Normal : TextInput.Password
+                                                    clip: true
+                                                    text: root.currentPassword
+                                                    onTextChanged: root.currentPassword = text
+                                                    Keys.onReturnPressed: {
+                                                        WifiService.connect(netCard.modelData.ssid, root.currentPassword);
+                                                        root.expandingSsid = "";
+                                                        root.currentPassword = "";
+                                                    }
+
+                                                    Text {
+                                                        anchors.fill: parent
+                                                        verticalAlignment: Text.AlignVCenter
+                                                        text: qsTr("Enter password...")
+                                                        font.family: "Google Sans"
+                                                        font.pixelSize: 12
+                                                        color: Colors.cfg.textSecondary
+                                                        visible: !pwInput.text
+                                                    }
+                                                }
+
+                                                Text {
+                                                    text: root.showPasswordText ? "visibility_off" : "visibility"
+                                                    font.family: "Material Symbols Rounded"
+                                                    font.pixelSize: 16
+                                                    color: Colors.cfg.textSecondary
+
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: root.showPasswordText = !root.showPasswordText
+                                                    }
+                                                }
                                             }
                                         }
 
-                                        Text {
-                                            text: root.showPasswordText ? "visibility_off" : "visibility"
-                                            font.family: "Material Symbols Rounded"
-                                            font.pixelSize: 16
-                                            color: Colors.cfg.textSecondary
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 6
 
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: root.showPasswordText = !root.showPasswordText
+                                            Item { Layout.fillWidth: true }
+
+                                            Rectangle {
+                                                implicitWidth: cancelPwLbl.implicitWidth + 18
+                                                implicitHeight: 28
+                                                radius: Config.m3PillRadius(height)
+                                                color: Qt.alpha(Colors.m3OnSecondaryContainer, 0.14)
+
+                                                Text {
+                                                    id: cancelPwLbl
+                                                    anchors.centerIn: parent
+                                                    text: qsTr("Cancel")
+                                                    font.family: "Google Sans"
+                                                    font.pixelSize: 11
+                                                    font.weight: Font.Medium
+                                                    color: Colors.m3OnSecondaryContainer
+                                                }
+
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        root.expandingSsid = "";
+                                                        root.currentPassword = "";
+                                                    }
+                                                }
                                             }
-                                        }
-                                    }
-                                }
 
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 6
+                                            Rectangle {
+                                                implicitWidth: connPwLbl.implicitWidth + 20
+                                                implicitHeight: 28
+                                                radius: Config.m3PillRadius(height)
+                                                color: Colors.cfg.primary
 
-                                    Item { Layout.fillWidth: true }
+                                                Text {
+                                                    id: connPwLbl
+                                                    anchors.centerIn: parent
+                                                    text: qsTr("Connect")
+                                                    font.family: "Google Sans"
+                                                    font.pixelSize: 11
+                                                    font.bold: true
+                                                    color: Colors.cfg.on_primary
+                                                }
 
-                                    Rectangle {
-                                        implicitWidth: cancelPwLbl.implicitWidth + 18
-                                        implicitHeight: 28
-                                        radius: Config.m3PillRadius(height)
-                                        color: Qt.alpha(Colors.m3OnSecondaryContainer, 0.14)
-
-                                        Text {
-                                            id: cancelPwLbl
-                                            anchors.centerIn: parent
-                                            text: qsTr("Cancel")
-                                            font.family: "Google Sans"
-                                            font.pixelSize: 11
-                                            font.weight: Font.Medium
-                                            color: Colors.m3OnSecondaryContainer
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                root.expandingSsid = "";
-                                                root.currentPassword = "";
-                                            }
-                                        }
-                                    }
-
-                                    Rectangle {
-                                        implicitWidth: connPwLbl.implicitWidth + 20
-                                        implicitHeight: 28
-                                        radius: Config.m3PillRadius(height)
-                                        color: Colors.cfg.primary
-
-                                        Text {
-                                            id: connPwLbl
-                                            anchors.centerIn: parent
-                                            text: qsTr("Connect")
-                                            font.family: "Google Sans"
-                                            font.pixelSize: 11
-                                            font.bold: true
-                                            color: Colors.cfg.on_primary
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                WifiService.connect(netCard.modelData.ssid, root.currentPassword);
-                                                root.expandingSsid = "";
-                                                root.currentPassword = "";
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        WifiService.connect(netCard.modelData.ssid, root.currentPassword);
+                                                        root.expandingSsid = "";
+                                                        root.currentPassword = "";
+                                                    }
+                                                }
                                             }
                                         }
                                     }

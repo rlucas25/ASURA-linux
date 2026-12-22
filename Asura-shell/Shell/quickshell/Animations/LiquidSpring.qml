@@ -24,9 +24,13 @@ QtObject {
     property real pivotY: 0
 
     readonly property matrix4x4 deformMatrix: _matrix
+    readonly property real stretchX: _stretchX
+    readonly property real stretchY: _stretchY
     readonly property bool settling: _frameAnim.running
 
     property matrix4x4 _matrix: Qt.matrix4x4()
+    property real _stretchX: 1.0
+    property real _stretchY: 1.0
     property var _state: LiquidMath.createSpringState()
     property bool _hasPrev: false
     property real _prevCx: 0
@@ -38,6 +42,8 @@ QtObject {
         _frameAnim.running = false;
         LiquidMath.resetSpringState(_state);
         _hasPrev = false;
+        _stretchX = 1.0;
+        _stretchY = 1.0;
         _matrix = Qt.matrix4x4();
     }
 
@@ -61,9 +67,13 @@ QtObject {
 
     function _syncMatrix() {
         if (!_state.active) {
+            _stretchX = 1.0;
+            _stretchY = 1.0;
             _matrix = Qt.matrix4x4();
             return;
         }
+        _stretchX = _state.dm00;
+        _stretchY = _state.dm11;
         var m = LiquidMath.buildAnchoredMatrix(_state.dm00, _state.dm01, _state.dm11, pivotX, pivotY);
         _matrix = Qt.matrix4x4(
             m[0],  m[1],  m[2],  m[3],

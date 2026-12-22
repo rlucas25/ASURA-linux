@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Animations
 import qs.Asura
 
 // Single-pass GPU Signed Distance Field (SDF) liquid bar + popout surface.
@@ -42,12 +43,53 @@ Item {
     property rect wall2Rect: Qt.rect(0, 0, 0, 0)
 
     readonly property bool shaderAvailable: sdfShader.status !== ShaderEffect.Error
-    readonly property bool usingShader: shaderAvailable
+    readonly property bool usingNativeCpp: _nativeItem !== null
+    readonly property bool usingShader: !usingNativeCpp && shaderAvailable
+    readonly property bool _physicsEnabled: Config.effectiveBarLiquidPhysicsEnabled && !Motion.reduce
+    readonly property real _deformAmount: Config.effectiveBarLiquidIntensity
+    property var _nativeItem: null
 
     function _toLocalVec(r) {
         if (!r || r.width <= 0.5 || r.height <= 0.5)
             return Qt.vector4d(0, 0, 0, 0);
         return Qt.vector4d(r.x - root.x, r.y - root.y, r.width, r.height);
+    }
+
+    // Native C++ Qt6 SceneGraph renderer (Asura.Liquid) when compiled; silent fallback to QML ShaderEffect otherwise
+    Item {
+        id: nativeHost
+        anchors.fill: parent
+        visible: root.usingNativeCpp
+    }
+
+    Component.onCompleted: {
+        try {
+            var qmlSrc = 'import QtQuick; import Asura.Liquid 1.0; AsuraLiquidSurface { '
+                + 'anchors.fill: parent; '
+                + 'fillColor: root.fillColor; '
+                + 'surfaceOpacity: root.surfaceOpacity; '
+                + 'borderColor: root.borderColor; '
+                + 'borderWidth: root.borderWidth; '
+                + 'barThickness: root.barThickness; '
+                + 'meltEnabled: root.meltEnabled; '
+                + 'smoothK: root.smoothK; '
+                + 'meltStyle: root.meltStyle; '
+                + 'physicsEnabled: root._physicsEnabled; '
+                + 'deformAmount: root._deformAmount; '
+                + 'bar0Rect: root.bar0Rect; bar0Radii: root.bar0Radii; '
+                + 'bar1Rect: root.bar1Rect; bar1Radii: root.bar1Radii; '
+                + 'bar2Rect: root.bar2Rect; bar2Radii: root.bar2Radii; '
+                + 'card0Rect: root.card0Rect; card0Radii: root.card0Radii; '
+                + 'card1Rect: root.card1Rect; card1Radii: root.card1Radii; '
+                + 'wall0Rect: root.wall0Rect; wall1Rect: root.wall1Rect; wall2Rect: root.wall2Rect; '
+                + '}';
+            var item = Qt.createQmlObject(qmlSrc, nativeHost, "AsuraLiquidSurface");
+            if (item) {
+                root._nativeItem = item;
+            }
+        } catch (e) {
+            root._nativeItem = null;
+        }
     }
 
     ShaderEffect {
