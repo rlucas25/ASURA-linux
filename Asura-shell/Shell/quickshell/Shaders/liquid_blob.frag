@@ -68,14 +68,40 @@ void main() {
     float mode = surfaceParams.w;
     float kWall = max(0.0, borderParams.y);
 
-    // Phase 1: evaluate individual SDF groups
-    float dBar = min(
-        evalRect(pixel, bar0Rect, bar0Radii),
-        min(
-            evalRect(pixel, bar1Rect, bar1Radii),
-            evalRect(pixel, bar2Rect, bar2Radii)
-        )
-    );
+    // Phase 1: evaluate individual SDF groups (with gap-clamped inter-segment liquid neck for bar mode morphing)
+    float dBar0 = evalRect(pixel, bar0Rect, bar0Radii);
+    float dBar1 = evalRect(pixel, bar1Rect, bar1Radii);
+    float dBar2 = evalRect(pixel, bar2Rect, bar2Radii);
+    float dBar = min(dBar0, min(dBar1, dBar2));
+    if (k > 0.001) {
+        if (dBar0 < 1e4 && dBar1 < 1e4) {
+            float gap01 = max(
+                max(bar1Rect.x - (bar0Rect.x + bar0Rect.z), bar0Rect.x - (bar1Rect.x + bar1Rect.z)),
+                max(bar1Rect.y - (bar0Rect.y + bar0Rect.w), bar0Rect.y - (bar1Rect.y + bar1Rect.w))
+            );
+            float k01 = min(k, max(0.0, gap01) * 1.65);
+            if (k01 > 0.001)
+                dBar = min(dBar, sminLiquid(dBar0, dBar1, k01, mode));
+        }
+        if (dBar1 < 1e4 && dBar2 < 1e4) {
+            float gap12 = max(
+                max(bar2Rect.x - (bar1Rect.x + bar1Rect.z), bar1Rect.x - (bar2Rect.x + bar2Rect.z)),
+                max(bar2Rect.y - (bar1Rect.y + bar1Rect.w), bar1Rect.y - (bar2Rect.y + bar2Rect.w))
+            );
+            float k12 = min(k, max(0.0, gap12) * 1.65);
+            if (k12 > 0.001)
+                dBar = min(dBar, sminLiquid(dBar1, dBar2, k12, mode));
+        }
+        if (dBar0 < 1e4 && dBar2 < 1e4) {
+            float gap02 = max(
+                max(bar2Rect.x - (bar0Rect.x + bar0Rect.z), bar0Rect.x - (bar2Rect.x + bar2Rect.z)),
+                max(bar2Rect.y - (bar0Rect.y + bar0Rect.w), bar0Rect.y - (bar2Rect.y + bar2Rect.w))
+            );
+            float k02 = min(k, max(0.0, gap02) * 1.65);
+            if (k02 > 0.001)
+                dBar = min(dBar, sminLiquid(dBar0, dBar2, k02, mode));
+        }
+    }
     float dCard0 = evalRect(pixel, card0Rect, card0Radii);
     float dCard1 = evalRect(pixel, card1Rect, card1Radii);
     float dWall = min(

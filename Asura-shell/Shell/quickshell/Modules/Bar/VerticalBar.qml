@@ -70,6 +70,9 @@ PanelWindow {
     }
     property real barSlideX: barSlideOffset
     property real barSlideY: 0
+    property real relocateProgress: 0.0
+    readonly property real totalBarSlideX: root.barSlideX
+    readonly property real relocateContentAlpha: Math.max(0.0, Math.min(1.0, 1.0 - root.relocateProgress))
     readonly property bool isAnyMenuOpenOrClosing: anyMenuOpen || verticalControlPanelHost.showing || verticalLauncherHost.showing || verticalPopoutHost.showing
     property real activeAppletSpan: 96
     property bool menuOpenedByHover: false
@@ -113,6 +116,13 @@ PanelWindow {
         root.activeAppletSpan = 96;
     }
     property real contentSpan: mode == 0 ? (screen.height * widthStages) : screen.height
+    Behavior on contentSpan {
+        NumberAnimation {
+            duration: Motion.liquidResize
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Motion.liquidResizeCurve
+        }
+    }
     property real contentWidth: root.barThickness
     property real contentHeight: root.contentSpan
     property color backgroundBar: mode <= 1 ? "transparent" : root.barBackground
@@ -912,23 +922,29 @@ PanelWindow {
 
     Item {
         id: backgroundSurface
+        opacity: root.relocateContentAlpha
 
         readonly property real barX: root.barPosition === "right"
-            ? (parent.width - root.barThickness + root.barSlideX)
-            : root.barSlideX
+            ? (parent.width - root.barThickness + root.totalBarSlideX)
+            : root.totalBarSlideX
         readonly property real barTop: (parent.height - root.contentSpan) * 0.5
         readonly property real capR: Config.effectiveBarCapsuleRadius
         readonly property real islR: Math.min(Math.round(root.barThickness * 0.5), Config.effectiveBarCapsuleRadius)
         readonly property bool isLeftBar: root.barPosition === "left"
         readonly property real surfaceAlpha: Math.max(0, Math.min(1, root.barOpacity)) * root.diyOpacityFactor
 
-        // Smoothly animated detached capsule heights for mode === 2
-        property real leadCapH: (mode === 2 && root.hasLeftApplets && leftElementsLayout.implicitHeight > 0)
+        // Natural detached capsule heights (evaluated across all modes for continuous Full/Island <-> Capsules morphing)
+        readonly property real _rawLeadCapH: (root.hasLeftApplets && leftElementsLayout.implicitHeight > 0)
             ? (leftElementsLayout.implicitHeight + (Config.effectiveBarEdgeSpacing * 2)) : 0
-        property real centerCapH: (mode === 2 && root.hasCenterApplets && centerElementsLayout.implicitHeight > 0)
+        readonly property real _rawCenterCapH: (root.hasCenterApplets && centerElementsLayout.implicitHeight > 0)
             ? (centerElementsLayout.implicitHeight + (Config.effectiveBarEdgeSpacing * 2)) : 0
-        property real tailCapH: (mode === 2 && root.hasRightApplets && rightElementsLayout.implicitHeight > 0)
+        readonly property real _rawTailCapH: (root.hasRightApplets && rightElementsLayout.implicitHeight > 0)
             ? (rightElementsLayout.implicitHeight + (Config.effectiveBarEdgeSpacing * 2)) : 0
+
+        // Smoothly animated detached capsule heights for mode === 2 (also consumed by emergeAnchor)
+        property real leadCapH: (mode === 2) ? _rawLeadCapH : 0
+        property real centerCapH: (mode === 2) ? _rawCenterCapH : 0
+        property real tailCapH: (mode === 2) ? _rawTailCapH : 0
 
         Behavior on leadCapH {
             NumberAnimation { duration: Motion.dur(220); easing.type: Easing.OutCubic }
@@ -938,6 +954,53 @@ PanelWindow {
         }
         Behavior on tailCapH {
             NumberAnimation { duration: Motion.dur(220); easing.type: Easing.OutCubic }
+        }
+
+        // Continuous 3-segment vertical liquid bar geometry
+        readonly property real _H: Math.max(1, height)
+        readonly property real _targetSpan: root.mode === 0 ? Math.max(120, screen.height * root.widthStages) : _H
+        readonly property real _targetTop: (_H - _targetSpan) * 0.5
+        readonly property real _targetBottom: _targetTop + _targetSpan
+        readonly property real _split1: Math.max(_targetTop + 24, Math.min(_H * 0.44, _rawLeadCapH > 0 ? (_rawLeadCapH + (_H - _rawCenterCapH) * 0.5) * 0.5 : _H * 0.33))
+        readonly property real _split2: Math.min(_targetBottom - 24, Math.max(_H * 0.56, _rawTailCapH > 0 ? ((_H + _rawCenterCapH) * 0.5 + (_H - _rawTailCapH)) * 0.5 : _H * 0.67))
+
+        property real seg0Y: root.mode === 0 ? _targetTop : -3
+        property real seg0H: root.mode === 1 ? (_split1 + 5) : (root.mode === 0 ? Math.max(2, _split1 - _targetTop + 2) : (_rawLeadCapH > 0.5 ? (_rawLeadCapH + 3) : 0))
+        property real seg0ROut: root.mode === 0 ? islR : 0
+        property real seg0RIn: root.mode === 2 ? capR : 0
+
+        property real seg1Y: root.mode === 2 ? ((_H - _rawCenterCapH) * 0.5) : (_split1 - 2)
+        property real seg1H: root.mode === 2 ? _rawCenterCapH : Math.max(2, _split2 - _split1 + 4)
+        property real seg1R: root.mode === 2 ? capR : 0
+
+        property real seg2Y: root.mode === 2 ? (_rawTailCapH > 0.5 ? (_H - _rawTailCapH) : (_H + 3)) : (_split2 - 2)
+        property real seg2H: root.mode === 1 ? ((_H + 5) - _split2) : (root.mode === 0 ? Math.max(2, _targetBottom - _split2 + 2) : (_rawTailCapH > 0.5 ? (_rawTailCapH + 3) : 0))
+        property real seg2RIn: root.mode === 2 ? capR : 0
+        property real seg2ROut: root.mode === 0 ? islR : 0
+
+        Behavior on seg0Y { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.liquidResizeCurve } }
+        Behavior on seg0H { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.liquidResizeCurve } }
+        Behavior on seg0ROut { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.OutCubic } }
+        Behavior on seg0RIn { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.OutCubic } }
+        Behavior on seg1Y { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.liquidResizeCurve } }
+        Behavior on seg1H { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.liquidResizeCurve } }
+        Behavior on seg1R { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.OutCubic } }
+        Behavior on seg2Y { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.liquidResizeCurve } }
+        Behavior on seg2H { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.liquidResizeCurve } }
+        Behavior on seg2RIn { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.OutCubic } }
+        Behavior on seg2ROut { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.OutCubic } }
+
+        // Liquid suction pinch during edge relocation (0 -> 1)
+        readonly property real _relocPinch: root.relocateProgress * 0.12
+        readonly property real _relocExtraR: root.relocateProgress * 8.0
+
+        function _pinchSeg(x, sy, w, sh) {
+            if (sh <= 0.5)
+                return Qt.rect(0, 0, 0, 0);
+            if (_relocPinch <= 0.001)
+                return Qt.rect(x, sy, w, sh);
+            var shrink = sh * _relocPinch;
+            return Qt.rect(x, sy + shrink * 0.5, w, Math.max(2, sh - shrink));
         }
 
         readonly property real emergeAnchorCenter: {
@@ -1016,41 +1079,25 @@ PanelWindow {
             readonly property real _barRectX: backgroundSurface.barX - _leftPad
             readonly property real _barRectW: root.barThickness + _leftPad + _rightPad
 
-            // Vertical bar segments (Mode 0 = Island, Mode 1 = Full, Mode 2 = 3 Detached Capsules)
-            bar0Rect: {
-                if (root.mode === 0)
-                    return Qt.rect(_barRectX, backgroundSurface.barTop, _barRectW, root.contentSpan);
-                if (root.mode === 1)
-                    return Qt.rect(_barRectX, -3, _barRectW, parent.height + 6);
-                return backgroundSurface.leadCapH > 0.5
-                    ? Qt.rect(_barRectX, -3, _barRectW, backgroundSurface.leadCapH + 3)
-                    : Qt.rect(0, 0, 0, 0);
-            }
+            // Vertical bar segments (continuous 3-segment liquid morph across Island / Full / Capsules + edge relocation)
+            bar0Rect: backgroundSurface._pinchSeg(_barRectX, backgroundSurface.seg0Y, _barRectW, backgroundSurface.seg0H)
             bar0Radii: {
-                if (root.mode === 0) {
-                    var ir = backgroundSurface.islR;
-                    return backgroundSurface.isLeftBar ? Qt.vector4d(ir, ir, 0, 0) : Qt.vector4d(0, 0, ir, ir);
-                }
-                if (root.mode === 1)
-                    return Qt.vector4d(0, 0, 0, 0);
-                var cr = backgroundSurface.capR;
-                return backgroundSurface.isLeftBar ? Qt.vector4d(0, cr, 0, 0) : Qt.vector4d(0, 0, cr, 0);
+                var rOut = Math.min(root.barThickness * 0.5, backgroundSurface.seg0ROut + backgroundSurface._relocExtraR);
+                var rIn = Math.min(root.barThickness * 0.5, backgroundSurface.seg0RIn + backgroundSurface._relocExtraR * 0.5);
+                return backgroundSurface.isLeftBar ? Qt.vector4d(rOut, rIn, 0, 0) : Qt.vector4d(0, 0, rIn, rOut);
             }
 
-            bar1Rect: (root.mode === 2 && backgroundSurface.centerCapH > 0.5)
-                ? Qt.rect(_barRectX, (parent.height - backgroundSurface.centerCapH) * 0.5, _barRectW, backgroundSurface.centerCapH)
-                : Qt.rect(0, 0, 0, 0)
+            bar1Rect: backgroundSurface._pinchSeg(_barRectX, backgroundSurface.seg1Y, _barRectW, backgroundSurface.seg1H)
             bar1Radii: {
-                var cr = backgroundSurface.capR;
-                return backgroundSurface.isLeftBar ? Qt.vector4d(cr, cr, 0, 0) : Qt.vector4d(0, 0, cr, cr);
+                var r = Math.min(root.barThickness * 0.5, backgroundSurface.seg1R + backgroundSurface._relocExtraR * 0.5);
+                return backgroundSurface.isLeftBar ? Qt.vector4d(r, r, 0, 0) : Qt.vector4d(0, 0, r, r);
             }
 
-            bar2Rect: (root.mode === 2 && backgroundSurface.tailCapH > 0.5)
-                ? Qt.rect(_barRectX, parent.height - backgroundSurface.tailCapH, _barRectW, backgroundSurface.tailCapH + 3)
-                : Qt.rect(0, 0, 0, 0)
+            bar2Rect: backgroundSurface._pinchSeg(_barRectX, backgroundSurface.seg2Y, _barRectW, backgroundSurface.seg2H)
             bar2Radii: {
-                var cr = backgroundSurface.capR;
-                return backgroundSurface.isLeftBar ? Qt.vector4d(cr, 0, 0, 0) : Qt.vector4d(0, 0, 0, cr);
+                var rIn = Math.min(root.barThickness * 0.5, backgroundSurface.seg2RIn + backgroundSurface._relocExtraR * 0.5);
+                var rOut = Math.min(root.barThickness * 0.5, backgroundSurface.seg2ROut + backgroundSurface._relocExtraR);
+                return backgroundSurface.isLeftBar ? Qt.vector4d(rIn, rOut, 0, 0) : Qt.vector4d(0, 0, rOut, rIn);
             }
 
             // Dual card slots: side popout in card0, top ControlPanel / bottom Launcher in card1
@@ -1058,7 +1105,7 @@ PanelWindow {
             card0Rect: {
                 if (verticalPopoutHost.blobCardRect.width > 0.5) {
                     return Qt.rect(
-                        verticalPopoutHost.blobCardRect.x + root.barSlideX,
+                        verticalPopoutHost.blobCardRect.x + root.totalBarSlideX,
                         verticalPopoutHost.blobCardRect.y,
                         verticalPopoutHost.blobCardRect.width,
                         verticalPopoutHost.blobCardRect.height
@@ -1080,37 +1127,31 @@ PanelWindow {
                 : verticalLauncherHost.blobCardRadii
 
             // Off-screen weld walls (placed 1px outside viewport -> zero AA hairline away from corners)
-            // wall0: left/right edge behind vertical bar (melts Island mode 0 & Capsules mode 2)
-            wall0Rect: (Config.effectiveBarMeltEnabled && (root.mode === 0 || root.mode === 2))
+            // wall0: left/right screen edge behind vertical bar (melts Island, Capsules, mode morphs & edge relocation)
+            wall0Rect: Config.effectiveBarMeltEnabled
                 ? (backgroundSurface.isLeftBar
-                    ? Qt.rect(backgroundSurface.barX - 33, 0, 32, parent.height)
-                    : Qt.rect(backgroundSurface.barX + root.barThickness + 1, 0, 32, parent.height))
+                    ? Qt.rect(root.barSlideX - 33, 0, 32, parent.height)
+                    : Qt.rect(parent.width + root.barSlideX + 1, 0, 32, parent.height))
                 : Qt.rect(0, 0, 0, 0)
 
-            // wall1: top screen wall (melts bar top corner, top-hugged popout, and top ControlPanel)
+            // wall1: top screen wall (melts bar top corner, Full<->Island detachment, top-hugged popout & top ControlPanel)
             wall1Rect: {
                 if (!Config.effectiveBarMeltEnabled)
                     return Qt.rect(0, 0, 0, 0);
                 if (verticalControlPanelHost.showing)
                     return Qt.rect(0, -33, parent.width, 32);
-                var needTop = (root.mode === 1) || (root.mode === 2 && root.hasLeftApplets && backgroundSurface.leadCapH > 0.5) || verticalPopoutHost.hugStart;
-                if (!needTop)
-                    return Qt.rect(0, 0, 0, 0);
                 var extra = verticalPopoutHost.hugStart ? verticalPopoutHost.blobCardRect.width : 0;
                 var w = root.barThickness + 2 + extra;
                 var wx = backgroundSurface.isLeftBar ? (backgroundSurface.barX - 2) : (backgroundSurface.barX + root.barThickness + 2 - w);
                 return Qt.rect(wx, -33, w, 32);
             }
 
-            // wall2: bottom screen wall (melts bar bottom corner, bottom-hugged popout, and bottom Launcher)
+            // wall2: bottom screen wall (melts bar bottom corner, Full<->Island detachment, bottom-hugged popout & bottom Launcher)
             wall2Rect: {
                 if (!Config.effectiveBarMeltEnabled)
                     return Qt.rect(0, 0, 0, 0);
                 if (verticalLauncherHost.showing)
                     return Qt.rect(0, parent.height + 1, parent.width, 32);
-                var needBottom = (root.mode === 1) || (root.mode === 2 && root.hasRightApplets && backgroundSurface.tailCapH > 0.5) || verticalPopoutHost.hugEnd;
-                if (!needBottom)
-                    return Qt.rect(0, 0, 0, 0);
                 var extra = verticalPopoutHost.hugEnd ? verticalPopoutHost.blobCardRect.width : 0;
                 var w = root.barThickness + 2 + extra;
                 var wx = backgroundSurface.isLeftBar ? (backgroundSurface.barX - 2) : (backgroundSurface.barX + root.barThickness + 2 - w);
@@ -1544,9 +1585,10 @@ PanelWindow {
         z: 1
         width: root.barThickness
         height: parent.height
-        x: root.barPosition === "right" ? (parent.width - width + root.barSlideX) : root.barSlideX
+        x: root.barPosition === "right" ? (parent.width - width + root.totalBarSlideX) : root.totalBarSlideX
         anchors.verticalCenter: parent.verticalCenter
         visible: (Config.cfg && Config.cfg.barVisualizerEnabled !== undefined) ? Config.cfg.barVisualizerEnabled : false
+        opacity: root.relocateContentAlpha
         clip: true
 
         BarVisualizer {
@@ -1568,9 +1610,9 @@ PanelWindow {
         enabled: !DesktopWidgetService.diyModeActive
         width: root.barThickness
         height: mode === 2 ? parent.height : root.contentSpan
-        x: root.barPosition === "right" ? (parent.width - width + root.barSlideX) : root.barSlideX
+        x: root.barPosition === "right" ? (parent.width - width + root.totalBarSlideX) : root.totalBarSlideX
         anchors.verticalCenter: parent.verticalCenter
-        opacity: root.diyOpacityFactor
+        opacity: root.diyOpacityFactor * root.relocateContentAlpha
 
         Behavior on opacity {
             NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
