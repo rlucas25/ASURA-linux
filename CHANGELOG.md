@@ -2,6 +2,23 @@
 
 All notable changes to **ASURA Linux** are documented in this file.
 
+## [1.0.7] - 2026-12-22
+
+### Added
+- **Unified Liquid Bar Menu Engine:** Replaced static bar popout cutouts across `Bar.qml` and `VerticalBar.qml` with a single-pass Qt6 GPU SDF shader (`Shaders/liquid_blob.frag.qsb`), `LiquidSurface.qml`, `LiquidPopoutHost.qml`, `Motion.qml`, and `LiquidSpring.qml` supporting both **Organic** ($L_{2.45}$) and **Circular** ($L_2$) smooth-min melting, continuous silhouette outlining, exact icon-centered blooming, wall-hug clamping, and smooth sliding/morphing between open menus.
+- **Liquid Motion Settings & Presets:** Added `barLiquidPhysicsEnabled`, `barLiquidIntensity`, `barOrganicOutlineEnabled`, `motionSpeed`, and `reduceMotion` controls in `Appearance > Bar` and persisted them across `Config` and `preset_manager.py`, backed by unit tests in `tests/test_liquid_math.py`.
+- **Liquid Battery Charging Shader:** Added a continuous GPU liquid shader (`Shaders/liquid_battery.frag.qsb`) in `BatteryMenu.qml` with dual-layer meniscus waves, capillary wall curvature, specular rim lighting, and silk internal caustics active only while open and charging.
+- **Semi-Liquid Settings Emergence Transition:** Added a 4-edge click-through overlay (`SettingsLiquidTransition.qml` + `Shaders/liquid_emerge.frag.qsb`) with synchronized asynchronous handoff (`SettingsService.qml`, `shell.qml`, `SettingsWindow.qml`) and updated Hyprland window/layer rules so `Shell Settings` emerges out of the active bar edge with a meniscus collar, asymmetric liquid filaments, viscoelastic edge ripples, and reverse submersion on close.
+
+### Changed
+- **Wi-Fi & Bluetooth Menus (Bar & Settings):** Compacted connected cards in `WifiMenu.qml` and `BluetoothMenu.qml` to a single row with right-aligned icon action buttons (`link_off` and destructive `delete`), styled tooltips, safe SSID/device eliding, and inline `Cancel` / `Confirm` forget confirmation; aligned `WifiSubpage.qml` and `BluetoothSubpage.qml` in Settings with right-aligned icon+label `Disconnect` / destructive `Forget` buttons and inline confirmation.
+- **Battery Menu Layout:** Moved charging status and estimated remaining time to a discrete footer line beneath the liquid battery bar.
+
+### Fixed
+- Fixed `BatteryMenu.qml` hiding the battery bar while charging by gating visibility on `UPower.displayDevice.isPresent`.
+- Fixed `WifiMenu.qml` showing a slashed Wi-Fi icon on available disconnected networks instead of live signal strength icons, and fixed empty tooltip bubbles on compact action buttons.
+- Fixed unnatural Island and Capsules bar corner jitter when opening menus by stabilizing `activeSmoothK`.
+
 ## [1.0.6] - 2026-12-20
 
 ### Added
