@@ -1,6 +1,8 @@
 import "../Components"
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
+import qs.Animations
 import qs.Asura
 import qs.Services
 
@@ -10,8 +12,18 @@ ColumnLayout {
     required property var settingsRoot
     readonly property var root: settingsRoot
 
+    property string confirmForgetAddress: ""
+
     Layout.fillWidth: true
     spacing: 22
+
+    Connections {
+        target: BluetoothService
+        function onBluetoothEnabledChanged() {
+            if (!BluetoothService.bluetoothEnabled)
+                subRoot.confirmForgetAddress = "";
+        }
+    }
 
     SettingCard {
         SettingToggle {
@@ -25,73 +37,151 @@ ColumnLayout {
         }
     }
 
+    // Connected Devices Card (aligned with WifiSubpage connected card)
     SettingCard {
         visible: BluetoothService.bluetoothEnabled && BluetoothService.connectedDevices.length > 0
 
-        Text {
-            text: qsTr("Connected")
-            font.family: "Google Sans"
-            font.pixelSize: 13
-            font.bold: true
-            color: Colors.cfg.primary
-        }
-
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 6
+            spacing: 8
 
             Repeater {
                 model: BluetoothService.connectedDevices
 
-                delegate: Rectangle {
+                delegate: ColumnLayout {
+                    id: connItem
                     required property var modelData
                     readonly property string devName: BluetoothService.getDeviceDisplayName(modelData)
+                    readonly property bool confirmOpen: subRoot.confirmForgetAddress !== "" && subRoot.confirmForgetAddress === connItem.modelData.address
 
                     Layout.fillWidth: true
-                    implicitHeight: 58
-                    radius: Config.m3ItemRadius
-                    color: Colors.m3SecondaryContainer
+                    spacing: 0
 
                     RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        spacing: 10
+                        Layout.fillWidth: true
+                        spacing: 12
 
-                        Text {
-                            text: BluetoothService.getDeviceIcon(modelData.icon, devName)
-                            font.family: "Material Symbols Rounded"
-                            font.pixelSize: 20
-                            color: Colors.cfg.primary
+                        Rectangle {
+                            Layout.alignment: Qt.AlignVCenter
+                            implicitWidth: 42
+                            implicitHeight: 42
+                            radius: Config.m3PillRadius(width)
+                            color: Colors.m3SecondaryContainer
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: BluetoothService.getDeviceIcon(connItem.modelData.icon, connItem.devName)
+                                font.family: "Material Symbols Rounded"
+                                font.pixelSize: 20
+                                color: Colors.m3OnSecondaryContainer
+                            }
                         }
 
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 1
+                            Layout.minimumWidth: 0
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 2
 
                             Text {
-                                text: devName
+                                Layout.fillWidth: true
+                                text: connItem.devName
                                 font.family: "Google Sans"
-                                font.pixelSize: 13
+                                font.pixelSize: 14
                                 font.bold: true
                                 color: Colors.cfg.textBright
                                 elide: Text.ElideRight
-                                Layout.fillWidth: true
+                                maximumLineCount: 1
                             }
 
                             Text {
-                                text: modelData.address || ""
+                                Layout.fillWidth: true
+                                text: [
+                                    qsTr("Connected"),
+                                    (connItem.modelData.battery !== undefined && connItem.modelData.battery >= 0) ? (connItem.modelData.battery + "%") : "",
+                                    connItem.modelData.address || ""
+                                ].filter(function(x) { return x && x !== ""; }).join(" • ")
                                 font.family: "Google Sans"
                                 font.pixelSize: 11
                                 color: Colors.cfg.textSecondary
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
                             }
                         }
 
-                        SettingButton {
-                            text: qsTr("Disconnect")
-                            variant: "secondary"
-                            compact: true
-                            onClicked: BluetoothService.disconnectDevice(modelData.address)
+                        Row {
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 8
+
+                            SettingButton {
+                                text: qsTr("Disconnect")
+                                icon: "link_off"
+                                variant: "secondary"
+                                compact: true
+                                onClicked: {
+                                    if (connItem.confirmOpen)
+                                        subRoot.confirmForgetAddress = "";
+                                    BluetoothService.disconnectDevice(connItem.modelData.address);
+                                }
+                            }
+
+                            SettingButton {
+                                text: qsTr("Forget")
+                                icon: "delete"
+                                variant: "danger"
+                                compact: true
+                                onClicked: subRoot.confirmForgetAddress = connItem.confirmOpen ? "" : connItem.modelData.address
+                            }
+                        }
+                    }
+
+                    // Inline Forget confirmation strip (Cancel / Confirm)
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.topMargin: connItem.confirmOpen ? 10 : 0
+                        implicitHeight: connItem.confirmOpen ? 34 : 0
+                        opacity: connItem.confirmOpen ? 1.0 : 0.0
+                        visible: implicitHeight > 0.5
+                        clip: true
+
+                        Behavior on implicitHeight {
+                            NumberAnimation { duration: Motion.dur(180); easing.type: Easing.OutCubic }
+                        }
+                        Behavior on opacity {
+                            NumberAnimation { duration: Motion.dur(140); easing.type: Easing.OutCubic }
+                        }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            spacing: 8
+
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                text: qsTr("Forget device?")
+                                font.family: "Google Sans"
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
+                                color: Colors.cfg.textSecondary
+                                elide: Text.ElideRight
+                            }
+
+                            SettingButton {
+                                text: qsTr("Cancel")
+                                variant: "secondary"
+                                compact: true
+                                onClicked: subRoot.confirmForgetAddress = ""
+                            }
+
+                            SettingButton {
+                                text: qsTr("Confirm")
+                                variant: "danger"
+                                compact: true
+                                onClicked: {
+                                    subRoot.confirmForgetAddress = "";
+                                    BluetoothService.removeDevice(connItem.modelData.address);
+                                }
+                            }
                         }
                     }
                 }
@@ -99,13 +189,14 @@ ColumnLayout {
         }
     }
 
+    // Paired Devices Card (aligned with WifiSubpage network list)
     SettingCard {
         visible: BluetoothService.bluetoothEnabled && BluetoothService.pairedDevices.length > 0
 
         Text {
             text: qsTr("Paired Devices")
             font.family: "Google Sans"
-            font.pixelSize: 13
+            font.pixelSize: 14
             font.bold: true
             color: Colors.cfg.textBright
         }
@@ -118,62 +209,130 @@ ColumnLayout {
                 model: BluetoothService.pairedDevices
 
                 delegate: Rectangle {
+                    id: pairedRow
                     required property var modelData
                     readonly property string devName: BluetoothService.getDeviceDisplayName(modelData)
+                    readonly property bool isConfirmingForget: subRoot.confirmForgetAddress !== "" && subRoot.confirmForgetAddress === pairedRow.modelData.address
 
                     Layout.fillWidth: true
-                    implicitHeight: 58
+                    implicitHeight: pairedRowCol.implicitHeight + 18
                     radius: Config.m3ItemRadius
-                    color: Colors.m3SurfaceContainerHigh
+                    color: pairedRowHover.hovered ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.07) : Colors.m3SurfaceContainerHigh
+                    clip: true
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        spacing: 10
+                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on implicitHeight {
+                        NumberAnimation { duration: Motion.dur(180); easing.type: Easing.OutCubic }
+                    }
 
-                        Text {
-                            text: BluetoothService.getDeviceIcon(modelData.icon, devName)
-                            font.family: "Material Symbols Rounded"
-                            font.pixelSize: 20
-                            color: Colors.cfg.textSecondary
-                        }
+                    HoverHandler { id: pairedRowHover }
 
-                        ColumnLayout {
+                    ColumnLayout {
+                        id: pairedRowCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 8
+                        spacing: 8
+
+                        RowLayout {
                             Layout.fillWidth: true
-                            spacing: 1
+                            spacing: 10
 
                             Text {
-                                text: devName
-                                font.family: "Google Sans"
-                                font.pixelSize: 13
-                                font.bold: true
-                                color: Colors.cfg.textBright
-                                elide: Text.ElideRight
+                                Layout.alignment: Qt.AlignVCenter
+                                text: BluetoothService.getDeviceIcon(pairedRow.modelData.icon, pairedRow.devName)
+                                font.family: "Material Symbols Rounded"
+                                font.pixelSize: 19
+                                color: Colors.cfg.primary
+                            }
+
+                            ColumnLayout {
                                 Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                Layout.alignment: Qt.AlignVCenter
+                                spacing: 1
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: pairedRow.devName
+                                    font.family: "Google Sans"
+                                    font.pixelSize: 13
+                                    font.bold: true
+                                    color: Colors.cfg.textBright
+                                    elide: Text.ElideRight
+                                    maximumLineCount: 1
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: [
+                                        qsTr("Paired"),
+                                        pairedRow.modelData.address || ""
+                                    ].filter(function(x) { return x && x !== ""; }).join(" • ")
+                                    font.family: "Google Sans"
+                                    font.pixelSize: 11
+                                    color: Colors.cfg.textSecondary
+                                    elide: Text.ElideRight
+                                    maximumLineCount: 1
+                                }
                             }
+
+                            SettingButton {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: BluetoothService.connectingAddress === pairedRow.modelData.address ? qsTr("Connecting...") : qsTr("Connect")
+                                variant: "primary"
+                                compact: true
+                                disabled: BluetoothService.connectingAddress === pairedRow.modelData.address
+                                onClicked: {
+                                    subRoot.confirmForgetAddress = "";
+                                    BluetoothService.connectDevice(pairedRow.modelData.address);
+                                }
+                            }
+
+                            SettingButton {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: qsTr("Forget")
+                                icon: "delete"
+                                variant: "danger"
+                                compact: true
+                                onClicked: subRoot.confirmForgetAddress = pairedRow.isConfirmingForget ? "" : pairedRow.modelData.address
+                            }
+                        }
+
+                        // Inline Forget confirmation strip (Cancel / Confirm)
+                        RowLayout {
+                            visible: pairedRow.isConfirmingForget
+                            Layout.fillWidth: true
+                            spacing: 8
 
                             Text {
-                                text: modelData.address || ""
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                text: qsTr("Forget device?")
                                 font.family: "Google Sans"
-                                font.pixelSize: 11
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
                                 color: Colors.cfg.textSecondary
+                                elide: Text.ElideRight
                             }
-                        }
 
-                        SettingButton {
-                            text: qsTr("Forget")
-                            variant: "secondary"
-                            compact: true
-                            onClicked: BluetoothService.removeDevice(modelData.address)
-                        }
+                            SettingButton {
+                                text: qsTr("Cancel")
+                                variant: "secondary"
+                                compact: true
+                                onClicked: subRoot.confirmForgetAddress = ""
+                            }
 
-                        SettingButton {
-                            text: BluetoothService.connectingAddress === modelData.address ? qsTr("Connecting...") : qsTr("Connect")
-                            variant: "primary"
-                            compact: true
-                            disabled: BluetoothService.connectingAddress === modelData.address
-                            onClicked: BluetoothService.connectDevice(modelData.address)
+                            SettingButton {
+                                text: qsTr("Confirm")
+                                variant: "danger"
+                                compact: true
+                                onClicked: {
+                                    subRoot.confirmForgetAddress = "";
+                                    BluetoothService.removeDevice(pairedRow.modelData.address);
+                                }
+                            }
                         }
                     }
                 }
@@ -181,6 +340,7 @@ ColumnLayout {
         }
     }
 
+    // Available Devices Card (aligned with WifiSubpage Available Networks)
     SettingCard {
         visible: BluetoothService.bluetoothEnabled
 
@@ -223,55 +383,73 @@ ColumnLayout {
                 model: BluetoothService.availableDevices
 
                 delegate: Rectangle {
+                    id: availRow
                     required property var modelData
                     readonly property string devName: BluetoothService.getDeviceDisplayName(modelData)
 
                     Layout.fillWidth: true
-                    implicitHeight: 56
+                    implicitHeight: availRowCol.implicitHeight + 18
                     radius: Config.m3ItemRadius
-                    color: Colors.m3SurfaceContainerHigh
+                    color: availRowHover.hovered ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.07) : Colors.m3SurfaceContainerHigh
 
-                    RowLayout {
+                    Behavior on color { ColorAnimation { duration: 150 } }
+
+                    HoverHandler { id: availRowHover }
+
+                    ColumnLayout {
+                        id: availRowCol
                         anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        spacing: 10
+                        anchors.margins: 8
+                        spacing: 8
 
-                        Text {
-                            text: BluetoothService.getDeviceIcon(modelData.icon, devName)
-                            font.family: "Material Symbols Rounded"
-                            font.pixelSize: 19
-                            color: Colors.cfg.textSecondary
-                        }
-
-                        ColumnLayout {
+                        RowLayout {
                             Layout.fillWidth: true
-                            spacing: 1
+                            spacing: 10
 
                             Text {
-                                text: devName
-                                font.family: "Google Sans"
-                                font.pixelSize: 13
-                                font.bold: true
-                                color: Colors.cfg.textBright
-                                elide: Text.ElideRight
+                                Layout.alignment: Qt.AlignVCenter
+                                text: BluetoothService.getDeviceIcon(availRow.modelData.icon, availRow.devName)
+                                font.family: "Material Symbols Rounded"
+                                font.pixelSize: 19
+                                color: Colors.cfg.primary
+                            }
+
+                            ColumnLayout {
                                 Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                Layout.alignment: Qt.AlignVCenter
+                                spacing: 1
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: availRow.devName
+                                    font.family: "Google Sans"
+                                    font.pixelSize: 13
+                                    font.bold: true
+                                    color: Colors.cfg.textBright
+                                    elide: Text.ElideRight
+                                    maximumLineCount: 1
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: availRow.modelData.address || ""
+                                    font.family: "Google Sans"
+                                    font.pixelSize: 11
+                                    color: Colors.cfg.textSecondary
+                                    elide: Text.ElideRight
+                                    maximumLineCount: 1
+                                }
                             }
 
-                            Text {
-                                text: modelData.address || ""
-                                font.family: "Google Sans"
-                                font.pixelSize: 11
-                                color: Colors.cfg.textSecondary
+                            SettingButton {
+                                Layout.alignment: Qt.AlignVCenter
+                                text: BluetoothService.connectingAddress === availRow.modelData.address ? qsTr("Pairing...") : qsTr("Pair")
+                                variant: "primary"
+                                compact: true
+                                disabled: BluetoothService.connectingAddress === availRow.modelData.address
+                                onClicked: BluetoothService.pairDevice(availRow.modelData.address)
                             }
-                        }
-
-                        SettingButton {
-                            text: BluetoothService.connectingAddress === modelData.address ? qsTr("Pairing...") : qsTr("Pair")
-                            variant: "primary"
-                            compact: true
-                            disabled: BluetoothService.connectingAddress === modelData.address
-                            onClicked: BluetoothService.pairDevice(modelData.address)
                         }
                     }
                 }
@@ -291,4 +469,3 @@ ColumnLayout {
         }
     }
 }
-
