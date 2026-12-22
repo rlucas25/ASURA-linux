@@ -34,8 +34,10 @@ PanelWindow {
     property bool exclusiveMode: (Config.cfg && Config.cfg.exclusiveMode !== undefined) ? Config.cfg.exclusiveMode : true
     property bool autoHide: (Config.cfg && Config.cfg.autoHide !== undefined) ? Config.cfg.autoHide : false
     property bool mouseInBar: false
-    readonly property bool isExternalLauncherOpen: (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado" || Config.cfg.launcherPosition === "zen" || Config.cfg.launcherPosition === "zen mode")) && AppLauncherState.launcherVisible
-    readonly property bool isDefaultLauncher: !Config.cfg || (Config.cfg.launcherPosition !== "center" && Config.cfg.launcherPosition !== "centralizado" && Config.cfg.launcherPosition !== "zen" && Config.cfg.launcherPosition !== "zen mode")
+    readonly property bool isBarLauncherOwner: AppLauncherState.resolveTargetForScreen(root.screenName).host === "bar"
+    readonly property bool isBarIntegratedLauncher: root.activeMenuName === "launcher" && root.isBarLauncherOwner
+    readonly property bool isExternalLauncherOpen: AppLauncherState.launcherVisible && AppLauncherState.activeHostType !== "bar"
+    readonly property bool isDefaultLauncher: isBarLauncherOwner
     readonly property bool isMouseOverBar: barHoverHandler.hovered || (typeof iconsSectionHoverHandler !== "undefined" && iconsSectionHoverHandler && iconsSectionHoverHandler.hovered)
     property string activeMenuName: ""
     property string activeMenuZone: ""
@@ -57,7 +59,10 @@ PanelWindow {
     property string lastRightMenuType: lastMenuName
     property bool trayMenuOpen: false
     readonly property bool anyMenuOpen: activeMenuName !== "" || trayMenuOpen
+    readonly property bool barNaturallyRevealed: (!autoHide || mouseInBar || (anyMenuOpen && activeMenuName !== "launcher") || DesktopWidgetService.diyModeActive)
     readonly property bool barRevealed: (!autoHide || mouseInBar || anyMenuOpen || DesktopWidgetService.diyModeActive)
+    onBarNaturallyRevealedChanged: AppLauncherState.setBarVisible(root.screenName, barNaturallyRevealed)
+    onScreenNameChanged: AppLauncherState.setBarVisible(root.screenName, barNaturallyRevealed)
     readonly property real barSlideOffset: {
         if (barRevealed)
             return 0;
@@ -70,8 +75,59 @@ PanelWindow {
     }
     property real barSlideX: barSlideOffset
     property real barSlideY: 0
-    readonly property bool isAnyMenuOpenOrClosing: anyMenuOpen || verticalControlPanelHost.height > 1 || verticalLauncherHost.height > 1 || verticalPopoutHost.width > 1
+    property real relocateProgress: 0.0
+    readonly property real totalBarSlideX: root.barSlideX
+    readonly property real relocateContentAlpha: Math.max(0.0, Math.min(1.0, 1.0 - root.relocateProgress))
+    readonly property bool isAnyMenuOpenOrClosing: anyMenuOpen || verticalControlPanelHost.showing || verticalLauncherHost.showing || verticalPopoutHost.showing
+    property real activeAppletSpan: 96
+    property bool menuOpenedByHover: false
+    property bool popoutBodyTouched: false
+    property var _widgetItems: ({})
+    readonly property real activeSmoothK: Config.effectiveBarMeltEnabled ? Config.effectiveBarMeltRadius : 0
+
+    function registerWidgetItem(key, item) {
+        if (key && item)
+            _widgetItems[key] = item;
+    }
+
+    function unregisterWidgetItem(key, item) {
+        if (key && _widgetItems[key] === item)
+            delete _widgetItems[key];
+    }
+
+    function resolveAppletAnchor(menuName, zone, sourceItem) {
+        if (menuName === "controlpanel" || menuName === "controlPanel" || menuName === "launcher" || menuName === "wallpaper" || menuName === "presets") {
+            root.activeAppletCenterY = -1;
+            root.activeAppletSpan = 160;
+            return;
+        }
+        var targetItem = sourceItem || _widgetItems[menuName] || null;
+        if (targetItem && typeof targetItem.mapToItem === "function") {
+            try {
+                var pt = targetItem.mapToItem(barEditStage, 0, targetItem.height * 0.5);
+                if (isFinite(pt.y)) {
+                    root.activeAppletCenterY = pt.y;
+                    root.activeAppletSpan = Math.max(36, Math.min(84, targetItem.height + 10));
+                    return;
+                }
+            } catch (e) {}
+        }
+        if (zone === "left" || zone === "top")
+            root.activeAppletCenterY = 140;
+        else if (zone === "right" || zone === "bottom")
+            root.activeAppletCenterY = root.monH - 140;
+        else
+            root.activeAppletCenterY = -1;
+        root.activeAppletSpan = 96;
+    }
     property real contentSpan: mode == 0 ? (screen.height * widthStages) : screen.height
+    Behavior on contentSpan {
+        NumberAnimation {
+            duration: Motion.liquidResize
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Motion.liquidResizeCurve
+        }
+    }
     property real contentWidth: root.barThickness
     property real contentHeight: root.contentSpan
     property color backgroundBar: mode <= 1 ? "transparent" : root.barBackground
@@ -117,40 +173,7 @@ PanelWindow {
     property alias foreground: root.on_primary
     property alias base02: root.surfaceContainer
     property real activeAppletCenterY: -1
-    readonly property bool isPopoutDockedToBottom: {
-        if (!verticalPopoutHost.isPopoutMenu)
-            return false;
 
-        if (root.displayedMenuZone === "right" || root.displayedMenuZone === "bottom")
-            return true;
-
-        var h = (vPopoutMenuHost && vPopoutMenuHost.contentImplicitHeight > 0) ? vPopoutMenuHost.contentImplicitHeight : root.getMenuHeight(root.displayedMenuName);
-        var center = (root.activeAppletCenterY > 0) ? root.activeAppletCenterY : (screen.height - 240);
-        return (center + (h / 2) >= screen.height - 40);
-    }
-    readonly property bool isPopoutDockedToTop: {
-        if (!verticalPopoutHost.isPopoutMenu)
-            return false;
-
-        if (root.displayedMenuZone === "left" || root.displayedMenuZone === "top")
-            return true;
-
-        var h = (vPopoutMenuHost && vPopoutMenuHost.contentImplicitHeight > 0) ? vPopoutMenuHost.contentImplicitHeight : root.getMenuHeight(root.displayedMenuName);
-        var center = (root.activeAppletCenterY > 0) ? root.activeAppletCenterY : 140;
-        return (center - (h / 2) <= 40);
-    }
-    readonly property real popoutTargetY: {
-        var h = (vPopoutMenuHost && vPopoutMenuHost.contentImplicitHeight > 0) ? vPopoutMenuHost.contentImplicitHeight : root.getMenuHeight(root.displayedMenuName);
-        if (isPopoutDockedToBottom)
-            return screen.height - h;
-
-        if (isPopoutDockedToTop)
-            return 0;
-
-        var center = (root.activeAppletCenterY > 0) ? root.activeAppletCenterY : (screen.height / 2);
-        var idealY = center - (h / 2);
-        return Math.max(0, Math.min(screen.height - h, idealY));
-    }
     readonly property string screenName: screen ? screen.name : ""
     readonly property bool isEditMonitor: (DesktopWidgetService.diyMonitorName === "" && screenName !== "") || (DesktopWidgetService.diyMonitorName === screenName)
     readonly property real editProgress: isEditMonitor ? DesktopWidgetService.editProgress : 0.0
@@ -190,10 +213,12 @@ PanelWindow {
             ? 0.72
             : ((root.isEditingHere && DesktopWidgetService.diyFocusTarget === "dock") ? 0.45 : 1.0))
 
+    readonly property bool _fullScreenMaskActive: (root.anyMenuOpen && !root.menuOpenedByHover) || root.trayMenuOpen
+
     readonly property real maskX: {
         if (root._diyMaskRect)
             return root._diyMaskRect.x;
-        if (root.isAnyMenuOpenOrClosing)
+        if (root._fullScreenMaskActive)
             return 0;
 
         if (root.barPosition === "right")
@@ -204,7 +229,7 @@ PanelWindow {
     readonly property real maskY: {
         if (root._diyMaskRect)
             return root._diyMaskRect.y;
-        if (root.isAnyMenuOpenOrClosing)
+        if (root._fullScreenMaskActive)
             return 0;
 
         if (autoHide && !root.barRevealed)
@@ -215,7 +240,7 @@ PanelWindow {
     readonly property real maskWidth: {
         if (root._diyMaskRect)
             return root._diyMaskRect.width;
-        if (root.isAnyMenuOpenOrClosing)
+        if (root._fullScreenMaskActive)
             return screen.width;
 
         return root.barRevealed ? root.barThickness : 4;
@@ -223,7 +248,7 @@ PanelWindow {
     readonly property real maskHeight: {
         if (root._diyMaskRect)
             return root._diyMaskRect.height;
-        if (root.isAnyMenuOpenOrClosing)
+        if (root._fullScreenMaskActive)
             return screen.height;
 
         if (autoHide && !root.barRevealed)
@@ -232,15 +257,18 @@ PanelWindow {
         return (mode > 0) ? screen.height : root.contentHeight;
     }
 
-    function toggleMenu(menuName, zone) {
+    function toggleMenu(menuName, zone, sourceItem) {
         var targetZone = zone;
         if (menuName === "controlpanel" || menuName === "launcher" || menuName === "wallpaper" || menuName === "presets")
             targetZone = "center";
         else if (!targetZone || targetZone === "")
             targetZone = BarAppletService.findAppletZone(menuName) || "right";
-        if (activeMenuName === menuName && activeMenuZone === targetZone) {
+        if (activeMenuName === menuName && activeMenuZone === targetZone && !menuOpenedByHover) {
             closeMenus();
         } else {
+            menuOpenedByHover = false;
+            popoutBodyTouched = false;
+            resolveAppletAnchor(menuName, targetZone, sourceItem);
             activeMenuName = menuName;
             activeMenuZone = targetZone;
             lastMenuName = menuName;
@@ -249,37 +277,35 @@ PanelWindow {
     }
 
     function toggleWidgetMenu(menuName, zone, sourceItem) {
-        if (sourceItem && sourceItem.mapToItem) {
-            try {
-                var pt = sourceItem.mapToItem(backgroundSurface, 0, sourceItem.height / 2);
-                root.activeAppletCenterY = pt.y;
-            } catch (e) {
-                root.activeAppletCenterY = -1;
-            }
-        } else {
-            root.activeAppletCenterY = -1;
-        }
         var targetZone = zone;
         if (!targetZone || targetZone === "")
             targetZone = BarAppletService.findAppletZone(menuName) || "right";
 
-        toggleMenu(menuName, targetZone);
+        toggleMenu(menuName, targetZone, sourceItem);
     }
 
-    function openMenu(menuName, zone) {
+    function openMenu(menuName, zone, sourceItem, byHover) {
         var targetZone = zone;
         if (menuName === "controlpanel" || menuName === "launcher" || menuName === "wallpaper" || menuName === "presets")
             targetZone = "center";
         else if (!targetZone || targetZone === "")
             targetZone = BarAppletService.findAppletZone(menuName) || "right";
+        menuOpenedByHover = (byHover === true);
+        if (!menuOpenedByHover)
+            popoutBodyTouched = false;
+        resolveAppletAnchor(menuName, targetZone, sourceItem);
         activeMenuName = menuName;
         activeMenuZone = targetZone;
         lastMenuName = menuName;
         lastMenuZone = targetZone;
     }
 
-    function openControlPanel(tab, zone) {
+    function openControlPanel(tab, zone, byHover) {
         pendingControlPanelTab = tab;
+        menuOpenedByHover = (byHover === true);
+        if (!menuOpenedByHover)
+            popoutBodyTouched = false;
+        resolveAppletAnchor("controlpanel", "center", null);
         activeMenuName = "controlpanel";
         activeMenuZone = "center";
         lastMenuName = "controlpanel";
@@ -309,40 +335,30 @@ PanelWindow {
             if (!root.isMenuHoverEligible(root.pendingHoverMenu)) return;
             if (root.activeMenuName !== "" && !root.isMenuHoverEligible(root.activeMenuName)) return;
 
-            root.openWidgetMenu(root.pendingHoverMenu, root.pendingHoverZone, root.pendingHoverSourceItem);
+            root.openWidgetMenu(root.pendingHoverMenu, root.pendingHoverZone, root.pendingHoverSourceItem, true);
         }
     }
 
     Timer {
         id: hoverCloseTimer
-        interval: 280
+        interval: root.popoutBodyTouched ? 180 : 340
         repeat: false
         onTriggered: {
             if (!root.hoverMenusEnabled) return;
             if (!root.isHoveringWidget && !root.isHoveringMenu) {
-                if (root.isMenuHoverEligible(root.activeMenuName)) {
+                if (root.isMenuHoverEligible(root.activeMenuName) && root.menuOpenedByHover) {
                     root.closeMenus();
                 }
             }
         }
     }
 
-    function openWidgetMenu(menuName, zone, sourceItem) {
-        if (sourceItem && sourceItem.mapToItem) {
-            try {
-                var pt = sourceItem.mapToItem(backgroundSurface, 0, sourceItem.height / 2);
-                root.activeAppletCenterY = pt.y;
-            } catch (e) {
-                root.activeAppletCenterY = -1;
-            }
-        } else {
-            root.activeAppletCenterY = -1;
-        }
+    function openWidgetMenu(menuName, zone, sourceItem, byHover) {
         var targetZone = zone;
         if (!targetZone || targetZone === "")
             targetZone = BarAppletService.findAppletZone(menuName) || "right";
 
-        openMenu(menuName, targetZone);
+        openMenu(menuName, targetZone, sourceItem, byHover);
     }
 
     function handleWidgetHover(menuName, zone, sourceItem, hovered) {
@@ -387,9 +403,10 @@ PanelWindow {
         if (!hoverMenusEnabled) return;
         isHoveringMenu = hovered;
         if (hovered) {
+            popoutBodyTouched = true;
             hoverCloseTimer.stop();
         } else {
-            if (!isHoveringWidget && isMenuHoverEligible(activeMenuName)) {
+            if (!isHoveringWidget && isMenuHoverEligible(activeMenuName) && menuOpenedByHover) {
                 hoverCloseTimer.restart();
             }
         }
@@ -406,18 +423,18 @@ PanelWindow {
             if (!root.hoverMenusEnabled) return;
             if (!root.isHoveringControlPanelSensor && !root.isHoveringControlPanelMenu) return;
             if (root.activeMenuName === "controlpanel") return;
-            root.openControlPanel("dashboard", "center");
+            root.openControlPanel("dashboard", "center", true);
         }
     }
 
     Timer {
         id: cpHoverCloseTimer
-        interval: 280
+        interval: root.popoutBodyTouched ? 220 : 420
         repeat: false
         onTriggered: {
             if (!root.hoverMenusEnabled) return;
             if (!root.isHoveringControlPanelSensor && !root.isHoveringControlPanelMenu) {
-                if (root.activeMenuName === "controlpanel") {
+                if (root.activeMenuName === "controlpanel" && root.menuOpenedByHover) {
                     root.closeMenus();
                 }
             }
@@ -463,18 +480,18 @@ PanelWindow {
             if (!root.hoverMenusEnabled || !root.isDefaultLauncher) return;
             if (!root.isHoveringLauncherSensor && !root.isHoveringLauncherMenu) return;
             if (root.activeMenuName === "launcher") return;
-            root.openMenu("launcher", "center");
+            root.openMenu("launcher", "center", null, true);
         }
     }
 
     Timer {
         id: launcherHoverCloseTimer
-        interval: 280
+        interval: root.popoutBodyTouched ? 180 : 300
         repeat: false
         onTriggered: {
             if (!root.hoverMenusEnabled || !root.isDefaultLauncher) return;
             if (!root.isHoveringLauncherSensor && !root.isHoveringLauncherMenu) {
-                if (root.activeMenuName === "launcher") {
+                if (root.activeMenuName === "launcher" && root.menuOpenedByHover) {
                     root.closeMenus();
                 }
             }
@@ -578,6 +595,8 @@ PanelWindow {
     function closeMenus() {
         activeMenuName = "";
         activeMenuZone = "";
+        menuOpenedByHover = false;
+        popoutBodyTouched = false;
         trayMenuOpen = false;
         root.mouseInBar = false;
         root.activeAppletCenterY = -1;
@@ -601,17 +620,19 @@ PanelWindow {
             closeMenus();
     }
     onLauncherOpenChanged: {
-        if (launcherOpen && activeMenuName !== "launcher")
-            toggleMenu("launcher", "center");
-        else if (!launcherOpen && activeMenuName === "launcher")
-            closeMenus();
-        if (launcherOpen)
+        if (launcherOpen) {
+            if (activeMenuName !== "launcher")
+                toggleMenu("launcher", "center");
+            AppLauncherState.markHostOpen(root.screenName, "bar", root.barPosition);
             Qt.callLater(function() {
-                if (vLauncherMenuHost)
-                    vLauncherMenuHost.forceActiveFocus();
-
+                if (verticalLauncherHost)
+                    verticalLauncherHost.focusActiveMenu();
             });
-
+        } else {
+            if (activeMenuName === "launcher")
+                closeMenus();
+            AppLauncherState.clearHostOpen(root.screenName, "bar");
+        }
     }
     onWallpaperSelectorOpenChanged: {
         if (wallpaperSelectorOpen && activeMenuName !== "wallpaper")
@@ -620,8 +641,8 @@ PanelWindow {
             closeMenus();
         if (wallpaperSelectorOpen)
             Qt.callLater(function() {
-                if (vLauncherMenuHost)
-                    vLauncherMenuHost.forceActiveFocus();
+                if (verticalLauncherHost)
+                    verticalLauncherHost.focusActiveMenu();
             });
     }
     onPresetSelectorOpenChanged: {
@@ -631,8 +652,8 @@ PanelWindow {
             closeMenus();
         if (presetSelectorOpen)
             Qt.callLater(function() {
-                if (vLauncherMenuHost)
-                    vLauncherMenuHost.forceActiveFocus();
+                if (verticalLauncherHost)
+                    verticalLauncherHost.focusActiveMenu();
             });
     }
     onPlayerMenuOpenChanged: {
@@ -686,16 +707,13 @@ PanelWindow {
         }
 
         function onToggleLauncherRequested(monitorName) {
-            if (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado" || Config.cfg.launcherPosition === "zen" || Config.cfg.launcherPosition === "zen mode")) {
+            var target = AppLauncherState.resolveMonitorName(monitorName);
+            var resolved = AppLauncherState.resolveTargetForScreen(target);
+            if (resolved.host !== "bar") {
                 if (root.activeMenuName === "launcher")
                     root.closeMenus();
-
-                return ;
+                return;
             }
-            var target = (monitorName && monitorName !== "") ? monitorName : (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "");
-            if (target === "" && Quickshell.screens && Quickshell.screens.length > 0)
-                target = Quickshell.screens[0].name;
-
             if (root.screen && root.screen.name === target)
                 root.toggleMenu("launcher", "center");
             else
@@ -703,16 +721,13 @@ PanelWindow {
         }
 
         function onOpenLauncherRequested(monitorName) {
-            if (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado" || Config.cfg.launcherPosition === "zen" || Config.cfg.launcherPosition === "zen mode")) {
+            var target = AppLauncherState.resolveMonitorName(monitorName);
+            var resolved = AppLauncherState.resolveTargetForScreen(target);
+            if (resolved.host !== "bar") {
                 if (root.activeMenuName === "launcher")
                     root.closeMenus();
-
-                return ;
+                return;
             }
-            var target = (monitorName && monitorName !== "") ? monitorName : (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "");
-            if (target === "" && Quickshell.screens && Quickshell.screens.length > 0)
-                target = Quickshell.screens[0].name;
-
             if (root.screen && root.screen.name === target)
                 root.openMenu("launcher", "center");
             else
@@ -720,24 +735,28 @@ PanelWindow {
         }
 
         function onToggleWallpaperRequested(monitorName) {
-            if (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado" || Config.cfg.launcherPosition === "zen" || Config.cfg.launcherPosition === "zen mode")) {
+            var target = AppLauncherState.resolveMonitorName(monitorName);
+            var resolved = AppLauncherState.resolveTargetForScreen(target);
+            if (resolved.host !== "bar") {
                 if (root.activeMenuName === "wallpaper")
                     root.closeMenus();
                 return;
             }
-            if (!monitorName || root.screen.name === monitorName)
+            if (root.screen && root.screen.name === target)
                 root.toggleMenu("wallpaper", "center");
             else
                 root.closeMenus();
         }
 
         function onTogglePresetsRequested(monitorName) {
-            if (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado" || Config.cfg.launcherPosition === "zen" || Config.cfg.launcherPosition === "zen mode")) {
+            var target = AppLauncherState.resolveMonitorName(monitorName);
+            var resolved = AppLauncherState.resolveTargetForScreen(target);
+            if (resolved.host !== "bar") {
                 if (root.activeMenuName === "presets")
                     root.closeMenus();
                 return;
             }
-            if (!monitorName || root.screen.name === monitorName)
+            if (root.screen && root.screen.name === target)
                 root.toggleMenu("presets", "center");
             else
                 root.closeMenus();
@@ -908,522 +927,323 @@ PanelWindow {
 
     Item {
         id: backgroundSurface
+        opacity: root.relocateContentAlpha
 
-        x: root.barPosition === "right" ? (parent.width - width + root.barSlideX) : root.barSlideX
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        width: root.barThickness
-        height: parent.height
-        opacity: Math.max(0, Math.min(1, root.barOpacity)) * root.diyOpacityFactor
-        layer.enabled: true
-        layer.smooth: true
+        readonly property real barX: root.barPosition === "right"
+            ? (parent.width - root.barThickness + root.totalBarSlideX)
+            : root.totalBarSlideX
+        readonly property real barTop: (parent.height - root.contentSpan) * 0.5
+        readonly property real capR: Config.effectiveBarCapsuleRadius
+        readonly property real islR: Math.min(Math.round(root.barThickness * 0.5), Config.effectiveBarCapsuleRadius)
+        readonly property bool isLeftBar: root.barPosition === "left"
+        readonly property real surfaceAlpha: Math.max(0, Math.min(1, root.barOpacity)) * root.diyOpacityFactor
 
-        Behavior on opacity {
-            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+        // Natural detached capsule heights (evaluated across all modes for continuous Full/Island <-> Capsules morphing)
+        readonly property real _rawLeadCapH: (root.hasLeftApplets && leftElementsLayout.implicitHeight > 0)
+            ? (leftElementsLayout.implicitHeight + (Config.effectiveBarEdgeSpacing * 2)) : 0
+        readonly property real _rawCenterCapH: root.isBarIntegratedLauncher
+            ? Math.max(180, (root.hasCenterApplets && centerElementsLayout.implicitHeight > 0) ? (centerElementsLayout.implicitHeight + (Config.effectiveBarEdgeSpacing * 2)) : 0)
+            : ((root.hasCenterApplets && centerElementsLayout.implicitHeight > 0)
+                ? (centerElementsLayout.implicitHeight + (Config.effectiveBarEdgeSpacing * 2)) : 0)
+        readonly property real _rawTailCapH: (root.hasRightApplets && rightElementsLayout.implicitHeight > 0)
+            ? (rightElementsLayout.implicitHeight + (Config.effectiveBarEdgeSpacing * 2)) : 0
+
+        // Smoothly animated detached capsule heights for mode === 2 (also consumed by emergeAnchor)
+        property real leadCapH: (mode === 2) ? _rawLeadCapH : 0
+        property real centerCapH: (mode === 2) ? _rawCenterCapH : 0
+        property real tailCapH: (mode === 2) ? _rawTailCapH : 0
+
+        Behavior on leadCapH {
+            NumberAnimation { duration: Motion.dur(220); easing.type: Easing.OutCubic }
+        }
+        Behavior on centerCapH {
+            NumberAnimation { duration: Motion.dur(220); easing.type: Easing.OutCubic }
+        }
+        Behavior on tailCapH {
+            NumberAnimation { duration: Motion.dur(220); easing.type: Easing.OutCubic }
         }
 
-        ConcaveCorner {
-            visible: root.barPosition === "left" && mode !== 2 && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (capsulesContainer.height < parent.height - 2)
-            width: root.barThickness
-            height: Config.effectiveBarMeltRadius
-            anchors.bottom: capsulesContainer.top
-            anchors.left: parent.left
-            color: root.barBackground
-            position: "bottomLeft"
+        // Continuous 3-segment vertical liquid bar geometry
+        readonly property real _H: Math.max(1, height)
+        readonly property real _targetSpan: root.mode === 0 ? Math.max(120, screen.height * root.widthStages) : _H
+        readonly property real _targetTop: (_H - _targetSpan) * 0.5
+        readonly property real _targetBottom: _targetTop + _targetSpan
+        readonly property real _split1: Math.max(_targetTop + 24, Math.min(_H * 0.44, _rawLeadCapH > 0 ? (_rawLeadCapH + (_H - _rawCenterCapH) * 0.5) * 0.5 : _H * 0.33))
+        readonly property real _split2: Math.min(_targetBottom - 24, Math.max(_H * 0.56, _rawTailCapH > 0 ? ((_H + _rawCenterCapH) * 0.5 + (_H - _rawTailCapH)) * 0.5 : _H * 0.67))
+
+        property real seg0Y: root.mode === 0 ? _targetTop : -3
+        property real seg0H: root.mode === 1 ? (_split1 + 5) : (root.mode === 0 ? Math.max(2, _split1 - _targetTop + 2) : (_rawLeadCapH > 0.5 ? (_rawLeadCapH + 3) : 0))
+        property real seg0ROut: root.mode === 0 ? islR : 0
+        property real seg0RIn: root.mode === 2 ? capR : 0
+
+        property real seg1Y: root.mode === 2 ? ((_H - _rawCenterCapH) * 0.5) : (_split1 - 2)
+        property real seg1H: root.mode === 2 ? _rawCenterCapH : Math.max(2, _split2 - _split1 + 4)
+        property real seg1R: root.mode === 2 ? capR : 0
+
+        property real seg2Y: root.mode === 2 ? (_rawTailCapH > 0.5 ? (_H - _rawTailCapH) : (_H + 3)) : (_split2 - 2)
+        property real seg2H: root.mode === 1 ? ((_H + 5) - _split2) : (root.mode === 0 ? Math.max(2, _targetBottom - _split2 + 2) : (_rawTailCapH > 0.5 ? (_rawTailCapH + 3) : 0))
+        property real seg2RIn: root.mode === 2 ? capR : 0
+        property real seg2ROut: root.mode === 0 ? islR : 0
+
+        Behavior on seg0Y { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.liquidResizeCurve } }
+        Behavior on seg0H { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.liquidResizeCurve } }
+        Behavior on seg0ROut { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.OutCubic } }
+        Behavior on seg0RIn { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.OutCubic } }
+        Behavior on seg1Y { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.liquidResizeCurve } }
+        Behavior on seg1H { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.liquidResizeCurve } }
+        Behavior on seg1R { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.OutCubic } }
+        Behavior on seg2Y { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.liquidResizeCurve } }
+        Behavior on seg2H { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.liquidResizeCurve } }
+        Behavior on seg2RIn { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.OutCubic } }
+        Behavior on seg2ROut { NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.OutCubic } }
+
+        // Liquid suction pinch during edge relocation (0 -> 1)
+        readonly property real _relocPinch: root.relocateProgress * 0.12
+        readonly property real _relocExtraR: root.relocateProgress * 8.0
+
+        function _pinchSeg(x, sy, w, sh) {
+            if (sh <= 0.5)
+                return Qt.rect(0, 0, 0, 0);
+            if (_relocPinch <= 0.001)
+                return Qt.rect(x, sy, w, sh);
+            var shrink = sh * _relocPinch;
+            return Qt.rect(x, sy + shrink * 0.5, w, Math.max(2, sh - shrink));
         }
 
-        ConcaveCorner {
-            visible: root.barPosition === "left" && mode !== 2 && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (capsulesContainer.height < parent.height - 2)
-            width: root.barThickness
-            height: Config.effectiveBarMeltRadius
-            anchors.top: capsulesContainer.bottom
-            anchors.left: parent.left
-            color: root.barBackground
-            position: "topLeft"
+        readonly property real emergeAnchorCenter: {
+            if (root.mode === 1 || root.mode === 0)
+                return height * 0.5;
+            if (centerCapH > 0.5)
+                return height * 0.5;
+            if (tailCapH > 0.5)
+                return height - tailCapH * 0.5;
+            if (leadCapH > 0.5)
+                return leadCapH * 0.5;
+            return height * 0.5;
+        }
+        readonly property real emergeAnchorHalfSpan: {
+            if (root.mode === 1)
+                return height * 0.5;
+            if (root.mode === 0)
+                return Math.max(40, root.contentSpan * 0.5 - islR * 0.45);
+            if (centerCapH > 0.5)
+                return Math.max(36, centerCapH * 0.5 - capR * 0.4);
+            if (tailCapH > 0.5)
+                return Math.max(36, tailCapH * 0.5 - capR * 0.4);
+            if (leadCapH > 0.5)
+                return Math.max(36, leadCapH * 0.5 - capR * 0.4);
+            return 0;
         }
 
-        ConcaveCorner {
-            visible: root.barPosition === "right" && mode !== 2 && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (capsulesContainer.height < parent.height - 2)
-            width: root.barThickness
-            height: Config.effectiveBarMeltRadius
-            anchors.bottom: capsulesContainer.top
-            anchors.right: parent.right
-            color: root.barBackground
-            position: "bottomRight"
+        function _syncEmergeAnchor() {
+            if (height > 0 && root.screenName)
+                SettingsService.registerBarAnchor(root.screenName, emergeAnchorCenter, emergeAnchorHalfSpan);
         }
 
-        ConcaveCorner {
-            visible: root.barPosition === "right" && mode !== 2 && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (capsulesContainer.height < parent.height - 2)
-            width: root.barThickness
-            height: Config.effectiveBarMeltRadius
-            anchors.top: capsulesContainer.bottom
-            anchors.right: parent.right
-            color: root.barBackground
-            position: "topRight"
-        }
+        onEmergeAnchorCenterChanged: _syncEmergeAnchor()
+        onEmergeAnchorHalfSpanChanged: _syncEmergeAnchor()
+        onHeightChanged: _syncEmergeAnchor()
+        Component.onCompleted: _syncEmergeAnchor()
 
-        Item {
-            id: capsulesContainer
+        readonly property bool anyCardShowing: verticalPopoutHost.showing || verticalControlPanelHost.showing || verticalLauncherHost.showing
 
-            x: 0
-            width: root.barThickness
-            height: mode === 2 ? parent.height : root.contentSpan
-            anchors.verticalCenter: parent.verticalCenter
+        anchors.fill: parent
 
-            Rectangle {
-                anchors.fill: parent
-                color: mode === 2 ? "transparent" : root.barBackground
-                radius: 0
-                topLeftRadius: (root.barPosition === "right" && mode !== 1 && (!Config.cfg || Config.cfg.barMeltEnabled === false)) ? Math.min(Math.round(root.barThickness / 2), Config.effectiveBarCapsuleRadius) : 0
-                bottomLeftRadius: (root.barPosition === "right" && mode !== 1 && (!Config.cfg || Config.cfg.barMeltEnabled === false)) ? Math.min(Math.round(root.barThickness / 2), Config.effectiveBarCapsuleRadius) : 0
-                topRightRadius: (root.barPosition === "left" && mode !== 1 && (!Config.cfg || Config.cfg.barMeltEnabled === false)) ? Math.min(Math.round(root.barThickness / 2), Config.effectiveBarCapsuleRadius) : 0
-                bottomRightRadius: (root.barPosition === "left" && mode !== 1 && (!Config.cfg || Config.cfg.barMeltEnabled === false)) ? Math.min(Math.round(root.barThickness / 2), Config.effectiveBarCapsuleRadius) : 0
+        LiquidSurface {
+            id: liquidBg
+
+            readonly property real bandExtent: root.barThickness + root.activeSmoothK + 12
+            // ControlPanel (top) and Launcher/Wallpaper/Presets (bottom) span horizontally across the monitor center,
+            // so LiquidSurface must cover full width when either is showing; side popouts use a tight side extent.
+            readonly property bool needsFullWidth: verticalControlPanelHost.showing || (verticalLauncherHost.showing && verticalLauncherHost.edge === "bottom")
+            readonly property real activeExtent: needsFullWidth
+                ? parent.width
+                : Math.min(parent.width, Math.ceil(root.barThickness + Math.max(verticalPopoutHost.maxActiveDepth, verticalLauncherHost.maxActiveDepth) + root.activeSmoothK + 56))
+
+            y: 0
+            height: parent.height
+            x: backgroundSurface.anyCardShowing
+                ? (needsFullWidth ? 0 : (backgroundSurface.isLeftBar ? 0 : Math.max(0, Math.floor(parent.width - activeExtent))))
+                : Math.floor(backgroundSurface.isLeftBar
+                    ? Math.max(0, backgroundSurface.barX - 4)
+                    : Math.max(0, backgroundSurface.barX - root.activeSmoothK - 8))
+            width: backgroundSurface.anyCardShowing ? activeExtent : Math.ceil(bandExtent)
+
+            fillColor: root.barBackground
+            surfaceOpacity: backgroundSurface.surfaceAlpha
+            barThickness: root.barThickness
+            meltEnabled: Config.effectiveBarMeltEnabled
+            smoothK: root.activeSmoothK
+            meltStyle: Config.effectiveBarMeltStyle
+
+            Behavior on surfaceOpacity {
+                NumberAnimation { duration: Motion.dur(150); easing.type: Easing.OutCubic }
             }
 
-            Rectangle {
-                id: leadCapsule
+            // Overshoot screen-touching edges by 3px so the 1px SDF rim outline traces ONLY the visible interior silhouette
+            readonly property real _leftPad: backgroundSurface.isLeftBar ? 3 : 0
+            readonly property real _rightPad: backgroundSurface.isLeftBar ? 0 : 3
+            readonly property real _barRectX: backgroundSurface.barX - _leftPad
+            readonly property real _barRectW: root.barThickness + _leftPad + _rightPad
 
-                anchors.top: parent.top
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width
-                height: (mode === 2 && !root.hasLeftApplets)
-                    ? 0
-                    : (leftElementsLayout.implicitHeight > 0
-                        ? (leftElementsLayout.implicitHeight + (Config.effectiveBarEdgeSpacing * 2))
-                        : 0)
-                visible: mode === 2 && root.hasLeftApplets && height > 0
-                color: root.barBackground
+            // Vertical bar segments (continuous 3-segment liquid morph across Island / Full / Capsules + edge relocation)
+            bar0Rect: backgroundSurface._pinchSeg(_barRectX, backgroundSurface.seg0Y, _barRectW, backgroundSurface.seg0H)
+            bar0Radii: {
+                var rOut = Math.min(root.barThickness * 0.5, backgroundSurface.seg0ROut + backgroundSurface._relocExtraR);
+                var rIn = Math.min(root.barThickness * 0.5, backgroundSurface.seg0RIn + backgroundSurface._relocExtraR * 0.5);
+                return backgroundSurface.isLeftBar ? Qt.vector4d(rOut, rIn, 0, 0) : Qt.vector4d(0, 0, rIn, rOut);
+            }
 
-                radius: 0
-                bottomRightRadius: (root.barPosition === "left" && mode === 2)
-                    ? Config.effectiveBarCapsuleRadius : 0
-                bottomLeftRadius: (root.barPosition === "right" && mode === 2)
-                    ? Config.effectiveBarCapsuleRadius : 0
-                topRightRadius: (root.barPosition === "left" && mode === 2 && (!Config.cfg || Config.cfg.barMeltEnabled === false))
-                    ? Config.effectiveBarCapsuleRadius : 0
-                topLeftRadius: (root.barPosition === "right" && mode === 2 && (!Config.cfg || Config.cfg.barMeltEnabled === false))
-                    ? Config.effectiveBarCapsuleRadius : 0
+            bar1Rect: backgroundSurface._pinchSeg(_barRectX, backgroundSurface.seg1Y, _barRectW, backgroundSurface.seg1H)
+            bar1Radii: {
+                var r = Math.min(root.barThickness * 0.5, backgroundSurface.seg1R + backgroundSurface._relocExtraR * 0.5);
+                return backgroundSurface.isLeftBar ? Qt.vector4d(r, r, 0, 0) : Qt.vector4d(0, 0, r, r);
+            }
 
-                Behavior on height {
-                    Anim {
-                        type: "emphasized"
-                        duration: 400
-                    }
+            bar2Rect: backgroundSurface._pinchSeg(_barRectX, backgroundSurface.seg2Y, _barRectW, backgroundSurface.seg2H)
+            bar2Radii: {
+                var rIn = Math.min(root.barThickness * 0.5, backgroundSurface.seg2RIn + backgroundSurface._relocExtraR * 0.5);
+                var rOut = Math.min(root.barThickness * 0.5, backgroundSurface.seg2ROut + backgroundSurface._relocExtraR);
+                return backgroundSurface.isLeftBar ? Qt.vector4d(rIn, rOut, 0, 0) : Qt.vector4d(0, 0, rOut, rIn);
+            }
+
+            // Dual card slots: side popout in card0, top ControlPanel / bottom Launcher in card1
+            // (If both ControlPanel and Launcher overlap during a direct cross-switch, card0 carries Launcher)
+            card0Rect: {
+                if (verticalPopoutHost.blobCardRect.width > 0.5) {
+                    return Qt.rect(
+                        verticalPopoutHost.blobCardRect.x + root.totalBarSlideX,
+                        verticalPopoutHost.blobCardRect.y,
+                        verticalPopoutHost.blobCardRect.width,
+                        verticalPopoutHost.blobCardRect.height
+                    );
                 }
+                if (verticalControlPanelHost.showing && verticalLauncherHost.blobCardRect.width > 0.5)
+                    return verticalLauncherHost.blobCardRect;
+                return Qt.rect(0, 0, 0, 0);
+            }
+            card0Radii: verticalPopoutHost.blobCardRect.width > 0.5
+                ? verticalPopoutHost.blobCardRadii
+                : verticalLauncherHost.blobCardRadii
+
+            card1Rect: verticalControlPanelHost.blobCardRect.width > 0.5
+                ? verticalControlPanelHost.blobCardRect
+                : (verticalLauncherHost.blobCardRect.width > 0.5 ? verticalLauncherHost.blobCardRect : Qt.rect(0, 0, 0, 0))
+            card1Radii: verticalControlPanelHost.blobCardRect.width > 0.5
+                ? verticalControlPanelHost.blobCardRadii
+                : verticalLauncherHost.blobCardRadii
+
+            // Off-screen weld walls (placed 1px outside viewport -> zero AA hairline away from corners)
+            // wall0: left/right screen edge behind vertical bar (melts Island, Capsules, mode morphs & edge relocation)
+            wall0Rect: Config.effectiveBarMeltEnabled
+                ? (backgroundSurface.isLeftBar
+                    ? Qt.rect(root.barSlideX - 33, 0, 32, parent.height)
+                    : Qt.rect(parent.width + root.barSlideX + 1, 0, 32, parent.height))
+                : Qt.rect(0, 0, 0, 0)
+
+            // wall1: top screen wall (melts bar top corner, Full<->Island detachment, top-hugged popout & top ControlPanel)
+            wall1Rect: {
+                if (!Config.effectiveBarMeltEnabled)
+                    return Qt.rect(0, 0, 0, 0);
+                if (verticalControlPanelHost.showing)
+                    return Qt.rect(0, -33, parent.width, 32);
+                var extra = verticalPopoutHost.hugStart ? verticalPopoutHost.blobCardRect.width : 0;
+                var w = root.barThickness + 2 + extra;
+                var wx = backgroundSurface.isLeftBar ? (backgroundSurface.barX - 2) : (backgroundSurface.barX + root.barThickness + 2 - w);
+                return Qt.rect(wx, -33, w, 32);
             }
 
-            Rectangle {
-                id: centerCapsule
-
-                anchors.centerIn: parent
-                width: parent.width
-                height: (mode === 2 && !root.hasCenterApplets)
-                    ? 0
-                    : (centerElementsLayout.implicitHeight > 0
-                        ? (centerElementsLayout.implicitHeight + (Config.effectiveBarEdgeSpacing * 2))
-                        : 0)
-                visible: mode === 2 && root.hasCenterApplets && height > 0
-                color: root.barBackground
-
-                radius: 0
-                topRightRadius: (root.barPosition === "left" && mode === 2)
-                    ? Config.effectiveBarCapsuleRadius : 0
-                bottomRightRadius: (root.barPosition === "left" && mode === 2)
-                    ? Config.effectiveBarCapsuleRadius : 0
-                topLeftRadius: (root.barPosition === "right" && mode === 2)
-                    ? Config.effectiveBarCapsuleRadius : 0
-                bottomLeftRadius: (root.barPosition === "right" && mode === 2)
-                    ? Config.effectiveBarCapsuleRadius : 0
-            }
-
-            Rectangle {
-                id: tailCapsule
-
-                anchors.bottom: parent.bottom
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width
-                height: (mode === 2 && !root.hasRightApplets)
-                    ? 0
-                    : (rightElementsLayout.implicitHeight > 0
-                        ? (rightElementsLayout.implicitHeight + (Config.effectiveBarEdgeSpacing * 2))
-                        : 0)
-                visible: mode === 2 && root.hasRightApplets && height > 0
-                color: root.barBackground
-
-                radius: 0
-                topRightRadius: (root.barPosition === "left" && mode === 2)
-                    ? Config.effectiveBarCapsuleRadius : 0
-                topLeftRadius: (root.barPosition === "right" && mode === 2)
-                    ? Config.effectiveBarCapsuleRadius : 0
-                bottomRightRadius: (root.barPosition === "left" && mode === 2 && (!Config.cfg || Config.cfg.barMeltEnabled === false))
-                    ? Config.effectiveBarCapsuleRadius : 0
-                bottomLeftRadius: (root.barPosition === "right" && mode === 2 && (!Config.cfg || Config.cfg.barMeltEnabled === false))
-                    ? Config.effectiveBarCapsuleRadius : 0
-
-                Behavior on height {
-                    Anim {
-                        type: "emphasized"
-                        duration: 300
-                    }
-                }
-            }
-
-            ConcaveCorner {
-                visible: root.barPosition === "left" && mode === 2 && (Config.cfg && Config.cfg.barMeltEnabled !== false) && leadCapsule.visible
-                width: root.barThickness
-                height: Config.effectiveBarMeltRadius
-                anchors.top: leadCapsule.bottom
-                anchors.left: parent.left
-                color: root.barBackground
-                position: "topLeft"
-            }
-
-            ConcaveCorner {
-                visible: root.barPosition === "left" && mode === 2 && (Config.cfg && Config.cfg.barMeltEnabled !== false) && centerCapsule.visible
-                width: root.barThickness
-                height: Config.effectiveBarMeltRadius
-                anchors.bottom: centerCapsule.top
-                anchors.left: parent.left
-                color: root.barBackground
-                position: "bottomLeft"
-            }
-
-            ConcaveCorner {
-                visible: root.barPosition === "left" && mode === 2 && (Config.cfg && Config.cfg.barMeltEnabled !== false) && centerCapsule.visible
-                width: root.barThickness
-                height: Config.effectiveBarMeltRadius
-                anchors.top: centerCapsule.bottom
-                anchors.left: parent.left
-                color: root.barBackground
-                position: "topLeft"
-            }
-
-            ConcaveCorner {
-                visible: root.barPosition === "left" && mode === 2 && (Config.cfg && Config.cfg.barMeltEnabled !== false) && tailCapsule.visible
-                width: root.barThickness
-                height: Config.effectiveBarMeltRadius
-                anchors.bottom: tailCapsule.top
-                anchors.left: parent.left
-                color: root.barBackground
-                position: "bottomLeft"
-            }
-
-            ConcaveCorner {
-                visible: root.barPosition === "right" && mode === 2 && (Config.cfg && Config.cfg.barMeltEnabled !== false) && leadCapsule.visible
-                width: root.barThickness
-                height: Config.effectiveBarMeltRadius
-                anchors.top: leadCapsule.bottom
-                anchors.right: parent.right
-                color: root.barBackground
-                position: "topRight"
-            }
-
-            ConcaveCorner {
-                visible: root.barPosition === "right" && mode === 2 && (Config.cfg && Config.cfg.barMeltEnabled !== false) && centerCapsule.visible
-                width: root.barThickness
-                height: Config.effectiveBarMeltRadius
-                anchors.bottom: centerCapsule.top
-                anchors.right: parent.right
-                color: root.barBackground
-                position: "bottomRight"
-            }
-
-            ConcaveCorner {
-                visible: root.barPosition === "right" && mode === 2 && (Config.cfg && Config.cfg.barMeltEnabled !== false) && centerCapsule.visible
-                width: root.barThickness
-                height: Config.effectiveBarMeltRadius
-                anchors.top: centerCapsule.bottom
-                anchors.right: parent.right
-                color: root.barBackground
-                position: "topRight"
-            }
-
-            ConcaveCorner {
-                visible: root.barPosition === "right" && mode === 2 && (Config.cfg && Config.cfg.barMeltEnabled !== false) && tailCapsule.visible
-                width: root.barThickness
-                height: Config.effectiveBarMeltRadius
-                anchors.bottom: tailCapsule.top
-                anchors.right: parent.right
-                color: root.barBackground
-                position: "bottomRight"
+            // wall2: bottom screen wall (melts bar bottom corner, Full<->Island detachment, bottom-hugged popout & bottom Launcher)
+            wall2Rect: {
+                if (!Config.effectiveBarMeltEnabled)
+                    return Qt.rect(0, 0, 0, 0);
+                if (verticalLauncherHost.showing)
+                    return Qt.rect(0, parent.height + 1, parent.width, 32);
+                var extra = verticalPopoutHost.hugEnd ? verticalPopoutHost.blobCardRect.width : 0;
+                var w = root.barThickness + 2 + extra;
+                var wx = backgroundSurface.isLeftBar ? (backgroundSurface.barX - 2) : (backgroundSurface.barX + root.barThickness + 2 - w);
+                return Qt.rect(wx, parent.height + 1, w, 32);
             }
         }
     }
 
-    ConcaveCorner {
-        visible: root.barPosition === "left" && mode >= 1 && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (mode !== 2 || (root.hasLeftApplets && leadCapsule.height > 0))
-        opacity: backgroundSurface.opacity
-        width: Config.effectiveBarMeltRadius
-        height: Config.effectiveBarMeltRadius
-        anchors.top: backgroundSurface.top
-        anchors.left: backgroundSurface.right
-        color: root.barBackground
-        position: "topLeft"
-    }
-
-    ConcaveCorner {
-        visible: root.barPosition === "left" && mode >= 1 && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (mode !== 2 || (root.hasRightApplets && tailCapsule.height > 0))
-        opacity: backgroundSurface.opacity
-        width: Config.effectiveBarMeltRadius
-        height: Config.effectiveBarMeltRadius
-        anchors.bottom: backgroundSurface.bottom
-        anchors.left: backgroundSurface.right
-        color: root.barBackground
-        position: "bottomLeft"
-    }
-
-    ConcaveCorner {
-        visible: root.barPosition === "right" && mode >= 1 && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (mode !== 2 || (root.hasLeftApplets && leadCapsule.height > 0))
-        opacity: backgroundSurface.opacity
-        width: Config.effectiveBarMeltRadius
-        height: Config.effectiveBarMeltRadius
-        anchors.top: backgroundSurface.top
-        anchors.right: backgroundSurface.left
-        color: root.barBackground
-        position: "topRight"
-    }
-
-    ConcaveCorner {
-        visible: root.barPosition === "right" && mode >= 1 && (Config.cfg && Config.cfg.barMeltEnabled !== false) && (mode !== 2 || (root.hasRightApplets && tailCapsule.height > 0))
-        opacity: backgroundSurface.opacity
-        width: Config.effectiveBarMeltRadius
-        height: Config.effectiveBarMeltRadius
-        anchors.bottom: backgroundSurface.bottom
-        anchors.right: backgroundSurface.left
-        color: root.barBackground
-        position: "bottomRight"
-    }
-
-    Item {
+    LiquidPopoutHost {
         id: verticalControlPanelHost
 
-        visible: root.controlPanelOpen || verticalControlPanelHost.height > 1
         z: 3
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : 10
-        width: root.controlPanelOpen ? vControlPanelMenuHost.contentImplicitWidth : 200
-        height: root.controlPanelOpen ? vControlPanelMenuHost.contentImplicitHeight : 0
+        anchors.fill: parent
+        edge: "top"
+        allowedMenus: "controlpanel"
+        barThickness: 0
+        smoothK: Config.effectiveBarMeltEnabled ? Config.effectiveBarMeltRadius : 0
+        weldToBar: Config.effectiveBarMeltEnabled
+        allowWallHug: false
+        cardRadius: Config.effectiveBarMeltEnabled ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveMenuRadius
+        edgeGap: Config.effectiveBarMeltEnabled ? 0 : 10
 
-        ConcaveCorner {
-            visible: (Config.cfg && Config.cfg.barMeltEnabled !== false) && (root.controlPanelOpen || verticalControlPanelHost.height > 1)
-            opacity: (root.controlPanelOpen && verticalControlPanelHost.height > 8) ? 1 : 0
-            width: Config.effectiveBarMeltRadius
-            height: Config.effectiveBarMeltRadius
-            anchors.top: verticalControlPanelHost.top
-            anchors.right: verticalControlPanelHost.left
-            color: root.menuBackground
-            position: "topRight"
+        activeMenuName: root.activeMenuName
+        anchorAlong: -1
+        triggerSpan: 220
+        pendingControlPanelTab: root.pendingControlPanelTab
+        hoverMenusEnabled: root.hoverMenusEnabled
 
-            Behavior on opacity {
-                Anim {
-                    type: "effects"
-                    duration: 180
-                }
+        primary: root.primary
+        secondary: root.secondary
+        background: root.background
+        surfaceContainer: root.surfaceContainer
+        on_primary: root.on_primary
+        textColor: root.text
 
-            }
-
+        onRequestClose: root.closeMenus()
+        onRequestToggleMenu: function(menuName, zone) { root.toggleMenu(menuName, zone); }
+        onRequestOpenControlPanel: function(tab) { root.openControlPanel(tab, "center"); }
+        onPopoutHoverChanged: function(hovered) {
+            if (hovered) root.popoutBodyTouched = true;
+            root.updateControlPanelMenuHover(hovered);
         }
-
-        ConcaveCorner {
-            visible: (Config.cfg && Config.cfg.barMeltEnabled !== false) && (root.controlPanelOpen || verticalControlPanelHost.height > 1)
-            opacity: (root.controlPanelOpen && verticalControlPanelHost.height > 8) ? 1 : 0
-            width: Config.effectiveBarMeltRadius
-            height: Config.effectiveBarMeltRadius
-            anchors.top: verticalControlPanelHost.top
-            anchors.left: verticalControlPanelHost.right
-            color: root.menuBackground
-            position: "topLeft"
-
-            Behavior on opacity {
-                Anim {
-                    type: "effects"
-                    duration: 180
-                }
-
-            }
-
-        }
-
-        Rectangle {
-            id: vControlPanelBg
-
-            anchors.fill: parent
-            color: root.menuBackground
-            radius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : Config.effectiveMenuRadius
-            topLeftRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : Config.effectiveMenuRadius
-            topRightRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : Config.effectiveMenuRadius
-            bottomLeftRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? (root.controlPanelOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : Config.effectiveMenuRadius
-            bottomRightRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? (root.controlPanelOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : Config.effectiveMenuRadius
-            border.color: "transparent"
-            border.width: 0
-            clip: true
-
-            MouseArea {
-                anchors.fill: parent
-                onClicked: {
-                }
-            }
-
-            HoverHandler {
-                enabled: root.hoverMenusEnabled && root.controlPanelOpen
-                onHoveredChanged: root.updateControlPanelMenuHover(hovered)
-            }
-
-            MenuHost {
-                id: vControlPanelMenuHost
-
-                allowedMenu: "controlpanel"
-                zone: "center"
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.top: parent.top
-                width: parent.width
-                height: contentImplicitHeight
-                z: 1
-            }
-
-            Behavior on bottomLeftRadius {
-                Anim {
-                    type: "expressive"
-                    duration: 400
-                }
-
-            }
-
-            Behavior on bottomRightRadius {
-                Anim {
-                    type: "expressive"
-                    duration: 400
-                }
-
-            }
-
-        }
-
-        Behavior on height {
-            Anim {
-                type: "expressive"
-                duration: 450
-            }
-
-        }
-
-        Behavior on width {
-            Anim {
-                type: "expressive"
-                duration: 450
-            }
-
-        }
-
     }
 
-    Item {
+    LiquidPopoutHost {
         id: verticalLauncherHost
 
-        readonly property bool isDefaultLauncher: root.isDefaultLauncher
-        readonly property bool isLauncherOrWallpaperOpen: root.launcherOpen || root.wallpaperSelectorOpen || root.presetSelectorOpen
+        readonly property bool _sideIntegrated: root.isBarLauncherOwner && (root.activeMenuName === "launcher" || (!root.anyMenuOpen && root.lastMenuName === "launcher"))
 
-        visible: isDefaultLauncher && (isLauncherOrWallpaperOpen || verticalLauncherHost.height > 1)
         z: 3
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : 10
-        width: vLauncherMenuHost.contentImplicitWidth
-        height: isLauncherOrWallpaperOpen ? vLauncherMenuHost.contentImplicitHeight : 0
+        x: _sideIntegrated ? root.totalBarSlideX : 0
+        y: 0
+        width: parent.width
+        height: parent.height
+        visible: true
+        edge: _sideIntegrated ? root.barPosition : "bottom"
+        allowedMenus: "center"
+        barThickness: _sideIntegrated ? root.barThickness : 0
+        smoothK: Config.effectiveBarMeltEnabled ? Config.effectiveBarMeltRadius : 0
+        weldToBar: Config.effectiveBarMeltEnabled
+        allowWallHug: _sideIntegrated && Config.effectiveBarMeltEnabled && root.mode !== 0
+        cardRadius: Config.effectiveBarMeltEnabled ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveMenuRadius
+        edgeGap: Config.effectiveBarMeltEnabled ? 0 : 10
+        minBound: (_sideIntegrated && root.mode === 0) ? ((parent.height - root.contentSpan) * 0.5) : 0
+        maxBound: (_sideIntegrated && root.mode === 0) ? ((parent.height + root.contentSpan) * 0.5) : parent.height
 
-        ConcaveCorner {
-            visible: (Config.cfg && Config.cfg.barMeltEnabled !== false) && (verticalLauncherHost.isLauncherOrWallpaperOpen || verticalLauncherHost.height > 1)
-            opacity: (verticalLauncherHost.isLauncherOrWallpaperOpen && verticalLauncherHost.height > 8) ? 1 : 0
-            width: Config.effectiveBarMeltRadius
-            height: Config.effectiveBarMeltRadius
-            anchors.bottom: verticalLauncherHost.bottom
-            anchors.right: verticalLauncherHost.left
-            color: root.menuBackground
-            position: "bottomRight"
+        activeMenuName: (root.activeMenuName === "launcher" && !root.isBarLauncherOwner) ? "" : root.activeMenuName
+        anchorAlong: -1
+        triggerSpan: _sideIntegrated ? 180 : 220
+        pendingControlPanelTab: root.pendingControlPanelTab
+        hoverMenusEnabled: root.hoverMenusEnabled
 
-            Behavior on opacity {
-                Anim {
-                    type: "effects"
-                    duration: 180
-                }
-            }
-        }
+        primary: root.primary
+        secondary: root.secondary
+        background: root.background
+        surfaceContainer: root.surfaceContainer
+        on_primary: root.on_primary
+        textColor: root.text
 
-        ConcaveCorner {
-            visible: (Config.cfg && Config.cfg.barMeltEnabled !== false) && (verticalLauncherHost.isLauncherOrWallpaperOpen || verticalLauncherHost.height > 1)
-            opacity: (verticalLauncherHost.isLauncherOrWallpaperOpen && verticalLauncherHost.height > 8) ? 1 : 0
-            width: Config.effectiveBarMeltRadius
-            height: Config.effectiveBarMeltRadius
-            anchors.bottom: verticalLauncherHost.bottom
-            anchors.left: verticalLauncherHost.right
-            color: root.menuBackground
-            position: "bottomLeft"
-
-            Behavior on opacity {
-                Anim {
-                    type: "effects"
-                    duration: 180
-                }
-            }
-        }
-
-        Rectangle {
-            id: vLauncherBg
-
-            anchors.fill: parent
-            color: root.menuBackground
-            radius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : Config.effectiveMenuRadius
-            topLeftRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? (verticalLauncherHost.isLauncherOrWallpaperOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : Config.effectiveMenuRadius
-            topRightRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? (verticalLauncherHost.isLauncherOrWallpaperOpen ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveBarCapsuleRadius) : Config.effectiveMenuRadius
-            bottomLeftRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : Config.effectiveMenuRadius
-            bottomRightRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : Config.effectiveMenuRadius
-            border.color: "transparent"
-            border.width: 0
-            clip: true
-
-            MouseArea {
-                anchors.fill: parent
-                onClicked: {}
-            }
-
-            HoverHandler {
-                enabled: root.hoverMenusEnabled && root.isDefaultLauncher && (root.launcherOpen || root.wallpaperSelectorOpen || root.presetSelectorOpen)
-                onHoveredChanged: root.updateLauncherMenuHover(hovered)
-            }
-
-            MenuHost {
-                id: vLauncherMenuHost
-
-                allowedMenu: "center"
-                zone: "center"
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                width: parent.width
-                height: contentImplicitHeight
-                z: 1
-            }
-
-            Behavior on topLeftRadius {
-                Anim {
-                    type: "expressive"
-                    duration: 400
-                }
-            }
-
-            Behavior on topRightRadius {
-                Anim {
-                    type: "expressive"
-                    duration: 400
-                }
-            }
-        }
-
-        Behavior on height {
-            Anim {
-                type: "expressive"
-                duration: 450
-            }
+        onRequestClose: root.closeMenus()
+        onRequestToggleMenu: function(menuName, zone) { root.toggleMenu(menuName, zone); }
+        onRequestOpenControlPanel: function(tab) { root.openControlPanel(tab, "center"); }
+        onPopoutHoverChanged: function(hovered) {
+            if (hovered) root.popoutBodyTouched = true;
+            root.updateLauncherMenuHover(hovered);
         }
     }
 
@@ -1459,199 +1279,43 @@ PanelWindow {
         }
     }
 
-    Item {
+    LiquidPopoutHost {
         id: verticalPopoutHost
 
-        readonly property bool isPopoutMenu: root.displayedMenuName !== "controlpanel" && root.displayedMenuName !== "launcher" && root.displayedMenuName !== "wallpaper" && root.displayedMenuName !== "presets"
-
-        visible: isPopoutMenu && (root.anyMenuOpen || verticalPopoutHost.width > 1)
         z: 3
-        x: {
-            var gap = (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : 8;
-            if (root.barPosition === "right")
-                return parent.width - width - root.barThickness - gap;
-            return root.barThickness + gap;
-        }
-        anchors.top: parent.top
-        anchors.topMargin: root.popoutTargetY
-        width: (root.anyMenuOpen && isPopoutMenu) ? vPopoutMenuHost.contentImplicitWidth : 0
-        height: vPopoutMenuHost.contentImplicitHeight
+        x: root.barSlideX
+        y: 0
+        width: parent.width
+        height: parent.height
 
-        HoverHandler {
-            enabled: root.hoverMenusEnabled && verticalPopoutHost.visible && verticalPopoutHost.width > 10
-            onHoveredChanged: root.updateMenuHover(hovered)
-        }
+        edge: root.barPosition
+        allowedMenus: "popout"
+        barThickness: root.barThickness
+        smoothK: Config.effectiveBarMeltEnabled ? Config.effectiveBarMeltRadius : 0
+        weldToBar: Config.effectiveBarMeltEnabled
+        allowWallHug: Config.effectiveBarMeltEnabled && root.mode !== 0
+        cardRadius: Config.effectiveBarMeltEnabled ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveMenuRadius
+        edgeGap: Config.effectiveBarMeltEnabled ? 0 : 8
+        minBound: root.mode === 0 ? ((parent.height - root.contentSpan) * 0.5) : 0
+        maxBound: root.mode === 0 ? ((parent.height + root.contentSpan) * 0.5) : parent.height
 
-        ConcaveCorner {
-            visible: root.barPosition === "left" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && verticalPopoutHost.isPopoutMenu && (root.anyMenuOpen || verticalPopoutHost.width > 1) && !root.isPopoutDockedToTop
-            opacity: (root.anyMenuOpen && verticalPopoutHost.isPopoutMenu && verticalPopoutHost.width > 8) ? 1 : 0
-            width: Config.effectiveBarMeltRadius
-            height: Config.effectiveBarMeltRadius
-            anchors.bottom: verticalPopoutHost.top
-            anchors.left: verticalPopoutHost.left
-            color: root.menuBackground
-            position: "bottomLeft"
+        activeMenuName: root.activeMenuName
+        anchorAlong: root.activeAppletCenterY
+        triggerSpan: root.activeAppletSpan
+        pendingControlPanelTab: root.pendingControlPanelTab
+        hoverMenusEnabled: root.hoverMenusEnabled
 
-            Behavior on opacity {
-                Anim {
-                    type: "effects"
-                    duration: 180
-                }
+        primary: root.primary
+        secondary: root.secondary
+        background: root.background
+        surfaceContainer: root.surfaceContainer
+        on_primary: root.on_primary
+        textColor: root.text
 
-            }
-
-        }
-
-        ConcaveCorner {
-            visible: root.barPosition === "left" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && verticalPopoutHost.isPopoutMenu && (root.anyMenuOpen || verticalPopoutHost.width > 1) && !root.isPopoutDockedToBottom
-            opacity: (root.anyMenuOpen && verticalPopoutHost.isPopoutMenu && verticalPopoutHost.width > 8) ? 1 : 0
-            width: Config.effectiveBarMeltRadius
-            height: Config.effectiveBarMeltRadius
-            anchors.top: verticalPopoutHost.bottom
-            anchors.left: verticalPopoutHost.left
-            color: root.menuBackground
-            position: "topLeft"
-
-            Behavior on opacity {
-                Anim {
-                    type: "effects"
-                    duration: 180
-                }
-
-            }
-
-        }
-
-        ConcaveCorner {
-            visible: root.barPosition === "right" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && verticalPopoutHost.isPopoutMenu && (root.anyMenuOpen || verticalPopoutHost.width > 1) && !root.isPopoutDockedToTop
-            opacity: (root.anyMenuOpen && verticalPopoutHost.isPopoutMenu && verticalPopoutHost.width > 8) ? 1 : 0
-            width: Config.effectiveBarMeltRadius
-            height: Config.effectiveBarMeltRadius
-            anchors.bottom: verticalPopoutHost.top
-            anchors.right: verticalPopoutHost.right
-            color: root.menuBackground
-            position: "bottomRight"
-
-            Behavior on opacity {
-                Anim {
-                    type: "effects"
-                    duration: 180
-                }
-
-            }
-
-        }
-
-        ConcaveCorner {
-            visible: root.barPosition === "right" && (Config.cfg && Config.cfg.barMeltEnabled !== false) && verticalPopoutHost.isPopoutMenu && (root.anyMenuOpen || verticalPopoutHost.width > 1) && !root.isPopoutDockedToBottom
-            opacity: (root.anyMenuOpen && verticalPopoutHost.isPopoutMenu && verticalPopoutHost.width > 8) ? 1 : 0
-            width: Config.effectiveBarMeltRadius
-            height: Config.effectiveBarMeltRadius
-            anchors.top: verticalPopoutHost.bottom
-            anchors.right: verticalPopoutHost.right
-            color: root.menuBackground
-            position: "topRight"
-
-            Behavior on opacity {
-                Anim {
-                    type: "effects"
-                    duration: 180
-                }
-
-            }
-
-        }
-
-        Rectangle {
-            id: vPopoutBg
-
-            anchors.fill: parent
-            color: root.menuBackground
-            radius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? 0 : Config.effectiveMenuRadius
-            topLeftRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? (root.barPosition === "right" ? (root.isPopoutDockedToTop ? 0 : Math.round(Config.effectiveBarCapsuleRadius * 1.33)) : 0) : Config.effectiveMenuRadius
-            bottomLeftRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? (root.barPosition === "right" ? (root.isPopoutDockedToBottom ? 0 : Math.round(Config.effectiveBarCapsuleRadius * 1.33)) : 0) : Config.effectiveMenuRadius
-            topRightRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? (root.barPosition === "left" ? (root.isPopoutDockedToTop ? 0 : Math.round(Config.effectiveBarCapsuleRadius * 1.33)) : 0) : Config.effectiveMenuRadius
-            bottomRightRadius: (Config.cfg && Config.cfg.barMeltEnabled !== false) ? (root.barPosition === "left" ? (root.isPopoutDockedToBottom ? 0 : Math.round(Config.effectiveBarCapsuleRadius * 1.33)) : 0) : Config.effectiveMenuRadius
-            border.color: "transparent"
-            border.width: 0
-            clip: true
-
-            MouseArea {
-                anchors.fill: parent
-                onClicked: {
-                }
-            }
-
-            MenuHost {
-                id: vPopoutMenuHost
-
-                allowedMenu: "popout"
-                zone: root.displayedMenuZone
-                x: root.barPosition === "right" ? (parent.width - width) : 0
-                anchors.top: parent.top
-                width: contentImplicitWidth
-                height: contentImplicitHeight
-                z: 1
-            }
-
-            Behavior on topLeftRadius {
-                Anim {
-                    type: "expressive"
-                    duration: 400
-                }
-
-            }
-
-            Behavior on bottomLeftRadius {
-                Anim {
-                    type: "expressive"
-                    duration: 400
-                }
-
-            }
-
-            Behavior on topRightRadius {
-                Anim {
-                    type: "expressive"
-                    duration: 400
-                }
-
-            }
-
-            Behavior on bottomRightRadius {
-                Anim {
-                    type: "expressive"
-                    duration: 400
-                }
-
-            }
-
-        }
-
-        Behavior on anchors.topMargin {
-            Anim {
-                type: "emphasized"
-                duration: 250
-            }
-
-        }
-
-        Behavior on width {
-            Anim {
-                type: "expressive"
-                duration: 450
-            }
-
-        }
-
-        Behavior on height {
-            Anim {
-                type: "expressive"
-                duration: 450
-            }
-
-        }
-
+        onRequestClose: root.closeMenus()
+        onRequestToggleMenu: function(menuName, zone) { root.toggleMenu(menuName, zone); }
+        onRequestOpenControlPanel: function(tab) { root.openControlPanel(tab, "center"); }
+        onPopoutHoverChanged: function(hovered) { root.updateMenuHover(hovered); }
     }
 
     Component {
@@ -1666,12 +1330,7 @@ PanelWindow {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado" || Config.cfg.launcherPosition === "zen" || Config.cfg.launcherPosition === "zen mode"))
-                        MenuService.toggleLauncherRequested(root.screen ? root.screen.name : "");
-                    else
-                        root.toggleMenu("launcher", "center");
-                }
+                onClicked: MenuService.toggleLauncherRequested(root.screen ? root.screen.name : "")
             }
         }
     }
@@ -1702,6 +1361,9 @@ PanelWindow {
         id: playerComponent
 
         VerticalPlayer {
+            id: vPlayerWidget
+            Component.onCompleted: root.registerWidgetItem("player", vPlayerWidget)
+            Component.onDestruction: root.unregisterWidgetItem("player", vPlayerWidget)
             viewMode: root.centerViewMode
             onScrollRequested: (delta) => {
                 root.cycleCenterViewMode(delta);
@@ -1740,6 +1402,8 @@ PanelWindow {
 
         Clipboard {
             id: clipWidget
+            Component.onCompleted: root.registerWidgetItem("clipboard", clipWidget)
+            Component.onDestruction: root.unregisterWidgetItem("clipboard", clipWidget)
 
             onClicked: {
                 root.toggleWidgetMenu("clipboard", parent ? parent.targetZone : "right", clipWidget);
@@ -1755,6 +1419,8 @@ PanelWindow {
 
         Volume {
             id: volWidget
+            Component.onCompleted: root.registerWidgetItem("volume", volWidget)
+            Component.onDestruction: root.unregisterWidgetItem("volume", volWidget)
 
             onClicked: {
                 root.toggleWidgetMenu("volume", parent ? parent.targetZone : "right", volWidget);
@@ -1770,6 +1436,8 @@ PanelWindow {
 
         Bluetooth {
             id: btWidget
+            Component.onCompleted: root.registerWidgetItem("bluetooth", btWidget)
+            Component.onDestruction: root.unregisterWidgetItem("bluetooth", btWidget)
 
             onClicked: {
                 root.toggleWidgetMenu("bluetooth", parent ? parent.targetZone : "right", btWidget);
@@ -1785,6 +1453,8 @@ PanelWindow {
 
         Wifi {
             id: wifiWidget
+            Component.onCompleted: root.registerWidgetItem("wifi", wifiWidget)
+            Component.onDestruction: root.unregisterWidgetItem("wifi", wifiWidget)
 
             onClicked: {
                 root.toggleWidgetMenu("wifi", parent ? parent.targetZone : "right", wifiWidget);
@@ -1800,6 +1470,8 @@ PanelWindow {
 
         Battery {
             id: batWidget
+            Component.onCompleted: root.registerWidgetItem("battery", batWidget)
+            Component.onDestruction: root.unregisterWidgetItem("battery", batWidget)
 
             onClicked: {
                 root.toggleWidgetMenu("battery", parent ? parent.targetZone : "right", batWidget);
@@ -1835,6 +1507,8 @@ PanelWindow {
 
         PowerButton {
             id: pwrWidget
+            Component.onCompleted: root.registerWidgetItem("power", pwrWidget)
+            Component.onDestruction: root.unregisterWidgetItem("power", pwrWidget)
 
             onClicked: {
                 root.toggleWidgetMenu("power", parent ? parent.targetZone : "right", pwrWidget);
@@ -1889,6 +1563,8 @@ PanelWindow {
 
         Brightness {
             id: brightWidget
+            Component.onCompleted: root.registerWidgetItem("brightness", brightWidget)
+            Component.onDestruction: root.unregisterWidgetItem("brightness", brightWidget)
 
             onClicked: {
                 root.toggleWidgetMenu("brightness", parent ? parent.targetZone : "right", brightWidget);
@@ -1918,9 +1594,10 @@ PanelWindow {
         z: 1
         width: root.barThickness
         height: parent.height
-        x: root.barPosition === "right" ? (parent.width - width + root.barSlideX) : root.barSlideX
+        x: root.barPosition === "right" ? (parent.width - width + root.totalBarSlideX) : root.totalBarSlideX
         anchors.verticalCenter: parent.verticalCenter
         visible: (Config.cfg && Config.cfg.barVisualizerEnabled !== undefined) ? Config.cfg.barVisualizerEnabled : false
+        opacity: root.relocateContentAlpha
         clip: true
 
         BarVisualizer {
@@ -1941,10 +1618,10 @@ PanelWindow {
         z: 4
         enabled: !DesktopWidgetService.diyModeActive
         width: root.barThickness
-        height: capsulesContainer.height
-        x: root.barPosition === "right" ? (parent.width - width + root.barSlideX) : root.barSlideX
+        height: mode === 2 ? parent.height : root.contentSpan
+        x: root.barPosition === "right" ? (parent.width - width + root.totalBarSlideX) : root.totalBarSlideX
         anchors.verticalCenter: parent.verticalCenter
-        opacity: root.diyOpacityFactor
+        opacity: root.diyOpacityFactor * root.relocateContentAlpha
 
         Behavior on opacity {
             NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
@@ -2001,9 +1678,20 @@ PanelWindow {
         Column {
             id: centerElementsLayout
 
-            visible: mode !== 2 || root.hasCenterApplets
+            visible: (mode !== 2 || root.hasCenterApplets) && opacity > 0.005
             anchors.centerIn: parent
             spacing: Config.effectiveBarWidgetSpacing
+            opacity: root.isBarIntegratedLauncher ? 0.0 : 1.0
+            scale: root.isBarIntegratedLauncher ? 0.88 : 1.0
+            enabled: !root.isBarIntegratedLauncher
+
+            Behavior on opacity {
+                NumberAnimation { duration: Motion.dur(150); easing.type: Easing.OutCubic }
+            }
+
+            Behavior on scale {
+                NumberAnimation { duration: Motion.dur(180); easing.type: Easing.OutCubic }
+            }
 
             Behavior on spacing {
                 NumberAnimation {
@@ -2076,354 +1764,6 @@ PanelWindow {
         centerLayout: centerElementsLayout
         rightLayout: rightElementsLayout
     }
-
-    }
-
-    component MenuHost: Item {
-        id: mh
-
-        required property string zone
-        property string allowedMenu: ""
-        readonly property string currentMenu: (allowedMenu !== "" && allowedMenu !== "popout" && allowedMenu !== "center")
-            ? allowedMenu
-            : (root.activeMenuName !== "" ? root.activeMenuName : root.lastMenuName)
-        readonly property real contentImplicitWidth: {
-            var m = currentMenu;
-            var fallback = root.getMenuWidth(m);
-            if ((m === "controlpanel" || m === "controlPanel") && loaderControlPanel.item && loaderControlPanel.item.implicitWidth > 0)
-                return loaderControlPanel.item.implicitWidth;
-
-            if (m === "launcher" && loaderLauncher.item && loaderLauncher.item.implicitWidth > 0)
-                return loaderLauncher.item.implicitWidth;
-
-            if (m === "wallpaper" && loaderWallpaper.item && loaderWallpaper.item.implicitWidth > 0)
-                return loaderWallpaper.item.implicitWidth;
-
-            if (m === "presets" && loaderPresets.item && loaderPresets.item.implicitWidth > 0)
-                return loaderPresets.item.implicitWidth;
-
-            if (m === "player" && loaderPlayer.item && loaderPlayer.item.implicitWidth > 0)
-                return loaderPlayer.item.implicitWidth;
-
-            if (m === "wifi" && loaderWifi.item && loaderWifi.item.implicitWidth > 0)
-                return loaderWifi.item.implicitWidth;
-
-            if (m === "bluetooth" && loaderBluetooth.item && loaderBluetooth.item.implicitWidth > 0)
-                return loaderBluetooth.item.implicitWidth;
-
-            if (m === "battery" && loaderBattery.item && loaderBattery.item.implicitWidth > 0)
-                return loaderBattery.item.implicitWidth;
-
-            if (m === "power" && loaderPower.item && loaderPower.item.implicitWidth > 0)
-                return loaderPower.item.implicitWidth;
-
-            if (m === "volume" && loaderVolume.item && loaderVolume.item.implicitWidth > 0)
-                return loaderVolume.item.implicitWidth;
-
-            if (m === "clipboard" && loaderClipboard.item && loaderClipboard.item.implicitWidth > 0)
-                return loaderClipboard.item.implicitWidth;
-
-            return fallback;
-        }
-        readonly property real contentImplicitHeight: {
-            var m = currentMenu;
-            var fallback = root.getMenuHeight(m);
-            if ((m === "controlpanel" || m === "controlPanel") && loaderControlPanel.item && loaderControlPanel.item.implicitHeight > 0)
-                return loaderControlPanel.item.implicitHeight;
-
-            if (m === "launcher" && loaderLauncher.item && loaderLauncher.item.implicitHeight > 0)
-                return loaderLauncher.item.implicitHeight;
-
-            if (m === "wallpaper" && loaderWallpaper.item && loaderWallpaper.item.implicitHeight > 0)
-                return loaderWallpaper.item.implicitHeight;
-
-            if (m === "presets" && loaderPresets.item && loaderPresets.item.implicitHeight > 0)
-                return loaderPresets.item.implicitHeight;
-
-            if (m === "player" && loaderPlayer.item && loaderPlayer.item.implicitHeight > 0)
-                return loaderPlayer.item.implicitHeight;
-
-            if (m === "wifi" && loaderWifi.item && loaderWifi.item.implicitHeight > 0)
-                return loaderWifi.item.implicitHeight;
-
-            if (m === "bluetooth" && loaderBluetooth.item && loaderBluetooth.item.implicitHeight > 0)
-                return loaderBluetooth.item.implicitHeight;
-
-            if (m === "battery" && loaderBattery.item && loaderBattery.item.implicitHeight > 0)
-                return loaderBattery.item.implicitHeight;
-
-            if (m === "power" && loaderPower.item && loaderPower.item.implicitHeight > 0)
-                return loaderPower.item.implicitHeight;
-
-            if (m === "volume" && loaderVolume.item && loaderVolume.item.implicitHeight > 0)
-                return loaderVolume.item.implicitHeight;
-
-            if (m === "clipboard" && loaderClipboard.item && loaderClipboard.item.implicitHeight > 0)
-                return loaderClipboard.item.implicitHeight;
-
-            return fallback;
-        }
-
-        Loader {
-            id: loaderControlPanel
-
-            property bool _loaded: false
-
-            width: item ? item.implicitWidth : root.getMenuWidth("controlpanel")
-            height: item ? item.implicitHeight : root.getMenuHeight("controlpanel")
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            active: (mh.allowedMenu === "controlpanel") && (_loaded || (mh.currentMenu === "controlpanel" || mh.currentMenu === "controlPanel"))
-            visible: (mh.allowedMenu === "controlpanel") && (mh.currentMenu === "controlpanel" || mh.currentMenu === "controlPanel")
-            onLoaded: _loaded = true
-
-            sourceComponent: Component {
-                ControlPanel {
-                    visible: loaderControlPanel.visible
-                    primary: root.primary
-                    secondary: root.secondary
-                    background: root.background
-                    surfaceContainer: root.surfaceContainer
-                    on_primary: root.on_primary
-                    text: root.text
-                    activeTab: root.pendingControlPanelTab
-                    onHideMenu: {
-                        root.closeMenus();
-                    }
-                }
-
-            }
-
-        }
-
-        Loader {
-            id: loaderLauncher
-
-            width: item ? item.implicitWidth : root.getMenuWidth("launcher")
-            height: item ? item.implicitHeight : root.getMenuHeight("launcher")
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            active: (mh.allowedMenu === "launcher" || mh.allowedMenu === "center") && mh.currentMenu === "launcher"
-            visible: active
-            onLoaded: {
-                if (item)
-                    item.forceActiveFocus();
-            }
-
-            sourceComponent: Component {
-                AppLauncher {
-                    isOpen: root.activeMenuName === "launcher"
-                    onRequestWallpaper: {
-                        root.toggleMenu("wallpaper", "center");
-                    }
-                    onRequestPresets: {
-                        root.toggleMenu("presets", "center");
-                    }
-                    onHideLauncher: {
-                        root.closeMenus();
-                    }
-                    onRequestOpenMenu: function(name, tab) {
-                        root.closeMenus();
-                        if (tab && tab !== "")
-                            root.pendingControlPanelTab = tab;
-
-                        Qt.callLater(function() {
-                            root.toggleMenu(name, "center");
-                        });
-                    }
-                }
-            }
-        }
-
-        Loader {
-            id: loaderWallpaper
-
-            anchors.fill: parent
-            active: (mh.allowedMenu === "wallpaper" || mh.allowedMenu === "center") && mh.currentMenu === "wallpaper"
-            visible: active
-            onLoaded: {
-                if (item)
-                    item.forceActiveFocus();
-            }
-
-            sourceComponent: Component {
-                WallpaperSelector {
-                }
-            }
-        }
-
-        Loader {
-            id: loaderPresets
-
-            anchors.fill: parent
-            active: (mh.allowedMenu === "presets" || mh.allowedMenu === "center") && mh.currentMenu === "presets"
-            visible: active
-            onLoaded: {
-                if (item)
-                    item.forceActiveFocus();
-            }
-
-            sourceComponent: Component {
-                PresetSelector {
-                }
-            }
-        }
-
-        Loader {
-            id: loaderPlayer
-
-            width: item ? item.implicitWidth : mh.contentImplicitWidth
-            height: item ? item.implicitHeight : mh.contentImplicitHeight
-            anchors.top: parent.top
-            x: root.barPosition === "right" ? (parent.width - width) : 0
-            active: mh.allowedMenu === "popout" && mh.currentMenu === "player"
-            visible: active
-
-            sourceComponent: Component {
-                PlayerMenu {
-                    primary: root.primary
-                    secondary: root.secondary
-                    background: root.background
-                    surfaceContainer: root.surfaceContainer
-                    on_primary: root.on_primary
-                    text: root.text
-                    onHideMenu: {
-                        root.closeMenus();
-                    }
-                }
-
-            }
-
-        }
-
-        Loader {
-            id: loaderWifi
-
-            width: item ? item.implicitWidth : mh.contentImplicitWidth
-            height: item ? item.implicitHeight : mh.contentImplicitHeight
-            anchors.top: parent.top
-            x: root.barPosition === "right" ? (parent.width - width) : 0
-            active: mh.allowedMenu === "popout" && mh.currentMenu === "wifi"
-            visible: active
-
-            sourceComponent: Component {
-                WifiMenu {
-                }
-
-            }
-
-        }
-
-        Loader {
-            id: loaderBluetooth
-
-            width: item ? item.implicitWidth : mh.contentImplicitWidth
-            height: item ? item.implicitHeight : mh.contentImplicitHeight
-            anchors.top: parent.top
-            x: root.barPosition === "right" ? (parent.width - width) : 0
-            active: mh.allowedMenu === "popout" && mh.currentMenu === "bluetooth"
-            visible: active
-
-            sourceComponent: Component {
-                BluetoothMenu {
-                }
-
-            }
-
-        }
-
-        Loader {
-            id: loaderBattery
-
-            width: item ? item.implicitWidth : mh.contentImplicitWidth
-            height: item ? item.implicitHeight : mh.contentImplicitHeight
-            anchors.top: parent.top
-            x: root.barPosition === "right" ? (parent.width - width) : 0
-            active: mh.allowedMenu === "popout" && mh.currentMenu === "battery"
-            visible: active
-
-            sourceComponent: Component {
-                BatteryMenu {
-                }
-
-            }
-
-        }
-
-        Loader {
-            id: loaderPower
-
-            width: item ? item.implicitWidth : mh.contentImplicitWidth
-            height: item ? item.implicitHeight : mh.contentImplicitHeight
-            anchors.top: parent.top
-            x: root.barPosition === "right" ? (parent.width - width) : 0
-            active: mh.allowedMenu === "popout" && mh.currentMenu === "power"
-            visible: active
-
-            sourceComponent: Component {
-                BarPowerMenu {
-                }
-
-            }
-
-        }
-
-        Loader {
-            id: loaderVolume
-
-            width: item ? item.implicitWidth : mh.contentImplicitWidth
-            height: item ? item.implicitHeight : mh.contentImplicitHeight
-            anchors.top: parent.top
-            x: root.barPosition === "right" ? (parent.width - width) : 0
-            active: mh.allowedMenu === "popout" && mh.currentMenu === "volume"
-            visible: active
-
-            sourceComponent: Component {
-                VolumeMenu {
-                }
-
-            }
-
-        }
-
-        Loader {
-            id: loaderBrightness
-
-            width: item ? item.implicitWidth : mh.contentImplicitWidth
-            height: item ? item.implicitHeight : mh.contentImplicitHeight
-            anchors.top: parent.top
-            x: root.barPosition === "right" ? (parent.width - width) : 0
-            active: mh.allowedMenu === "popout" && mh.currentMenu === "brightness"
-            visible: active
-
-            sourceComponent: Component {
-                BrightnessMenu {
-                }
-
-            }
-
-        }
-
-        Loader {
-            id: loaderClipboard
-
-            width: item ? item.implicitWidth : mh.contentImplicitWidth
-            height: item ? item.implicitHeight : mh.contentImplicitHeight
-            anchors.top: parent.top
-            x: root.barPosition === "right" ? (parent.width - width) : 0
-            active: mh.allowedMenu === "popout" && mh.currentMenu === "clipboard"
-            visible: active
-
-            sourceComponent: Component {
-                ClipboardMenu {
-                    onHideMenu: {
-                        root.closeMenus();
-                    }
-                }
-
-            }
-
-        }
 
     }
 
@@ -2582,6 +1922,18 @@ PanelWindow {
 
     }
 
+    readonly property rect _hoverMaskRect: {
+        if (!root.anyMenuOpen || !root.menuOpenedByHover || root._fullScreenMaskActive)
+            return Qt.rect(0, 0, 0, 0);
+        if (verticalPopoutHost.isOpen)
+            return verticalPopoutHost.inputMaskRect;
+        if (verticalControlPanelHost.isOpen)
+            return verticalControlPanelHost.inputMaskRect;
+        if (verticalLauncherHost.isOpen)
+            return verticalLauncherHost.inputMaskRect;
+        return Qt.rect(0, 0, 0, 0);
+    }
+
     mask: Region {
         Region {
             x: root.maskX
@@ -2591,11 +1943,18 @@ PanelWindow {
         }
 
         Region {
-            item: (!DesktopWidgetService.diyModeActive && root.hoverMenusEnabled && !root.isAnyMenuOpenOrClosing) ? cpTopEdgeSensor : null
+            x: root._hoverMaskRect.x
+            y: root._hoverMaskRect.y
+            width: root._hoverMaskRect.width
+            height: root._hoverMaskRect.height
         }
 
         Region {
-            item: (!DesktopWidgetService.diyModeActive && root.hoverMenusEnabled && root.isDefaultLauncher && !root.isAnyMenuOpenOrClosing) ? launcherBottomEdgeSensor : null
+            item: (!DesktopWidgetService.diyModeActive && root.hoverMenusEnabled && (!root.isAnyMenuOpenOrClosing || root.controlPanelOpen)) ? cpTopEdgeSensor : null
+        }
+
+        Region {
+            item: (!DesktopWidgetService.diyModeActive && root.hoverMenusEnabled && root.isDefaultLauncher && (!root.isAnyMenuOpenOrClosing || root.launcherOpen)) ? launcherBottomEdgeSensor : null
         }
     }
 

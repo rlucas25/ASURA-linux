@@ -17,23 +17,38 @@ Item {
     property color secondary: Colors.cfg.secondary
     property color warning: Colors.cfg.warning
     property color success: Colors.cfg.success
+    property string confirmForgetAddress: ""
 
     implicitWidth: 360
     implicitHeight: 460
     clip: true
 
-    MenuEntrance {
-        id: btEntrance
-        active: root.visible
-        duration: 320
-        startOffsetY: 14
+    Timer {
+        id: scanDelayTimer
+        interval: 420
+        repeat: false
+        onTriggered: {
+            if (root.visible && BluetoothService.bluetoothEnabled)
+                BluetoothService.startScan();
+        }
     }
 
     onVisibleChanged: {
         if (visible && BluetoothService.bluetoothEnabled) {
-            BluetoothService.startScan();
-        } else if (!visible && BluetoothService.isScanning) {
-            BluetoothService.stopScan();
+            scanDelayTimer.restart();
+        } else if (!visible) {
+            scanDelayTimer.stop();
+            root.confirmForgetAddress = "";
+            if (BluetoothService.isScanning)
+                BluetoothService.stopScan();
+        }
+    }
+
+    Connections {
+        target: BluetoothService
+        function onBluetoothEnabledChanged() {
+            if (!BluetoothService.bluetoothEnabled)
+                root.confirmForgetAddress = "";
         }
     }
 
@@ -41,10 +56,6 @@ Item {
         anchors.fill: parent
         anchors.margins: 14
         spacing: 10
-        opacity: btEntrance.opacity
-        transform: Translate {
-            y: btEntrance.offsetY
-        }
 
         // M3 Header Card (matches Settings > Connected Devices > Bluetooth)
         Rectangle {
@@ -291,83 +302,294 @@ Item {
                         id: connCard
                         required property var modelData
                         readonly property string devName: BluetoothService.getDeviceDisplayName(modelData)
+                        readonly property bool confirmOpen: root.confirmForgetAddress !== "" && root.confirmForgetAddress === connCard.modelData.address
 
                         Layout.fillWidth: true
-                        implicitHeight: 56
+                        implicitHeight: connCardCol.implicitHeight + 20
                         radius: Config.m3ItemRadius
                         color: Colors.m3SecondaryContainer
+                        clip: true
 
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 10
-                            spacing: 10
+                        Behavior on implicitHeight {
+                            NumberAnimation { duration: Motion.dur(180); easing.type: Easing.OutCubic }
+                        }
 
-                            Rectangle {
-                                implicitWidth: 34
-                                implicitHeight: 34
-                                radius: Config.m3PillRadius(width)
-                                color: Qt.alpha(Colors.m3OnSecondaryContainer, 0.14)
+                        ColumnLayout {
+                            id: connCardCol
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 10
+                            spacing: 0
 
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: BluetoothService.getDeviceIcon(connCard.modelData.icon, connCard.devName)
-                                    font.family: "Material Symbols Rounded"
-                                    font.pixelSize: 18
-                                    color: Colors.m3OnSecondaryContainer
-                                }
-                            }
-
-                            ColumnLayout {
+                            RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 1
+                                implicitHeight: 36
+                                spacing: 10
 
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: connCard.devName
-                                    font.family: "Google Sans"
-                                    font.pixelSize: 13
-                                    font.bold: true
-                                    color: Colors.m3OnSecondaryContainer
-                                    elide: Text.ElideRight
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    implicitWidth: 36
+                                    implicitHeight: 36
+                                    radius: Config.m3PillRadius(width)
+                                    color: Qt.alpha(Colors.m3OnSecondaryContainer, 0.14)
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: BluetoothService.getDeviceIcon(connCard.modelData.icon, connCard.devName)
+                                        font.family: "Material Symbols Rounded"
+                                        font.pixelSize: 19
+                                        color: Colors.m3OnSecondaryContainer
+                                    }
                                 }
 
-                                Text {
+                                ColumnLayout {
                                     Layout.fillWidth: true
-                                    text: connCard.modelData.battery !== undefined && connCard.modelData.battery >= 0
-                                        ? qsTr("Connected • %1%").arg(connCard.modelData.battery)
-                                        : (connCard.modelData.address || qsTr("Connected"))
-                                    font.family: "Google Sans"
-                                    font.pixelSize: 11
-                                    color: Qt.alpha(Colors.m3OnSecondaryContainer, 0.78)
-                                    elide: Text.ElideRight
+                                    Layout.minimumWidth: 0
+                                    Layout.alignment: Qt.AlignVCenter
+                                    spacing: 1
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: connCard.devName
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 13
+                                        font.bold: true
+                                        color: Colors.m3OnSecondaryContainer
+                                        elide: Text.ElideRight
+                                        maximumLineCount: 1
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: connCard.modelData.battery !== undefined && connCard.modelData.battery >= 0
+                                            ? qsTr("Connected • %1%").arg(connCard.modelData.battery)
+                                            : (connCard.modelData.address || qsTr("Connected"))
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 11
+                                        color: Qt.alpha(Colors.m3OnSecondaryContainer, 0.78)
+                                        elide: Text.ElideRight
+                                        maximumLineCount: 1
+                                    }
+                                }
+
+                                Row {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    spacing: 6
+
+                                    // Disconnect compact icon button
+                                    Rectangle {
+                                        width: 30
+                                        height: 30
+                                        radius: Config.m3PillRadius(width)
+                                        color: btDiscMa.pressed
+                                            ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.28)
+                                            : (btDiscMa.containsMouse
+                                                ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.22)
+                                                : Qt.alpha(Colors.m3OnSecondaryContainer, 0.12))
+
+                                        Accessible.role: Accessible.Button
+                                        Accessible.name: qsTr("Disconnect")
+
+                                        Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "link_off"
+                                            font.family: "Material Symbols Rounded"
+                                            font.pixelSize: 16
+                                            color: Colors.m3OnSecondaryContainer
+                                        }
+
+                                        MouseArea {
+                                            id: btDiscMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (connCard.confirmOpen)
+                                                    root.confirmForgetAddress = "";
+                                                BluetoothService.disconnectDevice(connCard.modelData.address);
+                                            }
+                                        }
+
+                                        ToolTip {
+                                            id: btDiscTip
+                                            visible: btDiscMa.containsMouse
+                                            delay: 350
+                                            text: qsTr("Disconnect")
+                                            font.family: "Google Sans"
+                                            font.pixelSize: 11
+                                            topPadding: 5
+                                            bottomPadding: 5
+                                            leftPadding: 9
+                                            rightPadding: 9
+                                            contentItem: Text {
+                                                text: btDiscTip.text
+                                                font: btDiscTip.font
+                                                color: Colors.cfg.textBright
+                                            }
+                                            background: Rectangle {
+                                                radius: Config.scaledRadius(8)
+                                                color: Colors.m3SurfaceContainerHigh
+                                                border.width: 1
+                                                border.color: Qt.alpha(Colors.cfg.outlineVariant, 0.35)
+                                            }
+                                        }
+                                    }
+
+                                    // Forget compact icon button (distinct destructive tint + toggles confirm row)
+                                    Rectangle {
+                                        width: 30
+                                        height: 30
+                                        radius: Config.m3PillRadius(width)
+                                        color: btConnForgetMa.pressed
+                                            ? Qt.alpha(Colors.cfg.error, 0.34)
+                                            : (connCard.confirmOpen
+                                                ? Qt.alpha(Colors.cfg.error, 0.28)
+                                                : (btConnForgetMa.containsMouse
+                                                    ? Qt.alpha(Colors.cfg.error, 0.24)
+                                                    : Qt.alpha(Colors.cfg.error, 0.14)))
+
+                                        Accessible.role: Accessible.Button
+                                        Accessible.name: qsTr("Forget device")
+
+                                        Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "delete"
+                                            font.family: "Material Symbols Rounded"
+                                            font.pixelSize: 16
+                                            color: Colors.cfg.error
+                                        }
+
+                                        MouseArea {
+                                            id: btConnForgetMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.confirmForgetAddress = connCard.confirmOpen ? "" : connCard.modelData.address
+                                        }
+
+                                        ToolTip {
+                                            id: btConnForgetTip
+                                            visible: btConnForgetMa.containsMouse && !connCard.confirmOpen
+                                            delay: 350
+                                            text: qsTr("Forget device")
+                                            font.family: "Google Sans"
+                                            font.pixelSize: 11
+                                            topPadding: 5
+                                            bottomPadding: 5
+                                            leftPadding: 9
+                                            rightPadding: 9
+                                            contentItem: Text {
+                                                text: btConnForgetTip.text
+                                                font: btConnForgetTip.font
+                                                color: Colors.cfg.error
+                                            }
+                                            background: Rectangle {
+                                                radius: Config.scaledRadius(8)
+                                                color: Colors.m3SurfaceContainerHigh
+                                                border.width: 1
+                                                border.color: Qt.alpha(Colors.cfg.error, 0.35)
+                                            }
+                                        }
+                                    }
                                 }
                             }
 
-                            Rectangle {
-                                implicitWidth: btDiscLbl.implicitWidth + 18
-                                implicitHeight: 28
-                                radius: Config.m3PillRadius(height)
-                                color: btDiscMa.containsMouse
-                                    ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.22)
-                                    : Qt.alpha(Colors.m3OnSecondaryContainer, 0.12)
+                            // Inline Forget confirmation strip (Cancel / Confirm)
+                            Item {
+                                Layout.fillWidth: true
+                                Layout.topMargin: connCard.confirmOpen ? 8 : 0
+                                implicitHeight: connCard.confirmOpen ? 30 : 0
+                                opacity: connCard.confirmOpen ? 1.0 : 0.0
+                                visible: implicitHeight > 0.5
+                                clip: true
 
-                                Text {
-                                    id: btDiscLbl
-                                    anchors.centerIn: parent
-                                    text: qsTr("Disconnect")
-                                    font.family: "Google Sans"
-                                    font.pixelSize: 11
-                                    font.weight: Font.Medium
-                                    color: Colors.m3OnSecondaryContainer
+                                Behavior on implicitHeight {
+                                    NumberAnimation { duration: Motion.dur(180); easing.type: Easing.OutCubic }
+                                }
+                                Behavior on opacity {
+                                    NumberAnimation { duration: Motion.dur(140); easing.type: Easing.OutCubic }
                                 }
 
-                                MouseArea {
-                                    id: btDiscMa
+                                RowLayout {
                                     anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: BluetoothService.disconnectDevice(connCard.modelData.address)
+                                    spacing: 6
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
+                                        text: qsTr("Forget device?")
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 11
+                                        font.weight: Font.Medium
+                                        color: Qt.alpha(Colors.m3OnSecondaryContainer, 0.85)
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Rectangle {
+                                        implicitWidth: connCancelLbl.implicitWidth + 18
+                                        implicitHeight: 26
+                                        radius: Config.m3PillRadius(height)
+                                        color: connCancelMa.containsMouse
+                                            ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.22)
+                                            : Qt.alpha(Colors.m3OnSecondaryContainer, 0.12)
+
+                                        Behavior on color { ColorAnimation { duration: 130 } }
+
+                                        Text {
+                                            id: connCancelLbl
+                                            anchors.centerIn: parent
+                                            text: qsTr("Cancel")
+                                            font.family: "Google Sans"
+                                            font.pixelSize: 11
+                                            font.weight: Font.Medium
+                                            color: Colors.m3OnSecondaryContainer
+                                        }
+
+                                        MouseArea {
+                                            id: connCancelMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.confirmForgetAddress = ""
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        implicitWidth: connConfirmLbl.implicitWidth + 18
+                                        implicitHeight: 26
+                                        radius: Config.m3PillRadius(height)
+                                        color: connConfirmMa.pressed
+                                            ? Qt.darker(Colors.cfg.error, 1.15)
+                                            : (connConfirmMa.containsMouse ? Qt.lighter(Colors.cfg.error, 1.08) : Colors.cfg.error)
+
+                                        Behavior on color { ColorAnimation { duration: 130 } }
+
+                                        Text {
+                                            id: connConfirmLbl
+                                            anchors.centerIn: parent
+                                            text: qsTr("Confirm")
+                                            font.family: "Google Sans"
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                            color: Colors.m3Surface
+                                        }
+
+                                        MouseArea {
+                                            id: connConfirmMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                root.confirmForgetAddress = "";
+                                                BluetoothService.removeDevice(connCard.modelData.address);
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -393,112 +615,265 @@ Item {
                         id: pairedCard
                         required property var modelData
                         readonly property string devName: BluetoothService.getDeviceDisplayName(modelData)
+                        readonly property bool confirmOpen: root.confirmForgetAddress !== "" && root.confirmForgetAddress === pairedCard.modelData.address
 
                         Layout.fillWidth: true
-                        implicitHeight: 56
+                        implicitHeight: pairedCardCol.implicitHeight + 16
                         radius: Config.m3ItemRadius
                         color: pairedHover.hovered
                             ? Qt.alpha(Colors.m3SurfaceContainerHigh, Math.min(1.0, Config.effectiveGeneralOpacity + 0.08))
                             : Qt.alpha(Colors.m3SurfaceContainer, Config.effectiveGeneralOpacity)
+                        clip: true
 
                         Behavior on color { ColorAnimation { duration: 140 } }
+                        Behavior on implicitHeight {
+                            NumberAnimation { duration: Motion.dur(180); easing.type: Easing.OutCubic }
+                        }
 
                         HoverHandler { id: pairedHover }
 
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 10
-                            spacing: 10
+                        ColumnLayout {
+                            id: pairedCardCol
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 8
+                            spacing: 0
 
-                            Rectangle {
-                                implicitWidth: 34
-                                implicitHeight: 34
-                                radius: Config.m3PillRadius(width)
-                                color: Qt.alpha(Colors.m3SurfaceContainerHigh, Config.effectiveGeneralOpacity)
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: BluetoothService.getDeviceIcon(pairedCard.modelData.icon, pairedCard.devName)
-                                    font.family: "Material Symbols Rounded"
-                                    font.pixelSize: 18
-                                    color: Colors.cfg.textBright
-                                }
-                            }
-
-                            ColumnLayout {
+                            RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 1
+                                implicitHeight: 38
+                                spacing: 10
 
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: pairedCard.devName
-                                    font.family: "Google Sans"
-                                    font.pixelSize: 13
-                                    font.weight: Font.Medium
-                                    color: Colors.cfg.textBright
-                                    elide: Text.ElideRight
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    implicitWidth: 34
+                                    implicitHeight: 34
+                                    radius: Config.m3PillRadius(width)
+                                    color: Qt.alpha(Colors.m3SurfaceContainerHigh, Config.effectiveGeneralOpacity)
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: BluetoothService.getDeviceIcon(pairedCard.modelData.icon, pairedCard.devName)
+                                        font.family: "Material Symbols Rounded"
+                                        font.pixelSize: 18
+                                        color: Colors.cfg.textBright
+                                    }
                                 }
 
-                                Text {
+                                ColumnLayout {
                                     Layout.fillWidth: true
-                                    text: pairedCard.modelData.address || ""
-                                    font.family: "Google Sans"
-                                    font.pixelSize: 11
-                                    color: Colors.cfg.textSecondary
-                                    elide: Text.ElideRight
+                                    Layout.minimumWidth: 0
+                                    Layout.alignment: Qt.AlignVCenter
+                                    spacing: 1
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: pairedCard.devName
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 13
+                                        font.weight: Font.Medium
+                                        color: Colors.cfg.textBright
+                                        elide: Text.ElideRight
+                                        maximumLineCount: 1
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: pairedCard.modelData.address || ""
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 11
+                                        color: Colors.cfg.textSecondary
+                                        elide: Text.ElideRight
+                                        maximumLineCount: 1
+                                    }
+                                }
+
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    implicitWidth: btConnLbl.implicitWidth + 16
+                                    implicitHeight: 28
+                                    radius: Config.m3PillRadius(height)
+                                    color: btConnMa.containsMouse
+                                        ? Colors.m3SecondaryContainer
+                                        : Qt.alpha(Colors.m3SurfaceContainerHigh, Config.effectiveGeneralOpacity)
+
+                                    Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
+
+                                    Text {
+                                        id: btConnLbl
+                                        anchors.centerIn: parent
+                                        text: qsTr("Connect")
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 11
+                                        font.weight: Font.Medium
+                                        color: btConnMa.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
+                                    }
+
+                                    MouseArea {
+                                        id: btConnMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (pairedCard.confirmOpen)
+                                                root.confirmForgetAddress = "";
+                                            BluetoothService.connectDevice(pairedCard.modelData.address);
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    width: 30
+                                    height: 30
+                                    radius: Config.m3PillRadius(width)
+                                    color: btRemMa.pressed
+                                        ? Qt.alpha(Colors.cfg.error, 0.34)
+                                        : (pairedCard.confirmOpen
+                                            ? Qt.alpha(Colors.cfg.error, 0.28)
+                                            : (btRemMa.containsMouse
+                                                ? Qt.alpha(Colors.cfg.error, 0.22)
+                                                : Qt.alpha(Colors.cfg.error, 0.12)))
+
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: qsTr("Forget device")
+
+                                    Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "delete"
+                                        font.family: "Material Symbols Rounded"
+                                        font.pixelSize: 16
+                                        color: Colors.cfg.error
+                                    }
+
+                                    MouseArea {
+                                        id: btRemMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.confirmForgetAddress = pairedCard.confirmOpen ? "" : pairedCard.modelData.address
+                                    }
+
+                                    ToolTip {
+                                        id: btRemTip
+                                        visible: btRemMa.containsMouse && !pairedCard.confirmOpen
+                                        delay: 350
+                                        text: qsTr("Forget device")
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 11
+                                        topPadding: 5
+                                        bottomPadding: 5
+                                        leftPadding: 9
+                                        rightPadding: 9
+                                        contentItem: Text {
+                                            text: btRemTip.text
+                                            font: btRemTip.font
+                                            color: Colors.cfg.error
+                                        }
+                                        background: Rectangle {
+                                            radius: Config.scaledRadius(8)
+                                            color: Colors.m3SurfaceContainerHigh
+                                            border.width: 1
+                                            border.color: Qt.alpha(Colors.cfg.error, 0.35)
+                                        }
+                                    }
                                 }
                             }
 
-                            Rectangle {
-                                implicitWidth: btConnLbl.implicitWidth + 16
-                                implicitHeight: 28
-                                radius: Config.m3PillRadius(height)
-                                color: btConnMa.containsMouse
-                                    ? Colors.m3SecondaryContainer
-                                    : Qt.alpha(Colors.m3SurfaceContainerHigh, Config.effectiveGeneralOpacity)
+                            // Inline Forget confirmation strip (Cancel / Confirm)
+                            Item {
+                                Layout.fillWidth: true
+                                Layout.topMargin: pairedCard.confirmOpen ? 8 : 0
+                                implicitHeight: pairedCard.confirmOpen ? 30 : 0
+                                opacity: pairedCard.confirmOpen ? 1.0 : 0.0
+                                visible: implicitHeight > 0.5
+                                clip: true
 
-                                Text {
-                                    id: btConnLbl
-                                    anchors.centerIn: parent
-                                    text: qsTr("Connect")
-                                    font.family: "Google Sans"
-                                    font.pixelSize: 11
-                                    font.weight: Font.Medium
-                                    color: btConnMa.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
+                                Behavior on implicitHeight {
+                                    NumberAnimation { duration: Motion.dur(180); easing.type: Easing.OutCubic }
+                                }
+                                Behavior on opacity {
+                                    NumberAnimation { duration: Motion.dur(140); easing.type: Easing.OutCubic }
                                 }
 
-                                MouseArea {
-                                    id: btConnMa
+                                RowLayout {
                                     anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: BluetoothService.connectDevice(pairedCard.modelData.address)
-                                }
-                            }
+                                    spacing: 6
 
-                            Rectangle {
-                                implicitWidth: 28
-                                implicitHeight: 28
-                                radius: Config.m3PillRadius(width)
-                                color: btRemMa.containsMouse
-                                    ? Qt.alpha(Colors.cfg.error, 0.22)
-                                    : "transparent"
+                                    Text {
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
+                                        text: qsTr("Forget device?")
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 11
+                                        font.weight: Font.Medium
+                                        color: Colors.cfg.textSecondary
+                                        elide: Text.ElideRight
+                                    }
 
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "delete"
-                                    font.family: "Material Symbols Rounded"
-                                    font.pixelSize: 16
-                                    color: btRemMa.containsMouse ? Colors.cfg.error : Colors.cfg.textSecondary
-                                }
+                                    Rectangle {
+                                        implicitWidth: pairedCancelLbl.implicitWidth + 18
+                                        implicitHeight: 26
+                                        radius: Config.m3PillRadius(height)
+                                        color: pairedCancelMa.containsMouse
+                                            ? Colors.m3SecondaryContainer
+                                            : Qt.alpha(Colors.m3SurfaceContainerHigh, Config.effectiveGeneralOpacity)
 
-                                MouseArea {
-                                    id: btRemMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: BluetoothService.removeDevice(pairedCard.modelData.address)
+                                        Behavior on color { ColorAnimation { duration: 130 } }
+
+                                        Text {
+                                            id: pairedCancelLbl
+                                            anchors.centerIn: parent
+                                            text: qsTr("Cancel")
+                                            font.family: "Google Sans"
+                                            font.pixelSize: 11
+                                            font.weight: Font.Medium
+                                            color: pairedCancelMa.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
+                                        }
+
+                                        MouseArea {
+                                            id: pairedCancelMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.confirmForgetAddress = ""
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        implicitWidth: pairedConfirmLbl.implicitWidth + 18
+                                        implicitHeight: 26
+                                        radius: Config.m3PillRadius(height)
+                                        color: pairedConfirmMa.pressed
+                                            ? Qt.darker(Colors.cfg.error, 1.15)
+                                            : (pairedConfirmMa.containsMouse ? Qt.lighter(Colors.cfg.error, 1.08) : Colors.cfg.error)
+
+                                        Behavior on color { ColorAnimation { duration: 130 } }
+
+                                        Text {
+                                            id: pairedConfirmLbl
+                                            anchors.centerIn: parent
+                                            text: qsTr("Confirm")
+                                            font.family: "Google Sans"
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                            color: Colors.m3Surface
+                                        }
+
+                                        MouseArea {
+                                            id: pairedConfirmMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                root.confirmForgetAddress = "";
+                                                BluetoothService.removeDevice(pairedCard.modelData.address);
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -532,7 +907,7 @@ Item {
                 }
 
                 Repeater {
-                    model: BluetoothService.availableDevices
+                    model: (BluetoothService.availableDevices || []).slice(0, 15)
 
                     delegate: Rectangle {
                         id: availCard
@@ -567,12 +942,14 @@ Item {
                                     text: BluetoothService.getDeviceIcon(availCard.modelData.icon, availCard.devName)
                                     font.family: "Material Symbols Rounded"
                                     font.pixelSize: 18
-                                    color: Colors.cfg.textSecondary
+                                    color: Colors.cfg.textBright
                                 }
                             }
 
                             ColumnLayout {
                                 Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                Layout.alignment: Qt.AlignVCenter
                                 spacing: 1
 
                                 Text {
@@ -583,6 +960,7 @@ Item {
                                     font.weight: Font.Medium
                                     color: Colors.cfg.textBright
                                     elide: Text.ElideRight
+                                    maximumLineCount: 1
                                 }
 
                                 Text {
@@ -592,16 +970,20 @@ Item {
                                     font.pixelSize: 11
                                     color: Colors.cfg.textSecondary
                                     elide: Text.ElideRight
+                                    maximumLineCount: 1
                                 }
                             }
 
                             Rectangle {
+                                Layout.alignment: Qt.AlignVCenter
                                 implicitWidth: pairLbl.implicitWidth + 16
                                 implicitHeight: 28
                                 radius: Config.m3PillRadius(height)
                                 color: pairMa.containsMouse
                                     ? Colors.cfg.primary
                                     : Colors.m3SecondaryContainer
+
+                                Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
                                 Text {
                                     id: pairLbl

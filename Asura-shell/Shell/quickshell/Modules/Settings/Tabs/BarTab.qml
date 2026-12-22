@@ -1093,13 +1093,110 @@ ColumnLayout {
                     currentValue: Config.effectiveBarMeltStyle
                     model: [{
                         "id": "organic",
-                        "label": qsTr("Organic (Liquid Bézier)")
+                        "label": qsTr("Organic (Liquid SDF)")
                     }, {
                         "id": "circular",
                         "label": qsTr("Circular (True Arc)")
                     }]
                     onSelected: (val) => {
                         Config.cfg.barMeltStyle = val;
+                        Config.save();
+                    }
+                }
+
+                SettingDivider {
+                }
+
+                SettingToggle {
+                    title: qsTr("Organic Silhouette Outline")
+                    description: qsTr("Draws a subtle 1px rim tracing the continuous bar, concave fillets, and open menus")
+                    checked: Config.effectiveBarOrganicOutlineEnabled
+                    onToggled: (val) => {
+                        Config.cfg.barOrganicOutlineEnabled = val;
+                        Config.save();
+                    }
+                }
+
+            }
+
+            SettingDivider {
+            }
+
+            SettingToggle {
+                title: qsTr("Liquid Spring Physics (Deform Inertia)")
+                description: qsTr("Adds subtle velocity-driven squash & stretch as menus open and glide along the bar")
+                checked: Config.effectiveBarLiquidPhysicsEnabled
+                onToggled: (val) => {
+                    Config.cfg.barLiquidPhysicsEnabled = val;
+                    Config.save();
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                visible: Config.effectiveBarLiquidPhysicsEnabled && !Config.effectiveReduceMotion
+
+                SettingDivider {
+                }
+
+                SettingSlider {
+                    title: qsTr("Liquid Deform Intensity")
+                    from: 0
+                    to: 15
+                    stepSize: 1
+                    value: Math.round(Config.effectiveBarLiquidIntensity * 100)
+                    unit: "%"
+                    showReset: true
+                    resetValue: 6
+                    onValueModified: (val) => {
+                        Config.cfg.barLiquidIntensity = Math.round(val) / 100.0;
+                        Config.saveDebounced(80);
+                    }
+                    onValueCommitted: (val) => {
+                        Config.cfg.barLiquidIntensity = Math.round(val) / 100.0;
+                        Config.save();
+                    }
+                }
+
+            }
+
+            SettingDivider {
+            }
+
+            SettingToggle {
+                title: qsTr("Reduce Motion")
+                description: qsTr("Disables spring physics and collapses bar/menu transitions to instant cuts")
+                checked: Config.effectiveReduceMotion
+                onToggled: (val) => {
+                    Config.cfg.reduceMotion = val;
+                    Config.save();
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                visible: !Config.effectiveReduceMotion
+
+                SettingDivider {
+                }
+
+                SettingSlider {
+                    title: qsTr("Animation Speed")
+                    from: 0.5
+                    to: 1.8
+                    stepSize: 0.05
+                    value: Config.effectiveMotionSpeed
+                    unit: "x"
+                    showReset: true
+                    resetValue: 1.0
+                    onValueModified: (val) => {
+                        Config.cfg.motionSpeed = Math.round(val * 100) / 100.0;
+                        Config.saveDebounced(80);
+                    }
+                    onValueCommitted: (val) => {
+                        Config.cfg.motionSpeed = Math.round(val * 100) / 100.0;
                         Config.save();
                     }
                 }

@@ -1,0 +1,7 @@
+module Animations
+singleton Motion 1.0 Motion.qml
+Anim 1.0 Anim.qml
+Bezier 1.0 Bezier.qml
+CardEntrance 1.0 CardEntrance.qml
+MenuEntrance 1.0 MenuEntrance.qml
+LiquidSpring 1.0 LiquidSpring.qml

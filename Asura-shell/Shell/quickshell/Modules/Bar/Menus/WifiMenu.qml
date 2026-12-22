@@ -24,17 +24,11 @@ Item {
     property bool showHiddenConnect: false
     property string hiddenSsid: ""
     property string hiddenPassword: ""
+    property bool confirmForgetOpen: false
 
     implicitWidth: 360
     implicitHeight: 460
     clip: true
-
-    MenuEntrance {
-        id: wifiEntrance
-        active: root.visible
-        duration: 320
-        startOffsetY: 14
-    }
 
     Binding {
         target: WifiService
@@ -42,16 +36,28 @@ Item {
         value: (root.expandingSsid !== "" || root.showHiddenConnect)
     }
 
+    Timer {
+        id: rescanDelayTimer
+        interval: 420
+        repeat: false
+        onTriggered: {
+            if (root.visible)
+                WifiService.rescan();
+        }
+    }
+
     onVisibleChanged: {
         if (!visible) {
+            rescanDelayTimer.stop();
             root.expandingSsid = "";
             root.currentPassword = "";
             root.showPasswordText = false;
             root.showHiddenConnect = false;
             root.hiddenSsid = "";
             root.hiddenPassword = "";
+            root.confirmForgetOpen = false;
         } else {
-            WifiService.rescan();
+            rescanDelayTimer.restart();
         }
     }
 
@@ -59,10 +65,6 @@ Item {
         anchors.fill: parent
         anchors.margins: 14
         spacing: 10
-        opacity: wifiEntrance.opacity
-        transform: Translate {
-            y: wifiEntrance.offsetY
-        }
 
         // M3 Header Card (matches Settings > Network > Wi-Fi)
         Rectangle {
@@ -346,25 +348,46 @@ Item {
                 width: netFlick.width
                 spacing: 8
 
-                // Connected Wi-Fi Card (M3 SecondaryContainer, matches WifiSubpage)
+                // Connected Wi-Fi Card (M3 SecondaryContainer, compact single-row with icon actions + inline forget confirm)
                 Rectangle {
                     Layout.fillWidth: true
                     visible: WifiService.connected
                     implicitHeight: activeNetCol.implicitHeight + 20
                     radius: Config.m3ItemRadius
                     color: Colors.m3SecondaryContainer
+                    clip: true
+
+                    Behavior on implicitHeight {
+                        NumberAnimation { duration: Motion.dur(180); easing.type: Easing.OutCubic }
+                    }
+
+                    Connections {
+                        target: WifiService
+                        function onConnectedChanged() {
+                            if (!WifiService.connected)
+                                root.confirmForgetOpen = false;
+                        }
+                        function onActiveSsidChanged() {
+                            root.confirmForgetOpen = false;
+                        }
+                    }
 
                     ColumnLayout {
                         id: activeNetCol
-                        anchors.fill: parent
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
                         anchors.margins: 10
-                        spacing: 8
+                        spacing: 0
 
                         RowLayout {
+                            id: activeNetRow
                             Layout.fillWidth: true
+                            implicitHeight: 36
                             spacing: 10
 
                             Rectangle {
+                                Layout.alignment: Qt.AlignVCenter
                                 implicitWidth: 36
                                 implicitHeight: 36
                                 radius: Config.m3PillRadius(width)
@@ -381,6 +404,8 @@ Item {
 
                             ColumnLayout {
                                 Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                Layout.alignment: Qt.AlignVCenter
                                 spacing: 1
 
                                 Text {
@@ -391,6 +416,7 @@ Item {
                                     font.bold: true
                                     color: Colors.m3OnSecondaryContainer
                                     elide: Text.ElideRight
+                                    maximumLineCount: 1
                                 }
 
                                 Text {
@@ -404,67 +430,227 @@ Item {
                                     font.pixelSize: 11
                                     color: Qt.alpha(Colors.m3OnSecondaryContainer, 0.78)
                                     elide: Text.ElideRight
+                                    maximumLineCount: 1
+                                }
+                            }
+
+                            Row {
+                                Layout.alignment: Qt.AlignVCenter
+                                spacing: 6
+
+                                // Disconnect compact icon button
+                                Rectangle {
+                                    id: discBtn
+                                    width: 30
+                                    height: 30
+                                    radius: Config.m3PillRadius(width)
+                                    color: discMa.pressed
+                                        ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.28)
+                                        : (discMa.containsMouse
+                                            ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.22)
+                                            : Qt.alpha(Colors.m3OnSecondaryContainer, 0.12))
+
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: qsTr("Disconnect")
+
+                                    Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "link_off"
+                                        font.family: "Material Symbols Rounded"
+                                        font.pixelSize: 16
+                                        color: Colors.m3OnSecondaryContainer
+                                    }
+
+                                    MouseArea {
+                                        id: discMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            root.confirmForgetOpen = false;
+                                            WifiService.disconnect();
+                                        }
+                                    }
+
+                                    ToolTip {
+                                        id: discTip
+                                        visible: discMa.containsMouse
+                                        delay: 350
+                                        text: qsTr("Disconnect")
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 11
+                                        topPadding: 5
+                                        bottomPadding: 5
+                                        leftPadding: 9
+                                        rightPadding: 9
+                                        contentItem: Text {
+                                            text: discTip.text
+                                            font: discTip.font
+                                            color: Colors.cfg.textBright
+                                        }
+                                        background: Rectangle {
+                                            radius: Config.scaledRadius(8)
+                                            color: Colors.m3SurfaceContainerHigh
+                                            border.width: 1
+                                            border.color: Qt.alpha(Colors.cfg.outlineVariant, 0.35)
+                                        }
+                                    }
+                                }
+
+                                // Forget compact icon button (distinct destructive tint + toggles confirm row)
+                                Rectangle {
+                                    id: forgetBtn
+                                    width: 30
+                                    height: 30
+                                    radius: Config.m3PillRadius(width)
+                                    color: forgetMa.pressed
+                                        ? Qt.alpha(Colors.cfg.error, 0.34)
+                                        : (root.confirmForgetOpen
+                                            ? Qt.alpha(Colors.cfg.error, 0.28)
+                                            : (forgetMa.containsMouse
+                                                ? Qt.alpha(Colors.cfg.error, 0.24)
+                                                : Qt.alpha(Colors.cfg.error, 0.14)))
+
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: qsTr("Forget network")
+
+                                    Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "delete"
+                                        font.family: "Material Symbols Rounded"
+                                        font.pixelSize: 16
+                                        color: Colors.cfg.error
+                                    }
+
+                                    MouseArea {
+                                        id: forgetMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.confirmForgetOpen = !root.confirmForgetOpen
+                                    }
+
+                                    ToolTip {
+                                        id: forgetTip
+                                        visible: forgetMa.containsMouse && !root.confirmForgetOpen
+                                        delay: 350
+                                        text: qsTr("Forget network")
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 11
+                                        topPadding: 5
+                                        bottomPadding: 5
+                                        leftPadding: 9
+                                        rightPadding: 9
+                                        contentItem: Text {
+                                            text: forgetTip.text
+                                            font: forgetTip.font
+                                            color: Colors.cfg.error
+                                        }
+                                        background: Rectangle {
+                                            radius: Config.scaledRadius(8)
+                                            color: Colors.m3SurfaceContainerHigh
+                                            border.width: 1
+                                            border.color: Qt.alpha(Colors.cfg.error, 0.35)
+                                        }
+                                    }
                                 }
                             }
                         }
 
-                        RowLayout {
+                        // Inline Forget confirmation strip (Cancel / Confirm)
+                        Item {
                             Layout.fillWidth: true
-                            spacing: 6
+                            Layout.topMargin: root.confirmForgetOpen ? 8 : 0
+                            implicitHeight: root.confirmForgetOpen ? 30 : 0
+                            opacity: root.confirmForgetOpen ? 1.0 : 0.0
+                            visible: implicitHeight > 0.5
+                            clip: true
 
-                            Item { Layout.fillWidth: true }
-
-                            Rectangle {
-                                implicitWidth: discLbl.implicitWidth + 20
-                                implicitHeight: 28
-                                radius: Config.m3PillRadius(height)
-                                color: discMa.containsMouse
-                                    ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.22)
-                                    : Qt.alpha(Colors.m3OnSecondaryContainer, 0.12)
-
-                                Text {
-                                    id: discLbl
-                                    anchors.centerIn: parent
-                                    text: qsTr("Disconnect")
-                                    font.family: "Google Sans"
-                                    font.pixelSize: 11
-                                    font.weight: Font.Medium
-                                    color: Colors.m3OnSecondaryContainer
-                                }
-
-                                MouseArea {
-                                    id: discMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: WifiService.disconnect()
-                                }
+                            Behavior on implicitHeight {
+                                NumberAnimation { duration: Motion.dur(180); easing.type: Easing.OutCubic }
+                            }
+                            Behavior on opacity {
+                                NumberAnimation { duration: Motion.dur(140); easing.type: Easing.OutCubic }
                             }
 
-                            Rectangle {
-                                implicitWidth: forgetLbl.implicitWidth + 18
-                                implicitHeight: 28
-                                radius: Config.m3PillRadius(height)
-                                color: forgetMa.containsMouse
-                                    ? Qt.alpha(Colors.cfg.error, 0.28)
-                                    : Qt.alpha(Colors.cfg.error, 0.16)
+                            RowLayout {
+                                anchors.fill: parent
+                                spacing: 6
 
                                 Text {
-                                    id: forgetLbl
-                                    anchors.centerIn: parent
-                                    text: qsTr("Forget")
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    text: qsTr("Forget network?")
                                     font.family: "Google Sans"
                                     font.pixelSize: 11
                                     font.weight: Font.Medium
-                                    color: Colors.cfg.error
+                                    color: Qt.alpha(Colors.m3OnSecondaryContainer, 0.85)
+                                    elide: Text.ElideRight
                                 }
 
-                                MouseArea {
-                                    id: forgetMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: WifiService.forget(WifiService.activeSsid)
+                                Rectangle {
+                                    implicitWidth: cancelForgetLbl.implicitWidth + 18
+                                    implicitHeight: 26
+                                    radius: Config.m3PillRadius(height)
+                                    color: cancelForgetMa.containsMouse
+                                        ? Qt.alpha(Colors.m3OnSecondaryContainer, 0.22)
+                                        : Qt.alpha(Colors.m3OnSecondaryContainer, 0.12)
+
+                                    Behavior on color { ColorAnimation { duration: 130 } }
+
+                                    Text {
+                                        id: cancelForgetLbl
+                                        anchors.centerIn: parent
+                                        text: qsTr("Cancel")
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 11
+                                        font.weight: Font.Medium
+                                        color: Colors.m3OnSecondaryContainer
+                                    }
+
+                                    MouseArea {
+                                        id: cancelForgetMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.confirmForgetOpen = false
+                                    }
+                                }
+
+                                Rectangle {
+                                    implicitWidth: confirmForgetLbl.implicitWidth + 18
+                                    implicitHeight: 26
+                                    radius: Config.m3PillRadius(height)
+                                    color: confirmForgetMa.pressed
+                                        ? Qt.darker(Colors.cfg.error, 1.15)
+                                        : (confirmForgetMa.containsMouse ? Qt.lighter(Colors.cfg.error, 1.08) : Colors.cfg.error)
+
+                                    Behavior on color { ColorAnimation { duration: 130 } }
+
+                                    Text {
+                                        id: confirmForgetLbl
+                                        anchors.centerIn: parent
+                                        text: qsTr("Confirm")
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 11
+                                        font.bold: true
+                                        color: Colors.m3Surface
+                                    }
+
+                                    MouseArea {
+                                        id: confirmForgetMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            root.confirmForgetOpen = false;
+                                            WifiService.forget(WifiService.activeSsid);
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -497,9 +683,9 @@ Item {
                     }
                 }
 
-                // Available Networks List
+                // Available Networks List (capped for snappy Frame-0 instantiation)
                 Repeater {
-                    model: (WifiService.networks || []).filter(function(n) { return !n.active; })
+                    model: (WifiService.networks || []).filter(function(n) { return !n.active; }).slice(0, 18)
 
                     delegate: Rectangle {
                         id: netCard
@@ -541,7 +727,7 @@ Item {
 
                                     Text {
                                         anchors.centerIn: parent
-                                        text: WifiService.getSignalIcon(netCard.modelData.signal, false)
+                                        text: WifiService.getSignalIcon(netCard.modelData.signal, true)
                                         font.family: "Material Symbols Rounded"
                                         font.pixelSize: 18
                                         color: netCard.isExpanded ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
@@ -613,121 +799,127 @@ Item {
                                 }
                             }
 
-                            // Inline M3 Password Prompt
-                            ColumnLayout {
+                            // Lazy-loaded Inline M3 Password Prompt (0 items allocated while collapsed!)
+                            Loader {
                                 Layout.fillWidth: true
-                                visible: netCard.isExpanded
-                                spacing: 8
+                                active: netCard.isExpanded
+                                visible: active
+                                sourceComponent: Component {
+                                    ColumnLayout {
+                                        width: parent ? parent.width : 0
+                                        spacing: 8
 
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    implicitHeight: 36
-                                    radius: Config.m3PillRadius(height)
-                                    color: Qt.alpha(Colors.m3SurfaceContainerLow, Math.max(0.85, Config.effectiveGeneralOpacity))
-
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 12
-                                        anchors.rightMargin: 8
-                                        spacing: 6
-
-                                        TextInput {
-                                            id: pwInput
+                                        Rectangle {
                                             Layout.fillWidth: true
-                                            font.family: "Google Sans"
-                                            font.pixelSize: 12
-                                            color: Colors.cfg.textBright
-                                            echoMode: root.showPasswordText ? TextInput.Normal : TextInput.Password
-                                            clip: true
-                                            text: root.currentPassword
-                                            onTextChanged: root.currentPassword = text
-                                            Keys.onReturnPressed: {
-                                                WifiService.connect(netCard.modelData.ssid, root.currentPassword);
-                                                root.expandingSsid = "";
-                                                root.currentPassword = "";
-                                            }
+                                            implicitHeight: 36
+                                            radius: Config.m3PillRadius(height)
+                                            color: Qt.alpha(Colors.m3SurfaceContainerLow, Math.max(0.85, Config.effectiveGeneralOpacity))
 
-                                            Text {
+                                            RowLayout {
                                                 anchors.fill: parent
-                                                verticalAlignment: Text.AlignVCenter
-                                                text: qsTr("Enter password...")
-                                                font.family: "Google Sans"
-                                                font.pixelSize: 12
-                                                color: Colors.cfg.textSecondary
-                                                visible: !pwInput.text
+                                                anchors.leftMargin: 12
+                                                anchors.rightMargin: 8
+                                                spacing: 6
+
+                                                TextInput {
+                                                    id: pwInput
+                                                    Layout.fillWidth: true
+                                                    font.family: "Google Sans"
+                                                    font.pixelSize: 12
+                                                    color: Colors.cfg.textBright
+                                                    echoMode: root.showPasswordText ? TextInput.Normal : TextInput.Password
+                                                    clip: true
+                                                    text: root.currentPassword
+                                                    onTextChanged: root.currentPassword = text
+                                                    Keys.onReturnPressed: {
+                                                        WifiService.connect(netCard.modelData.ssid, root.currentPassword);
+                                                        root.expandingSsid = "";
+                                                        root.currentPassword = "";
+                                                    }
+
+                                                    Text {
+                                                        anchors.fill: parent
+                                                        verticalAlignment: Text.AlignVCenter
+                                                        text: qsTr("Enter password...")
+                                                        font.family: "Google Sans"
+                                                        font.pixelSize: 12
+                                                        color: Colors.cfg.textSecondary
+                                                        visible: !pwInput.text
+                                                    }
+                                                }
+
+                                                Text {
+                                                    text: root.showPasswordText ? "visibility_off" : "visibility"
+                                                    font.family: "Material Symbols Rounded"
+                                                    font.pixelSize: 16
+                                                    color: Colors.cfg.textSecondary
+
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: root.showPasswordText = !root.showPasswordText
+                                                    }
+                                                }
                                             }
                                         }
 
-                                        Text {
-                                            text: root.showPasswordText ? "visibility_off" : "visibility"
-                                            font.family: "Material Symbols Rounded"
-                                            font.pixelSize: 16
-                                            color: Colors.cfg.textSecondary
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 6
 
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: root.showPasswordText = !root.showPasswordText
+                                            Item { Layout.fillWidth: true }
+
+                                            Rectangle {
+                                                implicitWidth: cancelPwLbl.implicitWidth + 18
+                                                implicitHeight: 28
+                                                radius: Config.m3PillRadius(height)
+                                                color: Qt.alpha(Colors.m3OnSecondaryContainer, 0.14)
+
+                                                Text {
+                                                    id: cancelPwLbl
+                                                    anchors.centerIn: parent
+                                                    text: qsTr("Cancel")
+                                                    font.family: "Google Sans"
+                                                    font.pixelSize: 11
+                                                    font.weight: Font.Medium
+                                                    color: Colors.m3OnSecondaryContainer
+                                                }
+
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        root.expandingSsid = "";
+                                                        root.currentPassword = "";
+                                                    }
+                                                }
                                             }
-                                        }
-                                    }
-                                }
 
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 6
+                                            Rectangle {
+                                                implicitWidth: connPwLbl.implicitWidth + 20
+                                                implicitHeight: 28
+                                                radius: Config.m3PillRadius(height)
+                                                color: Colors.cfg.primary
 
-                                    Item { Layout.fillWidth: true }
+                                                Text {
+                                                    id: connPwLbl
+                                                    anchors.centerIn: parent
+                                                    text: qsTr("Connect")
+                                                    font.family: "Google Sans"
+                                                    font.pixelSize: 11
+                                                    font.bold: true
+                                                    color: Colors.cfg.on_primary
+                                                }
 
-                                    Rectangle {
-                                        implicitWidth: cancelPwLbl.implicitWidth + 18
-                                        implicitHeight: 28
-                                        radius: Config.m3PillRadius(height)
-                                        color: Qt.alpha(Colors.m3OnSecondaryContainer, 0.14)
-
-                                        Text {
-                                            id: cancelPwLbl
-                                            anchors.centerIn: parent
-                                            text: qsTr("Cancel")
-                                            font.family: "Google Sans"
-                                            font.pixelSize: 11
-                                            font.weight: Font.Medium
-                                            color: Colors.m3OnSecondaryContainer
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                root.expandingSsid = "";
-                                                root.currentPassword = "";
-                                            }
-                                        }
-                                    }
-
-                                    Rectangle {
-                                        implicitWidth: connPwLbl.implicitWidth + 20
-                                        implicitHeight: 28
-                                        radius: Config.m3PillRadius(height)
-                                        color: Colors.cfg.primary
-
-                                        Text {
-                                            id: connPwLbl
-                                            anchors.centerIn: parent
-                                            text: qsTr("Connect")
-                                            font.family: "Google Sans"
-                                            font.pixelSize: 11
-                                            font.bold: true
-                                            color: Colors.cfg.on_primary
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                WifiService.connect(netCard.modelData.ssid, root.currentPassword);
-                                                root.expandingSsid = "";
-                                                root.currentPassword = "";
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        WifiService.connect(netCard.modelData.ssid, root.currentPassword);
+                                                        root.expandingSsid = "";
+                                                        root.currentPassword = "";
+                                                    }
+                                                }
                                             }
                                         }
                                     }

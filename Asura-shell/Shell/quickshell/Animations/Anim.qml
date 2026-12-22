@@ -3,37 +3,54 @@ import QtQuick
 NumberAnimation {
     id: root
 
-    property string type: "emphasized" 
+    property string type: "emphasized"
 
     duration: {
         switch (type) {
+            case "liquidOpen":
+                return Motion.liquidOpen;
+            case "liquidClose":
+                return Motion.liquidClose;
+            case "liquidSlide":
+                return Motion.liquidSlide;
+            case "liquidResize":
+                return Motion.liquidResize;
+            case "crossfade":
+                return Motion.crossfade;
             case "effects":
-                return 220;
+                return Motion.effects;
             case "standard":
-                return 300;
+                return Motion.standard;
             case "expressiveFast":
-                return 320;
+                return Motion.expressiveFast;
             case "expressive":
+                return Motion.expressive;
             case "emphasized":
             default:
-                return 450;
+                return Motion.emphasized;
         }
     }
 
-    easing.type: Easing.BezierSpline
+    easing.type: (type === "liquidClose" || type === "crossfade") ? Easing.OutCubic : Easing.BezierSpline
     easing.bezierCurve: {
         switch (type) {
+            case "liquidOpen":
+                return Motion.liquidOpenCurve;
+            case "liquidSlide":
+                return Motion.liquidSlideCurve;
+            case "liquidResize":
+                return Motion.liquidResizeCurve;
             case "expressive":
-                return [0.38, 1.21, 0.22, 1.0, 1.0, 1.0];
+                return Motion.expressiveCurve;
             case "expressiveFast":
-                return [0.42, 1.67, 0.21, 0.9, 1.0, 1.0];
+                return Motion.expressiveFastCurve;
             case "effects":
-                return [0.34, 0.8, 0.34, 1.0, 1.0, 1.0];
+                return Motion.effectsCurve;
             case "standard":
-                return [0.4, 0.0, 0.2, 1.0, 1.0, 1.0];
+                return Motion.standardCurve;
             case "emphasized":
             default:
-                return [0.2, 0.0, 0.0, 1.0, 1.0, 1.0];
+                return Motion.emphasizedCurve;
         }
     }
 }

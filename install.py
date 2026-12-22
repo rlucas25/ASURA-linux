@@ -298,7 +298,7 @@ def install_dependencies():
             # Hyprland session helpers & build tools for hyprpm
             "cliphist", "gammastep", "trash-cli", "gnome-keyring", "cmake", "cpio", "gcc", "gcc-c++", "hyprland-devel", "pkgconf-pkg-config", "meson", "hyprwayland-scanner",
             # System, Media & Qt6
-            "qt6-qtdeclarative", "qt6-qt5compat", "qt6-qtwayland",
+            "qt6-qtdeclarative", "qt6-qtdeclarative-devel", "qt6-qtshadertools", "qt6-qt5compat", "qt6-qtwayland",
             "xdg-desktop-portal", "xdg-desktop-portal-hyprland", "xdg-desktop-portal-gtk",
             "wireplumber", "pulseaudio-utils", "sound-theme-freedesktop",
             "NetworkManager", "bluez", "brightnessctl",

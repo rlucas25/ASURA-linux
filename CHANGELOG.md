@@ -2,6 +2,44 @@
 
 All notable changes to **ASURA Linux** are documented in this file.
 
+## [1.1.0] - 2026-12-22
+
+### Added
+- **Native C++ Qt6 SceneGraph Liquid Engine (`Asura.Liquid`):** Added a compiled C++ Qt6 SceneGraph plugin (`Asura-shell/plugin/`) implementing `AsuraLiquidSurface` with render-thread spring tensor physics, tight padded union quads, `$ORIGIN` RPATH packaging, and automatic `ShaderEffect` fallback for high-FPS liquid animations.
+- **Liquid Bar Mode Morphing & Relocation Overlay:** Added inter-segment liquid neck morphing when switching Bar modes (`liquid_blob.frag`) and a GPU-only relocation overlay (`BarLiquidRelocateTransition.qml` + `bar_liquid_relocate_v2.frag.qsb`) with corner-crawl (Horizontal ↔ Vertical), center-fling (opposite edges), and full DIY Mode transform support.
+- **Edge-Attached Liquid Dock & Relocation:** Converted `AppDock.qml` to an edge-attached GPU SDF liquid surface with concave organic fillets, seamless welding to the Bar when sharing an edge, and a continuous 1D ribbon GPU relocation transition (`DockLiquidRelocateTransition.qml` + `dock_liquid_relocate_v4.frag.qsb`).
+- **Adaptive Multi-Monitor Liquid Launcher:** Redesigned the App Launcher (`bottom` default, configurable across all 4 edges + `center`) with per-monitor integration (`AppLauncherState.qml`, `LauncherMath.js`) that directly morphs the Dock, transforms the Bar center capsule into an inline search bar, or emerges cleanly from bare screen edges (`EdgeLauncherWindow.qml`) with optional hover-to-open on standalone edges when `barHoverMenusEnabled` is active.
+- **Pluggable Launcher Cover Architecture:** Replaced the legacy monolithic `ZenLauncher.qml` with a decoupled cover registry (`LauncherVariants.js` + `Variants/ZenCover.qml`) featuring a unified `470px` width, living day/night wave & clock card (respecting 12h/24h system settings), personalized user greeting, quick action chips (Settings, Wallpaper, Theme toggle, All Apps), and recent apps strip, controlled via a simplified **Launcher Cover** toggle in `Appearance > App Launcher`.
+- **Unified Wallpaper & Theme Selector Routing:** Routed `WallpaperSelector` and `PresetSelector` directly into the active Launcher host (Dock, Bar, Standalone Edge, or Center) with in-place liquid morphing.
+- **Config Migrations v2–v4 & Preset Schema Sync:** Added versioned config migrations (`migrations.py` v2–v4) for liquid motion, bottom launcher defaults, and decoupled `launcherMode`; updated `preset_manager.py` (builtin revision 5) with `clockFormat`, `clock24h`, `weekStartsOnMonday`, `desktopWidgetsSnap`, and automatic normalization of legacy launcher themes/presets.
+
+### Changed
+- **Refined Launcher Motion & Curvature:** Added dedicated critically-damped launcher resize and subtle open curves (`Motion.qml`), smooth height animations across Dock and Edge hosts, and concentric M3 container corner radii across all launcher heights.
+- **Settings Liquid Emergence Polish:** Refined `SettingsLiquidTransition.qml` to adapt to all Bar modes (including Capsules), matched exact surface color without washout reflection, synchronized option reveal timing, and removed spurious Hyprland blur outside the liquid silhouette.
+
+### Fixed
+- Fixed Dock and Bar `autoHide` / `smart dodge` hide conditions so opening and closing the Launcher never flashes a hidden Dock or reveals an auto-hidden Bar.
+- Fixed `EdgeLauncherWindow.qml` Hyprland `layersIn` `popin` jump on standalone edges by keeping the surface mapped with an empty input mask when closed and fixing `barThickness: 0` handling in `LiquidMath.js`.
+- Fixed vertical Bar Control Panel background clipping, hover open/close oscillation on edge hover, and 1px seam between bar segments after relocation.
+- Fixed `AppLauncher` commands (`Wallpaper` / `Themes`) immediately closing the newly opened selector and fixed `PathView` sizing during Dock/Edge morphs.
+
+## [1.0.7] - 2026-12-22
+
+### Added
+- **Unified Liquid Bar Menu Engine:** Replaced static bar popout cutouts across `Bar.qml` and `VerticalBar.qml` with a single-pass Qt6 GPU SDF shader (`Shaders/liquid_blob.frag.qsb`), `LiquidSurface.qml`, `LiquidPopoutHost.qml`, `Motion.qml`, and `LiquidSpring.qml` supporting both **Organic** ($L_{2.45}$) and **Circular** ($L_2$) smooth-min melting, continuous silhouette outlining, exact icon-centered blooming, wall-hug clamping, and smooth sliding/morphing between open menus.
+- **Liquid Motion Settings & Presets:** Added `barLiquidPhysicsEnabled`, `barLiquidIntensity`, `barOrganicOutlineEnabled`, `motionSpeed`, and `reduceMotion` controls in `Appearance > Bar` and persisted them across `Config` and `preset_manager.py`, backed by unit tests in `tests/test_liquid_math.py`.
+- **Liquid Battery Charging Shader:** Added a continuous GPU liquid shader (`Shaders/liquid_battery.frag.qsb`) in `BatteryMenu.qml` with dual-layer meniscus waves, capillary wall curvature, specular rim lighting, and silk internal caustics active only while open and charging.
+- **Semi-Liquid Settings Emergence Transition:** Added a 4-edge click-through overlay (`SettingsLiquidTransition.qml` + `Shaders/liquid_emerge.frag.qsb`) with synchronized asynchronous handoff (`SettingsService.qml`, `shell.qml`, `SettingsWindow.qml`) and updated Hyprland window/layer rules so `Shell Settings` emerges out of the active bar edge with a meniscus collar, asymmetric liquid filaments, viscoelastic edge ripples, and reverse submersion on close.
+
+### Changed
+- **Wi-Fi & Bluetooth Menus (Bar & Settings):** Compacted connected cards in `WifiMenu.qml` and `BluetoothMenu.qml` to a single row with right-aligned icon action buttons (`link_off` and destructive `delete`), styled tooltips, safe SSID/device eliding, and inline `Cancel` / `Confirm` forget confirmation; aligned `WifiSubpage.qml` and `BluetoothSubpage.qml` in Settings with right-aligned icon+label `Disconnect` / destructive `Forget` buttons and inline confirmation.
+- **Battery Menu Layout:** Moved charging status and estimated remaining time to a discrete footer line beneath the liquid battery bar.
+
+### Fixed
+- Fixed `BatteryMenu.qml` hiding the battery bar while charging by gating visibility on `UPower.displayDevice.isPresent`.
+- Fixed `WifiMenu.qml` showing a slashed Wi-Fi icon on available disconnected networks instead of live signal strength icons, and fixed empty tooltip bubbles on compact action buttons.
+- Fixed unnatural Island and Capsules bar corner jitter when opening menus by stabilizing `activeSmoothK`.
+
 ## [1.0.6] - 2026-12-20
 
 ### Added

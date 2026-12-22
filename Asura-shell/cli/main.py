@@ -164,7 +164,12 @@ def run(args):
 
     shell_dir = get_shell_dir()
     print("Welcome to Asura Shell! :)")
-    subprocess.Popen([qs_bin, "-d", "-p", str(shell_dir)])
+    env = os.environ.copy()
+    qml_paths = [str(shell_dir)]
+    for var_name in ("QML_IMPORT_PATH", "QML2_IMPORT_PATH"):
+        existing = env.get(var_name, "")
+        env[var_name] = ":".join(qml_paths + ([existing] if existing else []))
+    subprocess.Popen([qs_bin, "-d", "-p", str(shell_dir)], env=env)
 
 
 def reload(args):
@@ -643,6 +648,20 @@ def post_update_fixups(
 
     if not run_system_hooks:
         return
+
+    # Attempt optional native C++ Asura.Liquid plugin build (non-fatal; falls back to QML ShaderEffect)
+    plugin_build_script = asura_dir / "plugin" / "build.sh"
+    if plugin_build_script.exists() and shutil.which("cmake"):
+        try:
+            plugin_build_script.chmod(0o755)
+            res = subprocess.run(
+                ["bash", str(plugin_build_script), str(asura_dir / "Shell/quickshell/Asura/Liquid")],
+                capture_output=True, text=True, timeout=90, check=False
+            )
+            if res.returncode == 0:
+                print("  ✓ Built native Asura.Liquid C++ plugin")
+        except Exception:
+            pass
 
     # Check runtime dependencies and notify user if anything new is missing
     if asura_migrations is not None:

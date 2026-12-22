@@ -1045,27 +1045,6 @@ ColumnLayout {
 
                 SettingDivider {}
 
-                SettingSlider {
-                    title: qsTr("Edge Distance")
-                    from: 0
-                    to: 24
-                    stepSize: 1
-                    unit: "px"
-                    value: (Config.cfg && Config.cfg.dockEdgeMargin !== undefined) ? Config.cfg.dockEdgeMargin : 10
-                    showReset: true
-                    resetValue: 10
-                    onValueModified: (val) => {
-                        Config.cfg.dockEdgeMargin = Math.round(val);
-                        Config.saveDebounced(100);
-                    }
-                    onValueCommitted: (val) => {
-                        Config.cfg.dockEdgeMargin = Math.round(val);
-                        Config.save();
-                    }
-                }
-
-                SettingDivider {}
-
                 SettingToggle {
                     icon: "opacity"
                     title: qsTr("Follow General Transparency")

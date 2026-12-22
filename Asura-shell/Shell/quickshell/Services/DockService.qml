@@ -247,11 +247,10 @@ Singleton {
         var clients = root.runningClients || [];
         var pos = Config.dockPosition;
         var iconSz = (Config.cfg && Config.cfg.dockIconSize) ? Config.cfg.dockIconSize : 44;
-        var edgeMargin = (Config.cfg && Config.cfg.dockEdgeMargin !== undefined) ? Config.cfg.dockEdgeMargin : 10;
-        var dockThickness = iconSz + 22;
+        var dockThickness = iconSz + 28;
         var sameEdgeAsBar = (pos === Config.barPosition);
-        var barOffset = sameEdgeAsBar ? ((Config.cfg && Config.cfg.barThickness ? Config.cfg.barThickness : 36) + 10) : 0;
-        var totalDepth = dockThickness + edgeMargin + barOffset + 4;
+        var barOffset = sameEdgeAsBar ? Config.effectiveBarThickness : 0;
+        var totalDepth = dockThickness + barOffset + 4;
 
         var nextMap = {};
         for (var i = 0; i < mons.length; i++) {

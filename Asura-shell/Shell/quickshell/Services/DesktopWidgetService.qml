@@ -198,10 +198,9 @@ Singleton {
         if (!DockService.shouldShowOnScreen(screenName))
             return 0;
         var iconSz = (Config.cfg && Config.cfg.dockIconSize) ? Config.cfg.dockIconSize : 44;
-        var edgeMargin = (Config.cfg && Config.cfg.dockEdgeMargin !== undefined) ? Config.cfg.dockEdgeMargin : 10;
         var dockThick = (iconSz + 12) + 16;
-        var barOff = (Config.dockPosition === Config.barPosition) ? (Config.effectiveBarThickness + 10) : 0;
-        return dockThick + edgeMargin + barOff;
+        var barOff = (Config.dockPosition === Config.barPosition) ? Config.effectiveBarThickness : 0;
+        return dockThick + barOff;
     }
 
     function insetsFor(screenName) {

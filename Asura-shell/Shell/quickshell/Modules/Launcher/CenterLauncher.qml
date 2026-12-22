@@ -55,10 +55,10 @@ PanelWindow {
     onIsOpenChanged: {
         if (isOpen) {
             MenuService.registerMenuOpen(root);
-            AppLauncherState.show();
+            AppLauncherState.markHostOpen(root.screen ? root.screen.name : "", "center", "center");
         } else {
             MenuService.unregisterMenuOpen(root);
-            AppLauncherState.hide();
+            AppLauncherState.clearHostOpen(root.screen ? root.screen.name : "", "center");
             root.currentView = "launcher";
         }
     }
@@ -75,7 +75,7 @@ PanelWindow {
         }
 
         function onToggleLauncherRequested(monitorName) {
-            if (Config.cfg && Config.cfg.launcherPosition !== "center" && Config.cfg.launcherPosition !== "centralizado") {
+            if (Config.effectiveLauncherPosition !== "center") {
                 if (root.isOpen)
                     root.close();
                 return;
@@ -98,7 +98,7 @@ PanelWindow {
         }
 
         function onOpenLauncherRequested(monitorName) {
-            if (Config.cfg && Config.cfg.launcherPosition !== "center" && Config.cfg.launcherPosition !== "centralizado") {
+            if (Config.effectiveLauncherPosition !== "center") {
                 if (root.isOpen)
                     root.close();
                 return;
@@ -117,7 +117,7 @@ PanelWindow {
         }
 
         function onToggleWallpaperRequested(monitorName) {
-            if (Config.cfg && Config.cfg.launcherPosition !== "center" && Config.cfg.launcherPosition !== "centralizado") {
+            if (Config.effectiveLauncherPosition !== "center") {
                 if (root.isOpen)
                     root.close();
                 return;
@@ -140,7 +140,7 @@ PanelWindow {
         }
 
         function onTogglePresetsRequested(monitorName) {
-            if (Config.cfg && Config.cfg.launcherPosition !== "center" && Config.cfg.launcherPosition !== "centralizado") {
+            if (Config.effectiveLauncherPosition !== "center") {
                 if (root.isOpen)
                     root.close();
                 return;
@@ -190,7 +190,7 @@ PanelWindow {
         id: card
 
         anchors.centerIn: parent
-        width: (activeContent && activeContent.implicitWidth > 0) ? activeContent.implicitWidth : ((currentView === "wallpaper" || currentView === "presets") ? 1050 : Math.round(520 * 1.1))
+        width: (activeContent && activeContent.implicitWidth > 0) ? activeContent.implicitWidth : ((currentView === "wallpaper" || currentView === "presets") ? 1050 : Math.round(470 * 1.1))
         height: (activeContent && activeContent.implicitHeight > 0) ? activeContent.implicitHeight : ((currentView === "wallpaper" || currentView === "presets") ? 395 : Math.round(420 * 1.1))
         radius: Config.m3ContainerRadius
         color: Qt.alpha(Colors.m3Surface, Config.effectiveGeneralOpacity)
@@ -233,7 +233,6 @@ PanelWindow {
             sourceComponent: Component {
                 AppLauncher {
                     isOpen: root.isOpen && root.currentView === "launcher"
-                    panelW: Math.round(520 * uiScale)
                     maxVisible: 8
 
                     onRequestWallpaper: {

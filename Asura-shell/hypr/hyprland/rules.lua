@@ -75,7 +75,7 @@ hl.window_rule({match = { class = "kitty"}, opacity = 0.85})
 
 
 -- Shell Settings
-hl.window_rule({ match = { title = "Shell Settings" }, animation = "slide top", opaque = false })
+hl.window_rule({ match = { title = "Shell Settings" }, no_anim = true, opaque = false })
 hl.window_rule({ name = "asura-settings-blur", match = { title = "^Shell Settings$" }, opaque = false, no_blur = false })
 
 
@@ -172,7 +172,7 @@ hl.layer_rule({
     match = {
         namespace = "^(asura-bar.*)$",
     },
-    animation = "slide top",
+    no_anim = true,
     blur = true,
     ignore_alpha = 0.05,
 })
@@ -180,6 +180,15 @@ hl.layer_rule({
     name = "asura-dock",
     match = {
         namespace = "^(asura-dock.*)$",
+    },
+    no_anim = true,
+    blur = true,
+    ignore_alpha = 0.05,
+})
+hl.layer_rule({
+    name = "asura-edge-launcher",
+    match = {
+        namespace = "^(asura-edge-launcher.*)$",
     },
     no_anim = true,
     blur = true,
@@ -315,7 +324,25 @@ hl.layer_rule({
     ignore_alpha = 0.05,
 })
 hl.layer_rule({
-    name      = "asura-dock",
+    name      = "asura-dock-sub",
     match     = { namespace = "^asura-dock-.*" },
     no_anim   = true,
+})
+hl.layer_rule({
+    name      = "asura-settings-liquid-transition",
+    match     = { namespace = "^asura-settings-liquid-transition.*" },
+    no_anim   = true,
+    blur      = false,
+})
+hl.layer_rule({
+    name      = "asura-liquid-bar-relocate",
+    match     = { namespace = "^asura-liquid-bar-relocate.*" },
+    no_anim   = true,
+    blur      = false,
+})
+hl.layer_rule({
+    name      = "asura-liquid-dock-relocate",
+    match     = { namespace = "^asura-liquid-dock-relocate.*" },
+    no_anim   = true,
+    blur      = false,
 })

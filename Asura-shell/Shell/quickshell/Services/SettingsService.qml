@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import qs.Animations
 import qs.Asura
 
 Item {
@@ -14,8 +15,109 @@ Item {
     property bool pendingKeyRecorder: false
     property var activeWindow: null
     property string openedWorkspaceKey: ""
+    property string transitionMode: "" // "" | "opening" | "closing"
+    property string transitionMonitor: ""
+    property bool liquidHandoffPending: false
+    property bool windowReady: false
+    property bool _handoffRequested: false
+    property var _barAnchors: ({})
+    property int barAnchorsRevision: 0
+
+    function registerBarAnchor(screenName, centerAlong, halfSpan) {
+        if (!screenName) return;
+        var key = String(screenName);
+        var ca = Number(centerAlong) || 0;
+        var hs = Math.max(0, Number(halfSpan) || 0);
+        var prev = root._barAnchors[key];
+        if (prev && Math.abs(prev.centerAlong - ca) < 0.5 && Math.abs(prev.halfSpan - hs) < 0.5)
+            return;
+        var next = Object.assign({}, root._barAnchors);
+        next[key] = { "centerAlong": ca, "halfSpan": hs };
+        root._barAnchors = next;
+        root.barAnchorsRevision++;
+    }
+
+    function barAnchorFor(screenName) {
+        var key = String(screenName || "");
+        return (root._barAnchors && root._barAnchors[key]) ? root._barAnchors[key] : null;
+    }
 
     signal keyRecorderRequested()
+    signal liquidHandoffReady()
+    signal closeTakeoverReady()
+
+    Timer {
+        id: transitionSafetyTimer
+        interval: 1800
+        repeat: false
+        onTriggered: root.finishLiquidTransition()
+    }
+
+    function _focusedMonitorName() {
+        return (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name)
+            ? String(Hyprland.focusedMonitor.name)
+            : "";
+    }
+
+    function triggerLiquidOpen() {
+        if (Motion.reduce) {
+            root.liquidHandoffPending = false;
+            root._handoffRequested = false;
+            root.transitionMode = "";
+            return;
+        }
+        root.transitionMonitor = root._focusedMonitorName();
+        root.windowReady = false;
+        root._handoffRequested = false;
+        root.liquidHandoffPending = true;
+        root.transitionMode = "opening";
+        transitionSafetyTimer.restart();
+    }
+
+    function markWindowReady() {
+        root.windowReady = true;
+        if (root._handoffRequested && root.liquidHandoffPending) {
+            root._handoffRequested = false;
+            root.liquidHandoffPending = false;
+            root.liquidHandoffReady();
+        }
+    }
+
+    function notifyLiquidHandoffReady() {
+        root._handoffRequested = true;
+        if (root.liquidHandoffPending && root.windowReady) {
+            root._handoffRequested = false;
+            root.liquidHandoffPending = false;
+            root.liquidHandoffReady();
+        }
+    }
+
+    function triggerLiquidClose() {
+        if (Motion.reduce) {
+            root.finishLiquidTransition();
+            root.closeTakeoverReady();
+            return;
+        }
+        root.transitionMonitor = root._focusedMonitorName();
+        root.liquidHandoffPending = false;
+        root._handoffRequested = false;
+        root.transitionMode = "closing";
+        transitionSafetyTimer.restart();
+    }
+
+    function notifyCloseTakeoverReady() {
+        root.closeTakeoverReady();
+    }
+
+    function finishLiquidTransition() {
+        transitionSafetyTimer.stop();
+        root._handoffRequested = false;
+        if (root.liquidHandoffPending) {
+            root.liquidHandoffPending = false;
+            root.liquidHandoffReady();
+        }
+        root.transitionMode = "";
+    }
 
     Timer {
         id: reopenTimer
@@ -23,6 +125,7 @@ Item {
         repeat: false
         onTriggered: {
             root.openedWorkspaceKey = root._currentWorkspaceKey();
+            root.triggerLiquidOpen();
             root.isOpen = true;
         }
     }
@@ -111,20 +214,29 @@ Item {
         if (tabName && typeof tabName === "string" && tabName.length > 0) {
             root.currentTab = tabName;
         }
-        if (root.isOpen && root.activeWindow) {
-            if (!root._isSettingsOnCurrentWorkspace()) {
-                root._reopenOnCurrentWorkspace();
+        if (root.isOpen) {
+            if (root.liquidHandoffPending) {
+                if (root.activeWindow && typeof root.activeWindow.navigateToRoute === "function") {
+                    root.activeWindow.navigateToRoute(root.currentTab);
+                }
                 return;
             }
-            if (typeof root.activeWindow.openTab === "function") {
-                root.activeWindow.openTab(root.currentTab);
+            if (root.activeWindow) {
+                if (!root._isSettingsOnCurrentWorkspace()) {
+                    root._reopenOnCurrentWorkspace();
+                    return;
+                }
+                if (typeof root.activeWindow.openTab === "function") {
+                    root.activeWindow.openTab(root.currentTab);
+                }
+                if (root.activeWindow.focusTimer) {
+                    root.activeWindow.focusTimer.restart();
+                }
+                return;
             }
-            if (root.activeWindow.focusTimer) {
-                root.activeWindow.focusTimer.restart();
-            }
-            return;
         }
         root.openedWorkspaceKey = root._currentWorkspaceKey();
+        root.triggerLiquidOpen();
         root.isOpen = true;
     }
 
@@ -140,7 +252,11 @@ Item {
 
     function forceClose() {
         closeSafetyTimer.stop();
+        if (root.transitionMode === "opening") {
+            root.finishLiquidTransition();
+        }
         root.isOpen = false;
+        root.windowReady = false;
         root.activeWindow = null;
         root.openedWorkspaceKey = "";
     }

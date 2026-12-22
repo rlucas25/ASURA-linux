@@ -5,11 +5,24 @@ import Quickshell.Io
 import qs.Animations
 import qs.Asura
 import qs.Services
+import "LauncherVariants.js" as LauncherVariants
 
 Item {
     id: root
 
     property bool isOpen: false
+    property bool externalSearchBar: false
+    property bool searchAtBottom: false
+    property string launcherMode: Config.effectiveLauncherMode
+    readonly property var variantMeta: LauncherVariants.getVariant(launcherMode)
+    readonly property bool hasCoverVariant: Boolean(variantMeta && variantMeta.coverComponent && variantMeta.coverComponent !== "")
+    readonly property bool showingCover: hasCoverVariant
+        && Boolean(variantMeta.hideDefaultListWhenIdle)
+        && coverLoader.status !== Loader.Error
+        && !showingShellOutput
+        && !gridMode
+        && !isSearching
+        && commandSubMode === ""
     property real uiScale: 1.1
     property real introItems: 0
     readonly property real charSlotWidth: charMetrics.width > 0 ? charMetrics.width : 11.4 * uiScale
@@ -58,6 +71,8 @@ Item {
     readonly property bool isCalculatorMode: trimmedQuery.startsWith("=")
     readonly property bool isShellMode: trimmedQuery.startsWith("!")
     readonly property bool isWebSearchMode: trimmedQuery.startsWith("?")
+    readonly property string activeModeIcon: isCalculatorMode ? "calculate" : isShellMode ? "terminal" : isCommandMode ? "keyboard_command_key" : isWebSearchMode ? "public" : (gridMode ? "apps" : "search")
+    readonly property string placeholderText: gridMode ? "All Applications" : "Search apps…"
 
     IpcHandler {
         target: "applauncher"
@@ -74,6 +89,7 @@ Item {
         var menus = [];
         menus.push({
             "isCommand": true,
+            "switchesView": true,
             "customIcon": true,
             "id": "cmd_wallpaper",
             "name": "Wallpaper",
@@ -85,6 +101,7 @@ Item {
         });
         menus.push({
             "isCommand": true,
+            "switchesView": true,
             "customIcon": true,
             "id": "cmd_presets",
             "name": "Themes",
@@ -660,12 +677,98 @@ Item {
     readonly property color text: Colors.cfg.textBright
     property int maxVisible: 7
     readonly property int itemH: Math.round(42 * uiScale)
-    property int panelW: Math.round(440 * uiScale)
+    property int panelW: Math.round(LauncherVariants.STANDARD_WIDTH * uiScale)
+    readonly property int _searchChromeH: externalSearchBar ? Math.round(24 * uiScale) : Math.round(88 * uiScale)
+    readonly property int _coverContentH: (coverLoader.item && coverLoader.item.implicitHeight > 0)
+        ? Math.ceil(coverLoader.item.implicitHeight)
+        : Math.round(230 * uiScale)
     readonly property int panelH: showingShellOutput
-        ? Math.round((96 + 300) * uiScale)
+        ? (_searchChromeH + Math.round(308 * uiScale))
         : (root.gridMode
-            ? Math.round((88 + 340) * uiScale)
-            : Math.round(88 * uiScale + Math.min(filteredApps.length, maxVisible) * itemH))
+            ? (_searchChromeH + Math.round(340 * uiScale))
+            : (root.showingCover
+                ? (_searchChromeH + _coverContentH)
+                : (_searchChromeH + Math.min(filteredApps.length, maxVisible) * itemH)))
+
+    function setExternalQuery(txt) {
+        var next = String(txt || "");
+        if (searchInput.text !== next)
+            searchInput.text = next;
+        root.searchQuery = next;
+        if (next.length > 0) {
+            root.showingShellOutput = false;
+            root.gridMode = false;
+        }
+    }
+
+    function clearSearch() {
+        searchInput.text = "";
+        root.searchQuery = "";
+        charModel.clear();
+        root.scrollOffset = 0;
+    }
+
+    function toggleGridMode() {
+        root.gridMode = !root.gridMode;
+        if (root.gridMode) {
+            clearSearch();
+            root.showingShellOutput = false;
+            root.selectedIndex = 0;
+            if (gridFlickable) {
+                gridScrollAnim.stop();
+                gridFlickable.contentY = 0;
+            }
+        }
+    }
+
+    function focusSearch() {
+        if (!root.externalSearchBar)
+            searchInput.forceActiveFocus();
+    }
+
+    function handleKeyEvent(event) {
+        if (event.key === Qt.Key_Up) {
+            root.navigate(root.gridMode ? -root.gridCols : -1);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Down) {
+            root.navigate(root.gridMode ? root.gridCols : 1);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Left) {
+            if (root.gridMode) {
+                root.navigate(-1);
+                event.accepted = true;
+            }
+        } else if (event.key === Qt.Key_Right) {
+            if (root.gridMode) {
+                root.navigate(1);
+                event.accepted = true;
+            }
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            if (root.gridMode) {
+                if (root.allApps.length > 0 && root.selectedIndex >= 0 && root.selectedIndex < root.allApps.length)
+                    root.launchEntry(root.allApps[root.selectedIndex]);
+            } else if (root.filteredApps.length > 0) {
+                root.launchEntry(root.filteredApps[root.selectedIndex]);
+            }
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Escape) {
+            if (root.showingShellOutput) {
+                root.showingShellOutput = false;
+            } else if (root.commandSubMode !== "") {
+                root.commandSubMode = "";
+            } else if (root.gridMode) {
+                root.gridMode = false;
+            } else {
+                AppLauncherState.hide();
+                root.hideLauncher();
+                MenuService.closeAll();
+            }
+            event.accepted = true;
+        } else if (event.key === Qt.Key_A && (event.modifiers & Qt.ControlModifier)) {
+            root.toggleGridMode();
+            event.accepted = true;
+        }
+    }
 
     signal requestWallpaper()
     signal requestPresets()
@@ -852,6 +955,14 @@ Item {
             return ;
         }
         if (entry.isCommand) {
+            if (entry.switchesView) {
+                root.searchQuery = "";
+                searchInput.text = "";
+                charModel.clear();
+                scrollOffset = 0;
+                entry.execute();
+                return ;
+            }
             entry.execute();
             if (entry.stayOpen) {
                 root.selectedIndex = 0;
@@ -956,7 +1067,8 @@ Item {
 
     Component.onCompleted: {
         Qt.callLater(function() {
-            searchInput.forceActiveFocus();
+            if (!root.externalSearchBar)
+                searchInput.forceActiveFocus();
         });
     }
     onIsOpenChanged: {
@@ -971,7 +1083,8 @@ Item {
             scrollOffset = 0;
             restartItemsIntro();
             Qt.callLater(function() {
-                searchInput.forceActiveFocus();
+                if (!root.externalSearchBar)
+                    searchInput.forceActiveFocus();
             });
         } else {
             root.commandSubMode = "";
@@ -1064,34 +1177,30 @@ Item {
         color: "transparent"
         clip: true
 
-        Column {
-            spacing: Math.round(4 * uiScale)
+        Rectangle {
+            id: searchBox
+
+            property real focusPop: 1
+
+            visible: !root.externalSearchBar
+            z: 2
             opacity: launcherEntrance.opacity
+            height: Math.round(45 * uiScale)
+            y: root.searchAtBottom
+                ? Math.max(Math.round(8 * uiScale), parent.height - height - Math.round(10 * uiScale))
+                : Math.round(10 * uiScale)
+            anchors.left: parent.left
+            anchors.leftMargin: Math.round(12 * uiScale)
+            anchors.right: parent.right
+            anchors.rightMargin: Math.round(12 * uiScale)
+            radius: Config.m3PillRadius(height)
+            color: searchInput.activeFocus ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.06) : Colors.m3SurfaceContainerHigh
 
-            anchors {
-                top: parent.top
-                left: parent.left
-                leftMargin: Math.round(12 * uiScale)
-                right: parent.right
-                rightMargin: Math.round(12 * uiScale)
+            transform: Translate {
+                y: root.searchAtBottom ? -launcherEntrance.offsetY : launcherEntrance.offsetY
             }
 
-            Item {
-                width: 1
-                height: Math.round(8 * uiScale)
-            }
-
-            Rectangle {
-                id: searchBox
-
-                property real focusPop: 1
-
-                width: parent.width
-                height: Math.round(45 * uiScale)
-                radius: Config.m3PillRadius(height)
-                color: searchInput.activeFocus ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.06) : Colors.m3SurfaceContainerHigh
-
-                Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
                 SequentialAnimation {
                     id: focusPopAnim
@@ -1336,63 +1445,7 @@ Item {
                                 root.updateScroll();
                             }
                             Keys.onPressed: function(event) {
-                                if (event.key === Qt.Key_Up) {
-                                    root.navigate(root.gridMode ? -root.gridCols : -1);
-                                    event.accepted = true;
-                                } else if (event.key === Qt.Key_Down) {
-                                    root.navigate(root.gridMode ? root.gridCols : 1);
-                                    event.accepted = true;
-                                } else if (event.key === Qt.Key_Left) {
-                                    if (root.gridMode) {
-                                        root.navigate(-1);
-                                        event.accepted = true;
-                                    }
-                                } else if (event.key === Qt.Key_Right) {
-                                    if (root.gridMode) {
-                                        root.navigate(1);
-                                        event.accepted = true;
-                                    }
-                                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                                    if (root.gridMode) {
-                                        if (root.allApps.length > 0 && root.selectedIndex >= 0 && root.selectedIndex < root.allApps.length) {
-                                            root.launchEntry(root.allApps[root.selectedIndex]);
-                                        }
-                                    } else if (root.filteredApps.length > 0) {
-                                        root.launchEntry(root.filteredApps[root.selectedIndex]);
-                                    }
-
-                                    event.accepted = true;
-                                } else if (event.key === Qt.Key_Escape) {
-                                    if (root.showingShellOutput) {
-                                        root.showingShellOutput = false;
-                                    } else if (root.commandSubMode !== "") {
-                                        root.commandSubMode = "";
-                                    } else if (root.gridMode) {
-                                        root.gridMode = false;
-                                    } else {
-                                        AppLauncherState.hide();
-                                        root.hideLauncher();
-                                        MenuService.closeAll();
-                                    }
-                                    event.accepted = true;
-                                } else if (event.key === Qt.Key_A && (event.modifiers & Qt.ControlModifier)) {
-                                    root.gridMode = !root.gridMode;
-                                    if (root.gridMode) {
-                                        if (searchInput.text.length > 0) {
-                                            searchInput.text = "";
-                                            root.searchQuery = "";
-                                            charModel.clear();
-                                            root.scrollOffset = 0;
-                                        }
-                                        root.showingShellOutput = false;
-                                        root.selectedIndex = 0;
-                                        if (gridFlickable) {
-                                            gridScrollAnim.stop();
-                                            gridFlickable.contentY = 0;
-                                        }
-                                    }
-                                    event.accepted = true;
-                                }
+                                root.handleKeyEvent(event);
                             }
                         }
 
@@ -1531,19 +1584,28 @@ Item {
 
                 }
 
-                Behavior on scale {
-                    NumberAnimation {
-                        duration: 250
-                        easing.type: Easing.OutQuint
-                    }
-
+            Behavior on scale {
+                NumberAnimation {
+                    duration: 250
+                    easing.type: Easing.OutQuint
                 }
-
             }
+        }
 
-            Item {
-                width: 1
-                height: Math.round(8 * uiScale)
+        Column {
+            id: resultsColumn
+            spacing: Math.round(4 * uiScale)
+            opacity: launcherEntrance.opacity
+
+            anchors {
+                top: parent.top
+                topMargin: root.externalSearchBar
+                    ? Math.round(10 * uiScale)
+                    : (root.searchAtBottom ? Math.round(10 * uiScale) : (searchBox.height + Math.round(20 * uiScale)))
+                left: parent.left
+                leftMargin: Math.round(12 * uiScale)
+                right: parent.right
+                rightMargin: Math.round(12 * uiScale)
             }
 
             Rectangle {
@@ -1580,10 +1642,31 @@ Item {
 
             }
 
+            Loader {
+                id: coverLoader
+                active: root.hasCoverVariant
+                visible: root.showingCover
+                width: parent.width
+                height: visible ? (item ? item.implicitHeight : 0) : 0
+                source: root.hasCoverVariant ? Qt.resolvedUrl(root.variantMeta.coverComponent) : ""
+                onStatusChanged: {
+                    if (status === Loader.Error) {
+                        console.warn("[AppLauncher] Failed to load cover variant:", source);
+                    }
+                }
+                onLoaded: {
+                    if (item) {
+                        item.launcher = root;
+                        item.isOpen = Qt.binding(function() { return root.isOpen; });
+                        item.uiScale = Qt.binding(function() { return root.uiScale; });
+                    }
+                }
+            }
+
             ListView {
                 id: listView
 
-                visible: !root.showingShellOutput && !root.gridMode
+                visible: !root.showingShellOutput && !root.gridMode && !root.showingCover
                 width: parent.width
                 height: Math.min(root.filteredApps.length, root.maxVisible) * root.itemH
                 model: root.filteredApps
