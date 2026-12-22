@@ -20,6 +20,27 @@ Item {
     property bool liquidHandoffPending: false
     property bool windowReady: false
     property bool _handoffRequested: false
+    property var _barAnchors: ({})
+    property int barAnchorsRevision: 0
+
+    function registerBarAnchor(screenName, centerAlong, halfSpan) {
+        if (!screenName) return;
+        var key = String(screenName);
+        var ca = Number(centerAlong) || 0;
+        var hs = Math.max(0, Number(halfSpan) || 0);
+        var prev = root._barAnchors[key];
+        if (prev && Math.abs(prev.centerAlong - ca) < 0.5 && Math.abs(prev.halfSpan - hs) < 0.5)
+            return;
+        var next = Object.assign({}, root._barAnchors);
+        next[key] = { "centerAlong": ca, "halfSpan": hs };
+        root._barAnchors = next;
+        root.barAnchorsRevision++;
+    }
+
+    function barAnchorFor(screenName) {
+        var key = String(screenName || "");
+        return (root._barAnchors && root._barAnchors[key]) ? root._barAnchors[key] : null;
+    }
 
     signal keyRecorderRequested()
     signal liquidHandoffReady()

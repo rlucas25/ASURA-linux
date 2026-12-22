@@ -44,6 +44,8 @@ FloatingWindow {
     property real introSidebar: 0
     property real introTabs: 0
     property real introContent: 0
+    readonly property real introDirX: Config.barPosition === "left" ? 1.0 : (Config.barPosition === "right" ? -1.0 : 0.0)
+    readonly property real introDirY: Config.barPosition === "top" ? 1.0 : (Config.barPosition === "bottom" ? -1.0 : 0.0)
     readonly property var tabOrder: ["network", "connected_devices", "appearance", "themes", "display", "power", "keyboard", "apps", "notifications", "shortcuts", "presets", "plugins", "about"]
     property string currentTab: "network"
     property var subpageStack: []
@@ -996,6 +998,13 @@ FloatingWindow {
         appletDragHoverIndex = -1;
     }
 
+    function _waveIndex(idx) {
+        var count = root.visibleSettingsBlocks ? root.visibleSettingsBlocks.length : 5;
+        if (Config.barPosition === "bottom" && count > 1)
+            return Math.max(0, (count - 1) - idx);
+        return idx;
+    }
+
     function getTabProgress(idx) {
         if (introTabs >= 1)
             return 1;
@@ -1003,17 +1012,18 @@ FloatingWindow {
         if (introTabs <= 0)
             return 0;
 
-        let start = idx * 0.06;
-        let p = Math.min(1, Math.max(0, (introTabs - start) / 0.42));
+        var wIdx = _waveIndex(idx);
+        var start = wIdx * 0.045;
+        var p = Math.min(1, Math.max(0, (introTabs - start) / 0.52));
         if (p <= 0)
             return 0;
 
         if (p >= 1)
             return 1;
 
-        let c1 = 0.85;
-        let c3 = c1 + 1;
-        return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
+        // Smooth fluid OutQuart deceleration (no mechanical overshoot bounce)
+        var inv = 1 - p;
+        return 1 - inv * inv * inv * inv;
     }
 
     function getTabOpacity(idx) {
@@ -1023,9 +1033,10 @@ FloatingWindow {
         if (introTabs <= 0)
             return 0;
 
-        let start = idx * 0.06;
-        let p = Math.min(1, Math.max(0, (introTabs - start) / 0.28));
-        return p;
+        var wIdx = _waveIndex(idx);
+        var start = wIdx * 0.045;
+        var p = Math.min(1, Math.max(0, (introTabs - start) / 0.34));
+        return p * (2 - p); // smooth OutQuad fade
     }
 
     function resetAndPlayIntro() {
@@ -1491,13 +1502,13 @@ FloatingWindow {
             property: "introBase"
             from: 0
             to: 1
-            duration: SettingsService.transitionMode === "opening" ? Motion.dur(140) : Motion.dur(420)
+            duration: SettingsService.transitionMode === "opening" ? Motion.dur(95) : Motion.dur(360)
             easing.type: Easing.OutCubic
         }
 
         SequentialAnimation {
             PauseAnimation {
-                duration: SettingsService.transitionMode === "opening" ? 15 : 60
+                duration: SettingsService.transitionMode === "opening" ? 0 : 40
             }
 
             NumberAnimation {
@@ -1505,15 +1516,15 @@ FloatingWindow {
                 property: "introSidebar"
                 from: 0
                 to: 1
-                duration: Motion.dur(280)
-                easing.type: Easing.OutCubic
+                duration: Motion.dur(240)
+                easing.type: Easing.OutQuart
             }
 
         }
 
         SequentialAnimation {
             PauseAnimation {
-                duration: SettingsService.transitionMode === "opening" ? 30 : 100
+                duration: SettingsService.transitionMode === "opening" ? 0 : 60
             }
 
             NumberAnimation {
@@ -1521,7 +1532,7 @@ FloatingWindow {
                 property: "introTabs"
                 from: 0
                 to: 1
-                duration: Motion.dur(360)
+                duration: Motion.dur(280)
                 easing.type: Easing.Linear
             }
 
@@ -1529,7 +1540,7 @@ FloatingWindow {
 
         SequentialAnimation {
             PauseAnimation {
-                duration: SettingsService.transitionMode === "opening" ? 55 : 160
+                duration: SettingsService.transitionMode === "opening" ? 20 : 100
             }
 
             NumberAnimation {
@@ -1537,8 +1548,8 @@ FloatingWindow {
                 property: "introContent"
                 from: 0
                 to: 1
-                duration: Motion.dur(380)
-                easing.type: Easing.OutCubic
+                duration: Motion.dur(300)
+                easing.type: Easing.OutQuart
             }
 
         }
@@ -1823,6 +1834,12 @@ FloatingWindow {
                 Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 46
+                    opacity: root.introSidebar
+
+                    transform: Translate {
+                        x: -10 * root.introDirX * (1 - root.introSidebar)
+                        y: -10 * root.introDirY * (1 - root.introSidebar)
+                    }
 
                     RowLayout {
                         anchors.fill: parent
@@ -2221,9 +2238,11 @@ FloatingWindow {
                                                 Layout.fillWidth: true
                                                 implicitHeight: blockItemsCol.implicitHeight
                                                 opacity: root.getTabOpacity(index)
+                                                scale: 0.975 + 0.025 * root.getTabProgress(index)
 
                                                 transform: Translate {
-                                                    x: -20 * (1 - root.getTabProgress(navBlockCard.index))
+                                                    x: -12 * root.introDirX * (1 - root.getTabProgress(navBlockCard.index))
+                                                    y: -12 * root.introDirY * (1 - root.getTabProgress(navBlockCard.index))
                                                 }
 
                                                 ColumnLayout {
@@ -2365,7 +2384,8 @@ FloatingWindow {
                         }
 
                         transform: Translate {
-                            x: -30 * (1 - root.introSidebar)
+                            x: -14 * root.introDirX * (1 - root.introSidebar)
+                            y: -14 * root.introDirY * (1 - root.introSidebar)
                         }
 
                     }
@@ -2377,7 +2397,7 @@ FloatingWindow {
                         Layout.fillHeight: true
                         clip: true
                         opacity: root.introContent
-                        scale: 0.98 + (0.02 * root.introContent)
+                        scale: 0.985 + (0.015 * root.introContent)
 
                         Rectangle {
                             id: subpageHeaderBar
@@ -3142,7 +3162,8 @@ FloatingWindow {
                         }
 
                         transform: Translate {
-                            y: 20 * (1 - root.introContent)
+                            x: -18 * root.introDirX * (1 - root.introContent)
+                            y: -18 * root.introDirY * (1 - root.introContent)
                         }
 
                     }

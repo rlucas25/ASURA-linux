@@ -315,7 +315,7 @@ hl.layer_rule({
     ignore_alpha = 0.05,
 })
 hl.layer_rule({
-    name      = "asura-dock",
+    name      = "asura-dock-sub",
     match     = { namespace = "^asura-dock-.*" },
     no_anim   = true,
 })
