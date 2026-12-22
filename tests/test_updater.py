@@ -131,17 +131,19 @@ class UpdaterTestCase(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             cfg_path = Path(td) / "config.json"
             cfg_path.write_text(
-                json.dumps({"generalRadius": 10, "autoUpdate": False, "motionSpeed": 1.5}),
+                json.dumps({"generalRadius": 10, "autoUpdate": False, "motionSpeed": 1.5, "launcherPosition": "default"}),
                 encoding="utf-8",
             )
 
             applied = asura_migrations.run_config_migrations(cfg_path)
-            self.assertEqual(len(applied), 2)
+            self.assertEqual(len(applied), 4)
             migrated = json.loads(cfg_path.read_text(encoding="utf-8"))
             self.assertEqual(migrated["configVersion"], asura_migrations.CURRENT_CONFIG_VERSION)
             self.assertEqual(migrated["generalRadius"], 10)
             self.assertFalse(migrated["autoUpdate"])
             self.assertEqual(migrated["motionSpeed"], 1.5)
+            self.assertEqual(migrated["launcherPosition"], "bottom")
+            self.assertEqual(migrated["launcherMode"], "default")
             self.assertTrue(migrated["workspacesFollowBarRadius"])
             self.assertTrue(migrated["barLiquidPhysicsEnabled"])
             self.assertAlmostEqual(migrated["barLiquidIntensity"], 0.06)
@@ -150,6 +152,21 @@ class UpdaterTestCase(unittest.TestCase):
 
             # Running a second time must be idempotent
             self.assertEqual(asura_migrations.run_config_migrations(cfg_path), [])
+
+            # Explicit center choice preserved and legacy zen mode decoupled into center + zen
+            cfg_center = Path(td) / "config_center.json"
+            cfg_center.write_text(json.dumps({"configVersion": 2, "launcherPosition": "center"}), encoding="utf-8")
+            asura_migrations.run_config_migrations(cfg_center)
+            migrated_center = json.loads(cfg_center.read_text(encoding="utf-8"))
+            self.assertEqual(migrated_center["launcherPosition"], "center")
+            self.assertEqual(migrated_center["launcherMode"], "default")
+
+            cfg_zen = Path(td) / "config_zen.json"
+            cfg_zen.write_text(json.dumps({"configVersion": 3, "launcherPosition": "zen mode"}), encoding="utf-8")
+            asura_migrations.run_config_migrations(cfg_zen)
+            migrated_zen = json.loads(cfg_zen.read_text(encoding="utf-8"))
+            self.assertEqual(migrated_zen["launcherPosition"], "center")
+            self.assertEqual(migrated_zen["launcherMode"], "zen")
 
     def test_post_update_fixups_loads_newly_synced_migrations(self) -> None:
         with tempfile.TemporaryDirectory() as td:

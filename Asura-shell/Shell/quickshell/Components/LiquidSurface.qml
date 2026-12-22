@@ -55,6 +55,12 @@ Item {
         return Qt.vector4d(r.x - root.x, r.y - root.y, r.width, r.height);
     }
 
+    function _toLocalRect(r) {
+        if (!r || r.width <= 0.5 || r.height <= 0.5)
+            return Qt.rect(0, 0, 0, 0);
+        return Qt.rect(r.x - root.x, r.y - root.y, r.width, r.height);
+    }
+
     // Native C++ Qt6 SceneGraph renderer (Asura.Liquid) when compiled; silent fallback to QML ShaderEffect otherwise
     Item {
         id: nativeHost
@@ -76,12 +82,12 @@ Item {
                 + 'meltStyle: root.meltStyle; '
                 + 'physicsEnabled: root._physicsEnabled; '
                 + 'deformAmount: root._deformAmount; '
-                + 'bar0Rect: root.bar0Rect; bar0Radii: root.bar0Radii; '
-                + 'bar1Rect: root.bar1Rect; bar1Radii: root.bar1Radii; '
-                + 'bar2Rect: root.bar2Rect; bar2Radii: root.bar2Radii; '
-                + 'card0Rect: root.card0Rect; card0Radii: root.card0Radii; '
-                + 'card1Rect: root.card1Rect; card1Radii: root.card1Radii; '
-                + 'wall0Rect: root.wall0Rect; wall1Rect: root.wall1Rect; wall2Rect: root.wall2Rect; '
+                + 'bar0Rect: root._toLocalRect(root.bar0Rect); bar0Radii: root.bar0Radii; '
+                + 'bar1Rect: root._toLocalRect(root.bar1Rect); bar1Radii: root.bar1Radii; '
+                + 'bar2Rect: root._toLocalRect(root.bar2Rect); bar2Radii: root.bar2Radii; '
+                + 'card0Rect: root._toLocalRect(root.card0Rect); card0Radii: root.card0Radii; '
+                + 'card1Rect: root._toLocalRect(root.card1Rect); card1Radii: root.card1Radii; '
+                + 'wall0Rect: root._toLocalRect(root.wall0Rect); wall1Rect: root._toLocalRect(root.wall1Rect); wall2Rect: root._toLocalRect(root.wall2Rect); '
                 + '}';
             var item = Qt.createQmlObject(qmlSrc, nativeHost, "AsuraLiquidSurface");
             if (item) {

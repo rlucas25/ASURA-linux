@@ -41,6 +41,14 @@ Singleton {
     readonly property int liquidResize: dur(400)
     readonly property var liquidResizeCurve: [0.18, 0.94, 0.36, 1.07, 0.58, 1.07, 0.74, 1.07, 0.80, 0.99, 1.0, 1.0]
 
+    // Launcher-specific liquid curves: refined, subtly damped open (+2% micro-settle) and zero-overshoot resize while typing
+    readonly property int launcherOpen: dur(360)
+    readonly property var launcherOpenCurve: [0.20, 0.92, 0.40, 1.02, 0.62, 1.02, 0.76, 1.02, 0.86, 1.0, 1.0, 1.0]
+    readonly property int launcherClose: dur(220)
+    readonly property int launcherCloseCurve: Easing.OutCubic
+    readonly property int launcherResize: dur(240)
+    readonly property var launcherResizeCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+
     // Dual-slot content crossfade inside the morphing popout
     readonly property int crossfade: dur(180)
     readonly property int crossfadeCurve: Easing.OutCubic

@@ -40,6 +40,8 @@ Item {
     property real triggerSpan: 96
     property string pendingControlPanelTab: "dashboard"
     property bool hoverMenusEnabled: false
+    property bool externalLauncherSearch: false
+    readonly property var launcherItem: slotLauncher.item
 
     // Theme colors forwarded to ControlPanel
     property color primary: Colors.cfg.primary
@@ -214,9 +216,13 @@ Item {
     Behavior on liveH {
         enabled: root._allowMorphAnim && root.isOpen && !Motion.reduce
         NumberAnimation {
-            duration: root.isLargeMenu ? Motion.liquidLargeResize : Motion.liquidResize
+            duration: root.displayedMenu === "launcher"
+                ? Motion.launcherResize
+                : (root.isLargeMenu ? Motion.liquidLargeResize : Motion.liquidResize)
             easing.type: Easing.BezierSpline
-            easing.bezierCurve: Motion.liquidResizeCurve
+            easing.bezierCurve: root.displayedMenu === "launcher"
+                ? Motion.launcherResizeCurve
+                : Motion.liquidResizeCurve
         }
     }
 
@@ -270,6 +276,8 @@ Item {
 
     function focusActiveMenu() {
         if (!isOpen)
+            return;
+        if (activeMenuName === "launcher" && root.externalLauncherSearch)
             return;
         if (activeMenuName === "launcher" || activeMenuName === "wallpaper" || activeMenuName === "presets") {
             var ldr = _slotLoaderFor(activeMenuName);
@@ -533,9 +541,11 @@ Item {
             MenuSlot {
                 id: slotLauncher
                 menuId: "launcher"
+                persistent: true
                 sourceComponent: Component {
                     AppLauncher {
                         isOpen: slotLauncher.selected
+                        externalSearchBar: root.externalLauncherSearch
                         onRequestWallpaper: root.requestToggleMenu("wallpaper", "center")
                         onRequestPresets: root.requestToggleMenu("presets", "center")
                         onHideLauncher: root.requestClose()

@@ -141,7 +141,9 @@ function computePopoutGeometry(params) {
     var vertical = (edge === "left" || edge === "right");
     var span = Math.max(1, params.span || 1920);
     var depth = Math.max(1, params.depth || 1080);
-    var barThickness = Math.max(0, params.barThickness || 36);
+    var barThickness = (params.barThickness !== undefined && params.barThickness !== null)
+        ? Math.max(0, Number(params.barThickness))
+        : 36;
     var openW = Math.max(0, params.openW || 0);
     var openH = Math.max(0, params.openH || 0);
     var alongCenter = (params.alongCenter !== undefined) ? params.alongCenter : -1;

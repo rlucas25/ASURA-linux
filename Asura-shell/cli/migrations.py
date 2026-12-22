@@ -7,7 +7,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-CURRENT_CONFIG_VERSION = 2
+CURRENT_CONFIG_VERSION = 4
 
 
 def _migrate_v1(cfg: dict) -> bool:
@@ -45,9 +45,41 @@ def _migrate_v2(cfg: dict) -> bool:
     return changed
 
 
+def _migrate_v3(cfg: dict) -> bool:
+    """Migrate legacy launcherPosition ('default'/'bar') to 'bottom' and normalize aliases."""
+    raw = cfg.get("launcherPosition")
+    norm = str(raw).strip().lower() if raw is not None else ""
+    if norm in ("", "default", "bar"):
+        cfg["launcherPosition"] = "bottom"
+        return True
+    if norm == "centralizado":
+        cfg["launcherPosition"] = "center"
+        return True
+    if norm == "zen":
+        cfg["launcherPosition"] = "zen mode"
+        return True
+    return False
+
+
+def _migrate_v4(cfg: dict) -> bool:
+    """Decouple launcherMode ('default' | 'zen') from launcherPosition."""
+    changed = False
+    raw_pos = str(cfg.get("launcherPosition", "")).strip().lower()
+    if raw_pos in ("zen", "zen mode"):
+        cfg["launcherPosition"] = "center"
+        cfg["launcherMode"] = "zen"
+        changed = True
+    elif "launcherMode" not in cfg or not str(cfg.get("launcherMode", "")).strip():
+        cfg["launcherMode"] = "default"
+        changed = True
+    return changed
+
+
 MIGRATIONS: list[tuple[int, str, object]] = [
     (1, "Add bar widget capsule and workspace curvature keys", _migrate_v1),
     (2, "Add liquid motion and organic bar melt defaults", _migrate_v2),
+    (3, "Default launcher position to bottom edge with adaptive integration", _migrate_v3),
+    (4, "Decouple launcherMode from launcherPosition", _migrate_v4),
 ]
 
 

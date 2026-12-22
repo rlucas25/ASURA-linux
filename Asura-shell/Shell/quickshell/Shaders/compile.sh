@@ -16,7 +16,7 @@ if [[ -z "$QSB" ]]; then
     exit 1
 fi
 
-for frag in liquid_blob.frag liquid_battery.frag liquid_emerge_v3.frag bar_liquid_relocate_v2.frag; do
+for frag in liquid_blob.frag liquid_battery.frag liquid_emerge_v3.frag bar_liquid_relocate_v2.frag dock_liquid_relocate_v4.frag; do
     "$QSB" \
         --glsl "100es,120,150" \
         --hlsl 50 \

@@ -62,6 +62,47 @@ ShellRoot {
         duration: Motion.dur(120)
         easing.type: Easing.OutCubic
     }
+
+    readonly property string desiredDockPosition: Config.dockPosition
+    property string dockPosition: Config.dockPosition
+    property real dockRelocateProgress: 0.0
+    property bool dockRelocateActive: false
+    property string dockRelocateFrom: "bottom"
+    property string dockRelocateTo: "bottom"
+    property string _pendingDockPosition: ""
+
+    function _startDockRelocate(fromPos, toPos) {
+        dockRevealAnim.stop();
+        dockRelocateFrom = fromPos;
+        dockRelocateTo = toPos;
+        dockRelocateProgress = 1.0;
+        dockRelocateActive = true;
+    }
+
+    onDesiredDockPositionChanged: {
+        if (!_barPositionReady || !Config.ready || !Config.dockEnabled || Motion.reduce || desiredDockPosition === dockPosition) {
+            dockRevealAnim.stop();
+            dockRelocateActive = false;
+            _pendingDockPosition = "";
+            dockPosition = desiredDockPosition;
+            dockRelocateProgress = 0.0;
+            return;
+        }
+        if (dockRelocateActive) {
+            _pendingDockPosition = desiredDockPosition;
+            return;
+        }
+        _startDockRelocate(dockPosition, desiredDockPosition);
+    }
+
+    NumberAnimation {
+        id: dockRevealAnim
+        target: root
+        property: "dockRelocateProgress"
+        to: 0.0
+        duration: Motion.dur(120)
+        easing.type: Easing.OutCubic
+    }
     property real opacity: Config.effectiveBarOpacity
     property real generalOpacity: Config.effectiveGeneralOpacity
     property real widthS: Config.cfg.widthS
@@ -85,9 +126,8 @@ ShellRoot {
     property color error: Colors.cfg.error
     property alias backgroundColor: root.background
     property alias textColor: root.text
-    readonly property string launcherPosition: (Config.cfg && Config.cfg.launcherPosition) ? String(Config.cfg.launcherPosition) : "default"
-    readonly property bool isCenterLauncher: launcherPosition === "center" || launcherPosition === "centralizado"
-    readonly property bool isZenLauncher: launcherPosition === "zen" || launcherPosition === "zen mode"
+    readonly property string launcherPosition: Config.effectiveLauncherPosition
+    readonly property bool isCenterLauncher: launcherPosition === "center"
 
     function _matchesTargetMonitor(monitorName, screenObj) {
         if (!screenObj)
@@ -209,6 +249,41 @@ ShellRoot {
         AppDock {
             required property var modelData
             screen: modelData
+            dockPosition: root.dockPosition
+            relocateProgress: root.dockRelocateProgress
+        }
+    }
+
+    Variants {
+        model: (Config.dockEnabled && root.dockRelocateActive) ? Quickshell.screens : []
+
+        DockLiquidRelocateTransition {
+            required property var modelData
+            readonly property bool isPrimaryRelocateScreen: Quickshell.screens.length === 0 || modelData === Quickshell.screens[0]
+
+            screen: modelData
+            fromEdge: root.dockRelocateFrom
+            toEdge: root.dockRelocateTo
+
+            onLanded: {
+                if (isPrimaryRelocateScreen)
+                    root.dockPosition = root.dockRelocateTo;
+            }
+            onHandoffReady: {
+                if (isPrimaryRelocateScreen)
+                    dockRevealAnim.restart();
+            }
+            onFinished: {
+                if (!isPrimaryRelocateScreen)
+                    return;
+                root.dockRelocateActive = false;
+                root.dockRelocateProgress = 0.0;
+                if (root._pendingDockPosition !== "" && root._pendingDockPosition !== root.dockPosition) {
+                    var nextPos = root._pendingDockPosition;
+                    root._pendingDockPosition = "";
+                    root._startDockRelocate(root.dockPosition, nextPos);
+                }
+            }
         }
     }
 
@@ -509,6 +584,31 @@ ShellRoot {
     }
 
     Variants {
+        model: Quickshell.screens
+
+        Loader {
+            id: edgeLauncherLoader
+            required property var modelData
+            property bool holdAlive: false
+            readonly property bool wantStandalone: AppLauncherState.launcherVisible
+                && AppLauncherState.activeHostType === "standalone"
+                && AppLauncherState.activeScreenName === modelData.name
+
+            active: wantStandalone || holdAlive
+            onLoaded: {
+                if (item) {
+                    holdAlive = Qt.binding(function() { return Boolean(item && item.showing); });
+                }
+            }
+            sourceComponent: Component {
+                EdgeLauncherWindow {
+                    screen: edgeLauncherLoader.modelData
+                }
+            }
+        }
+    }
+
+    Variants {
         model: root.isCenterLauncher ? Quickshell.screens : []
 
         Loader {
@@ -565,66 +665,6 @@ ShellRoot {
     }
 
     Variants {
-        model: root.isZenLauncher ? Quickshell.screens : []
-
-        Loader {
-            id: zenLauncherLoader
-            required property var modelData
-            property bool keepLoaded: false
-            property string pendingView: ""
-            active: root.isZenLauncher && keepLoaded
-            onLoaded: {
-                if (item && pendingView !== "") {
-                    item.currentView = pendingView;
-                    pendingView = "";
-                    item.open();
-                }
-            }
-            sourceComponent: Component {
-                ZenLauncher {
-                    screen: zenLauncherLoader.modelData
-                    onIsOpenChanged: {
-                        if (!isOpen && !closingAnimActive)
-                            zenLauncherLoader.keepLoaded = false;
-                    }
-                    onClosingAnimActiveChanged: {
-                        if (!isOpen && !closingAnimActive)
-                            zenLauncherLoader.keepLoaded = false;
-                    }
-                }
-            }
-
-            Connections {
-                target: MenuService
-                function onToggleLauncherRequested(monitorName) {
-                    if (!zenLauncherLoader.item && root._matchesTargetMonitor(monitorName, zenLauncherLoader.modelData)) {
-                        zenLauncherLoader.pendingView = "launcher";
-                        zenLauncherLoader.keepLoaded = true;
-                    }
-                }
-                function onOpenLauncherRequested(monitorName) {
-                    if (!zenLauncherLoader.item && root._matchesTargetMonitor(monitorName, zenLauncherLoader.modelData)) {
-                        zenLauncherLoader.pendingView = "launcher";
-                        zenLauncherLoader.keepLoaded = true;
-                    }
-                }
-                function onToggleWallpaperRequested(monitorName) {
-                    if (!zenLauncherLoader.item && root._matchesTargetMonitor(monitorName, zenLauncherLoader.modelData)) {
-                        zenLauncherLoader.pendingView = "wallpaper";
-                        zenLauncherLoader.keepLoaded = true;
-                    }
-                }
-                function onTogglePresetsRequested(monitorName) {
-                    if (!zenLauncherLoader.item && root._matchesTargetMonitor(monitorName, zenLauncherLoader.modelData)) {
-                        zenLauncherLoader.pendingView = "presets";
-                        zenLauncherLoader.keepLoaded = true;
-                    }
-                }
-            }
-        }
-    }
-
-    Variants {
         model: Quickshell.screens
 
         ScreenCorners {
@@ -636,6 +676,7 @@ ShellRoot {
 
     Component.onCompleted: {
         barPosition = Config.barPosition;
+        dockPosition = Config.dockPosition;
         _barPositionReady = true;
         BlurService.applyBlur(Config.cfg.blurEnabled !== false, Config.effectiveBlurStrength);
     }

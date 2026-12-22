@@ -34,8 +34,10 @@ PanelWindow {
     property bool exclusiveMode: (Config.cfg && Config.cfg.exclusiveMode !== undefined) ? Config.cfg.exclusiveMode : true
     property bool autoHide: (Config.cfg && Config.cfg.autoHide !== undefined) ? Config.cfg.autoHide : false
     property bool mouseInBar: false
-    readonly property bool isExternalLauncherOpen: (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado" || Config.cfg.launcherPosition === "zen" || Config.cfg.launcherPosition === "zen mode")) && AppLauncherState.launcherVisible
-    readonly property bool isDefaultLauncher: !Config.cfg || (Config.cfg.launcherPosition !== "center" && Config.cfg.launcherPosition !== "centralizado" && Config.cfg.launcherPosition !== "zen" && Config.cfg.launcherPosition !== "zen mode")
+    readonly property bool isBarLauncherOwner: AppLauncherState.resolveTargetForScreen(root.screenName).host === "bar"
+    readonly property bool isBarIntegratedLauncher: root.activeMenuName === "launcher" && root.isBarLauncherOwner
+    readonly property bool isExternalLauncherOpen: AppLauncherState.launcherVisible && AppLauncherState.activeHostType !== "bar"
+    readonly property bool isDefaultLauncher: isBarLauncherOwner
     readonly property bool isMouseOverBar: barHoverHandler.hovered || (typeof iconsSectionHoverHandler !== "undefined" && iconsSectionHoverHandler && iconsSectionHoverHandler.hovered)
     property string activeMenuName: ""
     property string activeMenuZone: ""
@@ -57,7 +59,10 @@ PanelWindow {
     property string lastRightMenuType: lastMenuName
     property bool trayMenuOpen: false
     readonly property bool anyMenuOpen: activeMenuName !== "" || trayMenuOpen
+    readonly property bool barNaturallyRevealed: (!autoHide || mouseInBar || (anyMenuOpen && activeMenuName !== "launcher") || DesktopWidgetService.diyModeActive)
     readonly property bool barRevealed: (!autoHide || mouseInBar || anyMenuOpen || DesktopWidgetService.diyModeActive)
+    onBarNaturallyRevealedChanged: AppLauncherState.setBarVisible(root.screenName, barNaturallyRevealed)
+    onScreenNameChanged: AppLauncherState.setBarVisible(root.screenName, barNaturallyRevealed)
     readonly property real barSlideOffset: {
         if (barRevealed)
             return 0;
@@ -615,17 +620,19 @@ PanelWindow {
             closeMenus();
     }
     onLauncherOpenChanged: {
-        if (launcherOpen && activeMenuName !== "launcher")
-            toggleMenu("launcher", "center");
-        else if (!launcherOpen && activeMenuName === "launcher")
-            closeMenus();
-        if (launcherOpen)
+        if (launcherOpen) {
+            if (activeMenuName !== "launcher")
+                toggleMenu("launcher", "center");
+            AppLauncherState.markHostOpen(root.screenName, "bar", root.barPosition);
             Qt.callLater(function() {
                 if (verticalLauncherHost)
                     verticalLauncherHost.focusActiveMenu();
-
             });
-
+        } else {
+            if (activeMenuName === "launcher")
+                closeMenus();
+            AppLauncherState.clearHostOpen(root.screenName, "bar");
+        }
     }
     onWallpaperSelectorOpenChanged: {
         if (wallpaperSelectorOpen && activeMenuName !== "wallpaper")
@@ -700,16 +707,13 @@ PanelWindow {
         }
 
         function onToggleLauncherRequested(monitorName) {
-            if (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado" || Config.cfg.launcherPosition === "zen" || Config.cfg.launcherPosition === "zen mode")) {
+            var target = AppLauncherState.resolveMonitorName(monitorName);
+            var resolved = AppLauncherState.resolveTargetForScreen(target);
+            if (resolved.host !== "bar") {
                 if (root.activeMenuName === "launcher")
                     root.closeMenus();
-
-                return ;
+                return;
             }
-            var target = (monitorName && monitorName !== "") ? monitorName : (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "");
-            if (target === "" && Quickshell.screens && Quickshell.screens.length > 0)
-                target = Quickshell.screens[0].name;
-
             if (root.screen && root.screen.name === target)
                 root.toggleMenu("launcher", "center");
             else
@@ -717,16 +721,13 @@ PanelWindow {
         }
 
         function onOpenLauncherRequested(monitorName) {
-            if (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado" || Config.cfg.launcherPosition === "zen" || Config.cfg.launcherPosition === "zen mode")) {
+            var target = AppLauncherState.resolveMonitorName(monitorName);
+            var resolved = AppLauncherState.resolveTargetForScreen(target);
+            if (resolved.host !== "bar") {
                 if (root.activeMenuName === "launcher")
                     root.closeMenus();
-
-                return ;
+                return;
             }
-            var target = (monitorName && monitorName !== "") ? monitorName : (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "");
-            if (target === "" && Quickshell.screens && Quickshell.screens.length > 0)
-                target = Quickshell.screens[0].name;
-
             if (root.screen && root.screen.name === target)
                 root.openMenu("launcher", "center");
             else
@@ -734,24 +735,28 @@ PanelWindow {
         }
 
         function onToggleWallpaperRequested(monitorName) {
-            if (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado" || Config.cfg.launcherPosition === "zen" || Config.cfg.launcherPosition === "zen mode")) {
+            var target = AppLauncherState.resolveMonitorName(monitorName);
+            var resolved = AppLauncherState.resolveTargetForScreen(target);
+            if (resolved.host !== "bar") {
                 if (root.activeMenuName === "wallpaper")
                     root.closeMenus();
                 return;
             }
-            if (!monitorName || root.screen.name === monitorName)
+            if (root.screen && root.screen.name === target)
                 root.toggleMenu("wallpaper", "center");
             else
                 root.closeMenus();
         }
 
         function onTogglePresetsRequested(monitorName) {
-            if (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado" || Config.cfg.launcherPosition === "zen" || Config.cfg.launcherPosition === "zen mode")) {
+            var target = AppLauncherState.resolveMonitorName(monitorName);
+            var resolved = AppLauncherState.resolveTargetForScreen(target);
+            if (resolved.host !== "bar") {
                 if (root.activeMenuName === "presets")
                     root.closeMenus();
                 return;
             }
-            if (!monitorName || root.screen.name === monitorName)
+            if (root.screen && root.screen.name === target)
                 root.toggleMenu("presets", "center");
             else
                 root.closeMenus();
@@ -936,8 +941,10 @@ PanelWindow {
         // Natural detached capsule heights (evaluated across all modes for continuous Full/Island <-> Capsules morphing)
         readonly property real _rawLeadCapH: (root.hasLeftApplets && leftElementsLayout.implicitHeight > 0)
             ? (leftElementsLayout.implicitHeight + (Config.effectiveBarEdgeSpacing * 2)) : 0
-        readonly property real _rawCenterCapH: (root.hasCenterApplets && centerElementsLayout.implicitHeight > 0)
-            ? (centerElementsLayout.implicitHeight + (Config.effectiveBarEdgeSpacing * 2)) : 0
+        readonly property real _rawCenterCapH: root.isBarIntegratedLauncher
+            ? Math.max(180, (root.hasCenterApplets && centerElementsLayout.implicitHeight > 0) ? (centerElementsLayout.implicitHeight + (Config.effectiveBarEdgeSpacing * 2)) : 0)
+            : ((root.hasCenterApplets && centerElementsLayout.implicitHeight > 0)
+                ? (centerElementsLayout.implicitHeight + (Config.effectiveBarEdgeSpacing * 2)) : 0)
         readonly property real _rawTailCapH: (root.hasRightApplets && rightElementsLayout.implicitHeight > 0)
             ? (rightElementsLayout.implicitHeight + (Config.effectiveBarEdgeSpacing * 2)) : 0
 
@@ -1048,10 +1055,10 @@ PanelWindow {
             readonly property real bandExtent: root.barThickness + root.activeSmoothK + 12
             // ControlPanel (top) and Launcher/Wallpaper/Presets (bottom) span horizontally across the monitor center,
             // so LiquidSurface must cover full width when either is showing; side popouts use a tight side extent.
-            readonly property bool needsFullWidth: verticalControlPanelHost.showing || verticalLauncherHost.showing
+            readonly property bool needsFullWidth: verticalControlPanelHost.showing || (verticalLauncherHost.showing && verticalLauncherHost.edge === "bottom")
             readonly property real activeExtent: needsFullWidth
                 ? parent.width
-                : Math.min(parent.width, Math.ceil(root.barThickness + verticalPopoutHost.maxActiveDepth + root.activeSmoothK + 56))
+                : Math.min(parent.width, Math.ceil(root.barThickness + Math.max(verticalPopoutHost.maxActiveDepth, verticalLauncherHost.maxActiveDepth) + root.activeSmoothK + 56))
 
             y: 0
             height: parent.height
@@ -1199,21 +1206,28 @@ PanelWindow {
     LiquidPopoutHost {
         id: verticalLauncherHost
 
+        readonly property bool _sideIntegrated: root.isBarLauncherOwner && (root.activeMenuName === "launcher" || (!root.anyMenuOpen && root.lastMenuName === "launcher"))
+
         z: 3
-        anchors.fill: parent
-        visible: root.isDefaultLauncher
-        edge: "bottom"
+        x: _sideIntegrated ? root.totalBarSlideX : 0
+        y: 0
+        width: parent.width
+        height: parent.height
+        visible: true
+        edge: _sideIntegrated ? root.barPosition : "bottom"
         allowedMenus: "center"
-        barThickness: 0
+        barThickness: _sideIntegrated ? root.barThickness : 0
         smoothK: Config.effectiveBarMeltEnabled ? Config.effectiveBarMeltRadius : 0
         weldToBar: Config.effectiveBarMeltEnabled
-        allowWallHug: false
+        allowWallHug: _sideIntegrated && Config.effectiveBarMeltEnabled && root.mode !== 0
         cardRadius: Config.effectiveBarMeltEnabled ? Math.round(Config.effectiveBarCapsuleRadius * 1.33) : Config.effectiveMenuRadius
         edgeGap: Config.effectiveBarMeltEnabled ? 0 : 10
+        minBound: (_sideIntegrated && root.mode === 0) ? ((parent.height - root.contentSpan) * 0.5) : 0
+        maxBound: (_sideIntegrated && root.mode === 0) ? ((parent.height + root.contentSpan) * 0.5) : parent.height
 
-        activeMenuName: root.isDefaultLauncher ? root.activeMenuName : ""
+        activeMenuName: (root.activeMenuName === "launcher" && !root.isBarLauncherOwner) ? "" : root.activeMenuName
         anchorAlong: -1
-        triggerSpan: 220
+        triggerSpan: _sideIntegrated ? 180 : 220
         pendingControlPanelTab: root.pendingControlPanelTab
         hoverMenusEnabled: root.hoverMenusEnabled
 
@@ -1316,12 +1330,7 @@ PanelWindow {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado" || Config.cfg.launcherPosition === "zen" || Config.cfg.launcherPosition === "zen mode"))
-                        MenuService.toggleLauncherRequested(root.screen ? root.screen.name : "");
-                    else
-                        root.toggleMenu("launcher", "center");
-                }
+                onClicked: MenuService.toggleLauncherRequested(root.screen ? root.screen.name : "")
             }
         }
     }
@@ -1669,9 +1678,20 @@ PanelWindow {
         Column {
             id: centerElementsLayout
 
-            visible: mode !== 2 || root.hasCenterApplets
+            visible: (mode !== 2 || root.hasCenterApplets) && opacity > 0.005
             anchors.centerIn: parent
             spacing: Config.effectiveBarWidgetSpacing
+            opacity: root.isBarIntegratedLauncher ? 0.0 : 1.0
+            scale: root.isBarIntegratedLauncher ? 0.88 : 1.0
+            enabled: !root.isBarIntegratedLauncher
+
+            Behavior on opacity {
+                NumberAnimation { duration: Motion.dur(150); easing.type: Easing.OutCubic }
+            }
+
+            Behavior on scale {
+                NumberAnimation { duration: Motion.dur(180); easing.type: Easing.OutCubic }
+            }
 
             Behavior on spacing {
                 NumberAnimation {

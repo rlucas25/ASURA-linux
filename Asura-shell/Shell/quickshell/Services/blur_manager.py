@@ -89,8 +89,9 @@ hl.config({{
         }}
     }}
 }})
-hl.layer_rule({{ name = "asura-bar", match = {{ namespace = "^(asura-bar.*)$" }}, animation = "slide top", blur = {b_str}, ignore_alpha = 0.05 }})
+hl.layer_rule({{ name = "asura-bar", match = {{ namespace = "^(asura-bar.*)$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
 hl.layer_rule({{ name = "asura-dock", match = {{ namespace = "^(asura-dock.*)$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
+hl.layer_rule({{ name = "asura-edge-launcher", match = {{ namespace = "^(asura-edge-launcher.*)$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
 hl.layer_rule({{ name = "CenterLauncher", match = {{ namespace = "^(CenterLauncher.*)$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
 hl.layer_rule({{ name = "ZenLauncher", match = {{ namespace = "^(ZenLauncher.*)$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
 hl.layer_rule({{ name = "ClipboardPanel", match = {{ namespace = "^(ClipboardPanel.*)$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
@@ -104,6 +105,7 @@ hl.layer_rule({{ name = "TimerTransitionPopup", match = {{ namespace = "^TimerTr
 hl.layer_rule({{ name = "lockscreen", match = {{ namespace = "^lockscreen$" }}, no_anim = true, blur = true, ignore_alpha = 0.05 }})
 hl.layer_rule({{ name = "asura-settings-liquid-transition", match = {{ namespace = "^asura-settings-liquid-transition.*" }}, no_anim = true, blur = false }})
 hl.layer_rule({{ name = "asura-liquid-bar-relocate", match = {{ namespace = "^asura-liquid-bar-relocate.*" }}, no_anim = true, blur = false }})
+hl.layer_rule({{ name = "asura-liquid-dock-relocate", match = {{ namespace = "^asura-liquid-dock-relocate.*" }}, no_anim = true, blur = false }})
 hl.window_rule({{ name = "asura-settings-blur", match = {{ title = "^Shell Settings$" }}, opaque = false, no_blur = {"false" if enabled else "true"} }})
 return "ok"
 """
@@ -154,6 +156,7 @@ def persist_rules(enabled: bool):
         targets = [
             "asura-bar",
             "asura-dock",
+            "asura-edge-launcher",
             "CenterLauncher",
             "ZenLauncher",
             "ClipboardPanel",
@@ -172,8 +175,13 @@ def persist_rules(enabled: bool):
             if re.search(pattern, content):
                 content = re.sub(pattern, rf'\g<1>{b_str}', content)
 
+        # Ensure asura-bar uses no_anim = true so Hyprland slide-top never fights liquid bar relocation
+        bar_anim_pattern = r'(name\s*=\s*"asura-bar"(?:(?!hl\.layer_rule)[\s\S])*?)animation\s*=\s*"slide top"'
+        if re.search(bar_anim_pattern, content):
+            content = re.sub(bar_anim_pattern, r'\g<1>no_anim = true', content)
+
         # Ensure fullscreen liquid transition overlays never get Hyprland blur
-        for trans_name in ("asura-settings-liquid-transition", "asura-liquid-bar-relocate"):
+        for trans_name in ("asura-settings-liquid-transition", "asura-liquid-bar-relocate", "asura-liquid-dock-relocate"):
             trans_pattern = rf'(name\s*=\s*"{trans_name}"(?:(?!hl\.layer_rule)[\s\S])*?\bblur\s*=\s*)(true|false)'
             if re.search(trans_pattern, content):
                 content = re.sub(trans_pattern, r'\g<1>false', content)

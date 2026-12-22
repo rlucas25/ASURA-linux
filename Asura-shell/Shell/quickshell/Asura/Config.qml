@@ -65,6 +65,33 @@ Singleton {
     readonly property string dockMonitorMode: (adapter.dockMonitorMode && adapter.dockMonitorMode !== "") ? adapter.dockMonitorMode : "primary"
     readonly property bool dockShowLauncher: adapter.dockShowLauncher === true
     readonly property bool dockMagnification: adapter.dockMagnification !== false
+    readonly property string effectiveLauncherPosition: {
+        var raw = (adapter.launcherPosition !== undefined && adapter.launcherPosition !== null)
+            ? String(adapter.launcherPosition).trim().toLowerCase()
+            : "bottom";
+        if (raw === "" || raw === "default" || raw === "bar" || raw === "bottom")
+            return "bottom";
+        if (raw === "top" || raw === "left" || raw === "right")
+            return raw;
+        if (raw === "center" || raw === "centralizado" || raw === "zen" || raw === "zen mode")
+            return "center";
+        return "bottom";
+    }
+    readonly property string effectiveLauncherMode: {
+        var rawMode = (adapter.launcherMode !== undefined && adapter.launcherMode !== null)
+            ? String(adapter.launcherMode).trim().toLowerCase()
+            : "";
+        if (rawMode === "zen" || rawMode === "zen mode")
+            return "zen";
+        if (rawMode === "default")
+            return "default";
+        var rawPos = (adapter.launcherPosition !== undefined && adapter.launcherPosition !== null)
+            ? String(adapter.launcherPosition).trim().toLowerCase()
+            : "";
+        if (rawPos === "zen" || rawPos === "zen mode")
+            return "zen";
+        return "default";
+    }
     readonly property var desktopWidgets: toArray(adapter.desktopWidgets)
     readonly property bool desktopWidgetsSnap: adapter.desktopWidgetsSnap !== false
     readonly property real effectiveDockOpacity: (adapter.dockFollowsGeneralOpacity !== false)
@@ -263,7 +290,7 @@ Singleton {
             property bool dockMagnification: true
             property int dockIconSize: 44
             property int dockSpacing: 8
-            property int dockEdgeMargin: 10
+            property int dockEdgeMargin: 0
             property bool dockFollowsGeneralOpacity: true
             property real dockOpacity: 0.9
             property bool dockFollowsGeneralRadius: true
@@ -273,7 +300,8 @@ Singleton {
             property bool desktopWidgetsSnap: true
             property string theme: "ocean"
             property string primarySlot: "base0D"
-            property string launcherPosition: "default"
+            property string launcherPosition: "bottom"
+            property string launcherMode: "default"
             property var launcherHiddenApps: []
             property bool launcherCommandsNoPrefix: false
             property bool launcherCalculatorNoPrefix: false

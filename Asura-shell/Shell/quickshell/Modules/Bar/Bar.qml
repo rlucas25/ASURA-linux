@@ -31,8 +31,10 @@ PanelWindow {
     property bool exclusiveMode: (Config.cfg && Config.cfg.exclusiveMode !== undefined) ? Config.cfg.exclusiveMode : true
     property bool autoHide: (Config.cfg && Config.cfg.autoHide !== undefined) ? Config.cfg.autoHide : false
     property bool mouseInBar: false
-    readonly property bool isExternalLauncherOpen: (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado" || Config.cfg.launcherPosition === "zen" || Config.cfg.launcherPosition === "zen mode")) && AppLauncherState.launcherVisible
-    readonly property bool isDefaultLauncher: !Config.cfg || (Config.cfg.launcherPosition !== "center" && Config.cfg.launcherPosition !== "centralizado" && Config.cfg.launcherPosition !== "zen" && Config.cfg.launcherPosition !== "zen mode")
+    readonly property bool isBarLauncherOwner: AppLauncherState.resolveTargetForScreen(root.screenName).host === "bar"
+    readonly property bool isBarIntegratedLauncher: root.activeMenuName === "launcher" && root.isBarLauncherOwner
+    readonly property bool isExternalLauncherOpen: AppLauncherState.launcherVisible && AppLauncherState.activeHostType !== "bar"
+    readonly property bool isDefaultLauncher: isBarLauncherOwner
     readonly property bool isMouseOverBar: barHoverHandler.hovered || (typeof iconsSectionHoverHandler !== "undefined" && iconsSectionHoverHandler && iconsSectionHoverHandler.hovered)
     property string activeMenuName: ""
     property string activeMenuZone: ""
@@ -54,7 +56,10 @@ PanelWindow {
     property string lastRightMenuType: lastMenuName
     property bool trayMenuOpen: false
     readonly property bool anyMenuOpen: activeMenuName !== "" || trayMenuOpen
+    readonly property bool barNaturallyRevealed: (!autoHide || mouseInBar || (anyMenuOpen && activeMenuName !== "launcher") || DesktopWidgetService.diyModeActive)
     readonly property bool barRevealed: (!autoHide || mouseInBar || anyMenuOpen || DesktopWidgetService.diyModeActive)
+    onBarNaturallyRevealedChanged: AppLauncherState.setBarVisible(root.screenName, barNaturallyRevealed)
+    onScreenNameChanged: AppLauncherState.setBarVisible(root.screenName, barNaturallyRevealed)
     readonly property real barSlideOffset: {
         if (barRevealed)
             return 0;
@@ -538,10 +543,15 @@ PanelWindow {
             closeMenus();
     }
     onLauncherOpenChanged: {
-        if (launcherOpen && activeMenuName !== "launcher")
-            toggleMenu("launcher", "center");
-        else if (!launcherOpen && activeMenuName === "launcher")
-            closeMenus();
+        if (launcherOpen) {
+            if (activeMenuName !== "launcher")
+                toggleMenu("launcher", "center");
+            AppLauncherState.markHostOpen(root.screenName, "bar", root.barPosition);
+        } else {
+            if (activeMenuName === "launcher")
+                closeMenus();
+            AppLauncherState.clearHostOpen(root.screenName, "bar");
+        }
     }
     onWallpaperSelectorOpenChanged: {
         if (wallpaperSelectorOpen && activeMenuName !== "wallpaper")
@@ -720,16 +730,13 @@ PanelWindow {
         }
 
         function onToggleLauncherRequested(monitorName) {
-            if (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado" || Config.cfg.launcherPosition === "zen" || Config.cfg.launcherPosition === "zen mode")) {
+            var target = AppLauncherState.resolveMonitorName(monitorName);
+            var resolved = AppLauncherState.resolveTargetForScreen(target);
+            if (resolved.host !== "bar") {
                 if (root.activeMenuName === "launcher")
                     root.closeMenus();
-
-                return ;
+                return;
             }
-            var target = (monitorName && monitorName !== "") ? monitorName : (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "");
-            if (target === "" && Quickshell.screens && Quickshell.screens.length > 0)
-                target = Quickshell.screens[0].name;
-
             if (root.screen && root.screen.name === target)
                 root.toggleMenu("launcher", "center");
             else
@@ -737,16 +744,13 @@ PanelWindow {
         }
 
         function onOpenLauncherRequested(monitorName) {
-            if (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado" || Config.cfg.launcherPosition === "zen" || Config.cfg.launcherPosition === "zen mode")) {
+            var target = AppLauncherState.resolveMonitorName(monitorName);
+            var resolved = AppLauncherState.resolveTargetForScreen(target);
+            if (resolved.host !== "bar") {
                 if (root.activeMenuName === "launcher")
                     root.closeMenus();
-
-                return ;
+                return;
             }
-            var target = (monitorName && monitorName !== "") ? monitorName : (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "");
-            if (target === "" && Quickshell.screens && Quickshell.screens.length > 0)
-                target = Quickshell.screens[0].name;
-
             if (root.screen && root.screen.name === target)
                 root.openMenu("launcher", "center");
             else
@@ -754,26 +758,28 @@ PanelWindow {
         }
 
         function onToggleWallpaperRequested(monitorName) {
-            if (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado" || Config.cfg.launcherPosition === "zen" || Config.cfg.launcherPosition === "zen mode")) {
+            var target = AppLauncherState.resolveMonitorName(monitorName);
+            var resolved = AppLauncherState.resolveTargetForScreen(target);
+            if (resolved.host !== "bar") {
                 if (root.activeMenuName === "wallpaper")
                     root.closeMenus();
-
-                return ;
+                return;
             }
-            if (!monitorName || root.screen.name === monitorName)
+            if (root.screen && root.screen.name === target)
                 root.toggleMenu("wallpaper", "center");
             else
                 root.closeMenus();
         }
 
         function onTogglePresetsRequested(monitorName) {
-            if (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado" || Config.cfg.launcherPosition === "zen" || Config.cfg.launcherPosition === "zen mode")) {
+            var target = AppLauncherState.resolveMonitorName(monitorName);
+            var resolved = AppLauncherState.resolveTargetForScreen(target);
+            if (resolved.host !== "bar") {
                 if (root.activeMenuName === "presets")
                     root.closeMenus();
-
-                return ;
+                return;
             }
-            if (!monitorName || root.screen.name === monitorName)
+            if (root.screen && root.screen.name === target)
                 root.toggleMenu("presets", "center");
             else
                 root.closeMenus();
@@ -957,10 +963,18 @@ PanelWindow {
         readonly property real surfaceAlpha: Math.max(0, Math.min(1, root.barOpacity)) * root.diyOpacityFactor
 
         // Natural detached capsule widths (evaluated across all modes so Full/Island <-> Capsules morphs continuously)
+        readonly property real _inlineSearchCapW: {
+            var leftOcc = root.hasLeftApplets ? (leftElementsLayout.implicitWidth + Config.effectiveBarEdgeSpacing + 28) : 24;
+            var rightOcc = root.hasRightApplets ? (rightElementsLayout.implicitWidth + Config.effectiveBarEdgeSpacing + 28) : 24;
+            var maxAvail = Math.max(220, root.contentWidth - Math.max(leftOcc, rightOcc) * 2);
+            return Math.min(440, maxAvail);
+        }
         readonly property real _rawLeftCapW: root.hasLeftApplets ? (leftElementsLayout.implicitWidth + 24) : 0
-        readonly property real _rawCenterCapW: root.hasCenterApplets
-            ? (centerElementsLayout.implicitWidth < 136 ? 200 : centerElementsLayout.implicitWidth + 64)
-            : 0
+        readonly property real _rawCenterCapW: root.isBarIntegratedLauncher
+            ? Math.max(centerElementsLayout.implicitWidth + 48, _inlineSearchCapW + 32)
+            : (root.hasCenterApplets
+                ? (centerElementsLayout.implicitWidth < 136 ? 200 : centerElementsLayout.implicitWidth + 64)
+                : 0)
         readonly property real _rawRightCapW: root.hasRightApplets ? (rightElementsLayout.implicitWidth + 24) : 0
 
         // Smoothly animated detached capsule widths for mode === 2 (also consumed by emergeAnchor)
@@ -1195,6 +1209,7 @@ PanelWindow {
         triggerSpan: root.activeAppletSpan
         pendingControlPanelTab: root.pendingControlPanelTab
         hoverMenusEnabled: root.hoverMenusEnabled
+        externalLauncherSearch: root.isBarLauncherOwner
 
         primary: root.primary
         secondary: root.secondary
@@ -1231,12 +1246,7 @@ PanelWindow {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (Config.cfg && (Config.cfg.launcherPosition === "center" || Config.cfg.launcherPosition === "centralizado" || Config.cfg.launcherPosition === "zen" || Config.cfg.launcherPosition === "zen mode"))
-                        MenuService.toggleLauncherRequested(root.screen ? root.screen.name : "");
-                    else
-                        root.toggleMenu("launcher", "center");
-                }
+                onClicked: MenuService.toggleLauncherRequested(root.screen ? root.screen.name : "")
             }
 
         }
@@ -1610,9 +1620,20 @@ PanelWindow {
         Row {
             id: centerElementsLayout
 
-            visible: mode !== 2 || root.hasCenterApplets
+            visible: (mode !== 2 || root.hasCenterApplets) && opacity > 0.005
             anchors.centerIn: parent
             spacing: Config.effectiveBarWidgetSpacing
+            opacity: root.isBarIntegratedLauncher ? 0.0 : 1.0
+            scale: root.isBarIntegratedLauncher ? 0.90 : 1.0
+            enabled: !root.isBarIntegratedLauncher
+
+            Behavior on opacity {
+                NumberAnimation { duration: Motion.dur(150); easing.type: Easing.OutCubic }
+            }
+
+            Behavior on scale {
+                NumberAnimation { duration: Motion.dur(180); easing.type: Easing.OutCubic }
+            }
 
             Repeater {
                 model: BarAppletService.getGroupedApplets(BarAppletService.centerApplets)
@@ -1631,6 +1652,177 @@ PanelWindow {
 
             }
 
+        }
+
+        // Bar-integrated liquid search capsule: morphs in place of centerElementsLayout when Launcher attaches to this Bar
+        Rectangle {
+            id: barInlineSearch
+
+            readonly property var launcherObj: liquidPopoutHost.launcherItem
+            readonly property bool active: root.isBarIntegratedLauncher
+
+            anchors.centerIn: parent
+            width: backgroundSurface._inlineSearchCapW
+            height: Math.max(24, root.barThickness - 6)
+            radius: Config.m3PillRadius(height)
+            color: barSearchInput.activeFocus ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.06) : Colors.m3SurfaceContainerHigh
+            visible: opacity > 0.005
+            opacity: active ? 1.0 : 0.0
+            scale: active ? 1.0 : 0.92
+            enabled: active
+            z: 5
+
+            Behavior on opacity {
+                NumberAnimation { duration: Motion.dur(160); easing.type: Easing.OutCubic }
+            }
+            Behavior on scale {
+                NumberAnimation { duration: Motion.dur(200); easing.type: Easing.OutBack; easing.overshoot: 1.15 }
+            }
+            Behavior on width {
+                NumberAnimation { duration: Motion.liquidResize; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.liquidResizeCurve }
+            }
+            Behavior on color {
+                ColorAnimation { duration: 140; easing.type: Easing.OutCubic }
+            }
+
+            onActiveChanged: {
+                if (active) {
+                    barSearchInput.text = "";
+                    if (launcherObj && typeof launcherObj.setExternalQuery === "function")
+                        launcherObj.setExternalQuery("");
+                    Qt.callLater(function() {
+                        if (barInlineSearch.active)
+                            barSearchInput.forceActiveFocus();
+                    });
+                } else {
+                    barSearchInput.text = "";
+                }
+            }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 8
+                spacing: 8
+
+                Text {
+                    text: (barInlineSearch.launcherObj && barInlineSearch.launcherObj.activeModeIcon)
+                        ? barInlineSearch.launcherObj.activeModeIcon
+                        : "search"
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: Math.max(14, Math.round(barInlineSearch.height * 0.54))
+                    color: root.primary
+                    opacity: barSearchInput.activeFocus ? 0.92 : 0.60
+                    Layout.alignment: Qt.AlignVCenter
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+
+                    Text {
+                        anchors.fill: parent
+                        text: (barInlineSearch.launcherObj && barInlineSearch.launcherObj.placeholderText)
+                            ? barInlineSearch.launcherObj.placeholderText
+                            : qsTr("Search apps…")
+                        color: root.primary
+                        opacity: barSearchInput.text.length === 0 ? 0.45 : 0.0
+                        font.family: "GeistMono Nerd Font Propo"
+                        font.pixelSize: Math.max(12, Math.round(barInlineSearch.height * 0.44))
+                        verticalAlignment: Text.AlignVCenter
+                        visible: opacity > 0.001
+                    }
+
+                    TextInput {
+                        id: barSearchInput
+                        anchors.fill: parent
+                        color: root.textBright
+                        selectionColor: Qt.alpha(root.primary, 0.35)
+                        selectedTextColor: root.textBright
+                        font.family: "Google Sans"
+                        font.pixelSize: Math.max(12, Math.round(barInlineSearch.height * 0.44))
+                        verticalAlignment: TextInput.AlignVCenter
+                        clip: true
+
+                        onTextChanged: {
+                            if (barInlineSearch.active && barInlineSearch.launcherObj && typeof barInlineSearch.launcherObj.setExternalQuery === "function")
+                                barInlineSearch.launcherObj.setExternalQuery(text);
+                        }
+
+                        Keys.onPressed: function(event) {
+                            if (barInlineSearch.launcherObj && typeof barInlineSearch.launcherObj.handleKeyEvent === "function") {
+                                barInlineSearch.launcherObj.handleKeyEvent(event);
+                                if (event.key === Qt.Key_A && (event.modifiers & Qt.ControlModifier))
+                                    barSearchInput.text = "";
+                            } else if (event.key === Qt.Key_Escape) {
+                                root.closeMenus();
+                                event.accepted = true;
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.preferredWidth: Math.max(20, barInlineSearch.height - 6)
+                    Layout.preferredHeight: Math.max(20, barInlineSearch.height - 6)
+                    radius: Config.m3PillRadius(width)
+                    visible: barSearchInput.text.length > 0
+                    color: barClearMa.containsMouse ? Qt.alpha(root.primary, 0.16) : "transparent"
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "close"
+                        font.family: "Material Symbols Rounded"
+                        font.pixelSize: 13
+                        color: root.primary
+                    }
+
+                    MouseArea {
+                        id: barClearMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            barSearchInput.text = "";
+                            if (barInlineSearch.launcherObj && typeof barInlineSearch.launcherObj.clearSearch === "function")
+                                barInlineSearch.launcherObj.clearSearch();
+                            barSearchInput.forceActiveFocus();
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.preferredWidth: Math.max(20, barInlineSearch.height - 6)
+                    Layout.preferredHeight: Math.max(20, barInlineSearch.height - 6)
+                    radius: Config.m3PillRadius(width)
+                    readonly property bool isGrid: Boolean(barInlineSearch.launcherObj && barInlineSearch.launcherObj.gridMode)
+                    color: (barGridMa.containsMouse || isGrid) ? Colors.m3SecondaryContainer : "transparent"
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "apps"
+                        font.family: "Material Symbols Rounded"
+                        font.pixelSize: 14
+                        color: (barGridMa.containsMouse || parent.isGrid) ? Colors.m3OnSecondaryContainer : Qt.alpha(root.text, 0.65)
+                    }
+
+                    MouseArea {
+                        id: barGridMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (barInlineSearch.launcherObj && typeof barInlineSearch.launcherObj.toggleGridMode === "function") {
+                                barInlineSearch.launcherObj.toggleGridMode();
+                                if (barInlineSearch.launcherObj.gridMode)
+                                    barSearchInput.text = "";
+                            }
+                            barSearchInput.forceActiveFocus();
+                        }
+                    }
+                }
+            }
         }
 
         Row {

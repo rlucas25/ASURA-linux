@@ -70,7 +70,7 @@ THEME_MODULE_KEYS = {
         "dockFollowsGeneralRadius", "dockRadius", "dockPinnedApps"
     ],
     "launcher": [
-        "launcherPosition", "launcherCommandsNoPrefix", "launcherCalculatorNoPrefix", "launcherWebSearchNoPrefix"
+        "launcherPosition", "launcherMode", "launcherCommandsNoPrefix", "launcherCalculatorNoPrefix", "launcherWebSearchNoPrefix"
     ],
     "apptheming": [
         "appThemingEnabled", "disabledTemplates"
@@ -264,14 +264,15 @@ def build_default_appearance_config() -> dict:
         "dockMagnification": True,
         "dockIconSize": 44,
         "dockSpacing": 8,
-        "dockEdgeMargin": 10,
+        "dockEdgeMargin": 0,
         "dockFollowsGeneralOpacity": True,
         "dockOpacity": 0.9,
         "dockFollowsGeneralRadius": True,
         "dockRadius": 22,
         "dockPinnedApps": ["org.gnome.Nautilus", "kitty", "vivaldi-stable", "code"],
         "desktopWidgets": [],
-        "launcherPosition": "default",
+        "launcherPosition": "bottom",
+        "launcherMode": "default",
         "launcherCommandsNoPrefix": False,
         "launcherCalculatorNoPrefix": False,
         "launcherWebSearchNoPrefix": False,
