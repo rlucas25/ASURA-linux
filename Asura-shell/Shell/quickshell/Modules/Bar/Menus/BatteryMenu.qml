@@ -26,14 +26,32 @@ Item {
 
     readonly property string currentEnergyMode: PowerProfileService.currentProfile
 
-    readonly property bool isCharging: UPower.displayDevice ? (UPower.displayDevice.state === UPowerDeviceState.Charging) : false
-    readonly property bool isPlugged: UPower.displayDevice ? (UPower.displayDevice.state === UPowerDeviceState.Unknown || isCharging) : false
+    readonly property bool hasBattery: !!(UPower.displayDevice && UPower.displayDevice.isPresent)
+    readonly property bool isCharging: hasBattery && UPower.displayDevice.state === UPowerDeviceState.Charging
+    readonly property bool isFullyCharged: hasBattery && UPower.displayDevice.state === UPowerDeviceState.FullyCharged
+    readonly property bool isPendingCharge: hasBattery && UPower.displayDevice.state === UPowerDeviceState.PendingCharge
+    readonly property int timeToFull: (hasBattery && UPower.displayDevice.timeToFull > 0) ? UPower.displayDevice.timeToFull : 0
+    readonly property int timeToEmpty: (hasBattery && UPower.displayDevice.timeToEmpty > 0) ? UPower.displayDevice.timeToEmpty : 0
+    readonly property bool chargingAnimActive: root.visible && root.isCharging && !Motion.reduce
 
     implicitWidth: 360
-    implicitHeight: 420
+    implicitHeight: root.hasBattery ? 420 : 326
 
     function setEnergyMode(modeName) {
         PowerProfileService.setProfile(modeName);
+    }
+
+    function formatDuration(totalSeconds) {
+        if (!totalSeconds || totalSeconds <= 0)
+            return "";
+        var mins = Math.round(totalSeconds / 60);
+        if (mins < 1)
+            return "< 1m";
+        var hours = Math.floor(mins / 60);
+        var rem = mins % 60;
+        if (hours <= 0)
+            return rem + "m";
+        return rem > 0 ? (hours + "h " + rem + "m") : (hours + "h");
     }
 
     MenuEntrance {
@@ -72,45 +90,176 @@ Item {
             }
         }
 
-        Rectangle {
+        ColumnLayout {
             id: statusCard
 
             readonly property int batteryPercent: UPower.displayDevice ? Math.round(100 * UPower.displayDevice.percentage) : 100
+            readonly property real batteryProgress: Math.max(0.0, Math.min(1.0, batteryPercent / 100.0))
+            readonly property color barFillColor: (root.isCharging || root.isFullyCharged)
+                ? Colors.cfg.success
+                : (batteryPercent > 20 ? root.color1 : Colors.cfg.warning)
+            readonly property string statusSubtitle: {
+                if (root.isCharging) {
+                    var ttf = root.formatDuration(root.timeToFull);
+                    return ttf !== "" ? (qsTr("Charging") + " • " + ttf) : qsTr("Charging");
+                }
+                if (root.isFullyCharged)
+                    return qsTr("Charged");
+                if (root.isPendingCharge)
+                    return qsTr("Plugged in");
+                var tte = root.formatDuration(root.timeToEmpty);
+                return tte !== "" ? (tte + " " + qsTr("left")) : "";
+            }
+            readonly property string statusIcon: root.isCharging
+                ? "bolt"
+                : (root.isFullyCharged ? "check_circle" : (root.isPendingCharge ? "power" : "schedule"))
 
-            visible: !root.isPlugged
-            anchors.horizontalCenter: parent.horizontalCenter
-            Layout.preferredWidth: parent.width
-            Layout.preferredHeight: 85
-            radius: 14
-            color: Qt.alpha(root.textColor, 0)
+            visible: root.hasBattery
+            Layout.fillWidth: true
+            spacing: 6
 
-            RowLayout {
-                anchors.fill: parent
+            Item {
+                id: batteryBarContainer
+                Layout.fillWidth: true
+                Layout.preferredHeight: 78
 
+                property real animatedProgress: statusCard.batteryProgress
+                property color animatedFillColor: statusCard.barFillColor
+                property real liquidActivity: root.chargingAnimActive ? 1.0 : 0.0
+                property real shaderTime: 0.0
+
+                Behavior on animatedProgress {
+                    NumberAnimation {
+                        duration: Motion.emphasized
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Motion.emphasizedCurve
+                    }
+                }
+
+                Behavior on animatedFillColor {
+                    ColorAnimation {
+                        duration: Motion.dur(280)
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                Behavior on liquidActivity {
+                    NumberAnimation {
+                        duration: Motion.dur(450)
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                FrameAnimation {
+                    id: liquidClock
+                    running: root.visible && (root.chargingAnimActive || batteryBarContainer.liquidActivity > 0.005)
+                    onTriggered: {
+                        var dt = isFinite(frameTime) ? Math.min(frameTime, 0.05) : 0.016;
+                        var rate = Motion.speed > 0 ? (1.0 / Motion.speed) : 1.0;
+                        batteryBarContainer.shaderTime = (batteryBarContainer.shaderTime + dt * rate) % 628.3185;
+                    }
+                }
+
+                ShaderEffect {
+                    id: liquidBatteryShader
+                    anchors.fill: parent
+                    blending: true
+                    visible: status !== ShaderEffect.Error
+
+                    readonly property color fillColor: batteryBarContainer.animatedFillColor
+                    readonly property color trackColor: Qt.alpha(root.textColor, 0.11)
+                    readonly property color highlightColor: Colors.cfg.textBright
+                    readonly property vector4d params0: Qt.vector4d(
+                        Math.max(1.0, width),
+                        Math.max(1.0, height),
+                        Config.m3ItemRadius,
+                        batteryBarContainer.animatedProgress
+                    )
+                    readonly property vector4d params1: Qt.vector4d(
+                        batteryBarContainer.shaderTime,
+                        batteryBarContainer.liquidActivity,
+                        0.0,
+                        0.0
+                    )
+
+                    fragmentShader: Qt.resolvedUrl("../../../Shaders/liquid_battery.frag.qsb")
+                }
+
+                // Automatic vector fallback if the GPU driver rejects ShaderEffect
                 Rectangle {
-                    Layout.preferredWidth: parent.width
-                    Layout.preferredHeight: parent.height
-                    radius: 10
-                    color: Qt.alpha(root.textColor, 0.1)
+                    anchors.fill: parent
+                    visible: liquidBatteryShader.status === ShaderEffect.Error
+                    radius: Config.m3ItemRadius
+                    color: Qt.alpha(root.textColor, 0.11)
+                    clip: true
 
                     Rectangle {
                         anchors.left: parent.left
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
-                        width: parent.width * Math.max(0.05, Math.min(1, statusCard.batteryPercent / 100))
-                        radius: 10
-                        color: statusCard.batteryPercent > 20 ? root.color1 : Colors.cfg.warning
+                        width: parent.width * Math.max(0.04, batteryBarContainer.animatedProgress)
+                        radius: Config.m3ItemRadius
+                        color: batteryBarContainer.animatedFillColor
                     }
+                }
+
+                // Base percentage text on unfilled track (high-contrast even at low %)
+                Text {
+                    anchors.left: parent.left
+                    anchors.leftMargin: 18
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: statusCard.batteryPercent + "%"
+                    color: Colors.cfg.textBright
+                    font.pixelSize: 44
+                    font.bold: true
+                    font.family: "Google Sans"
+                }
+
+                // Inverted-contrast percentage text clipped to the filled liquid width
+                Item {
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: parent.width * Math.max(0.04, batteryBarContainer.animatedProgress)
+                    clip: true
 
                     Text {
-                        anchors.leftMargin: 20
-                        anchors.left: parent.left
+                        x: 18
                         anchors.verticalCenter: parent.verticalCenter
                         text: statusCard.batteryPercent + "%"
                         color: root.background
-                        font.pixelSize: 50
+                        font.pixelSize: 44
+                        font.bold: true
                         font.family: "Google Sans"
                     }
+                }
+            }
+
+            // Discrete status line below the battery bar
+            RowLayout {
+                visible: statusCard.statusSubtitle !== ""
+                Layout.fillWidth: true
+                Layout.leftMargin: 2
+                Layout.rightMargin: 2
+                spacing: 5
+
+                Text {
+                    text: statusCard.statusIcon
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 14
+                    color: (root.isCharging || root.isFullyCharged) ? Colors.cfg.success : Colors.cfg.textSecondary
+                    opacity: root.chargingAnimActive ? (0.72 + 0.28 * Math.sin(batteryBarContainer.shaderTime * 2.4)) : 1.0
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: statusCard.statusSubtitle
+                    font.family: "Google Sans"
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                    color: Colors.cfg.textSecondary
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
                 }
             }
         }
