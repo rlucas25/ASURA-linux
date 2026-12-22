@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import qs.Animations
 import qs.Asura
 import qs.Components
 import qs.Modules
@@ -19,8 +20,48 @@ import qs.Services
 ShellRoot {
     id: root
 
+    readonly property string desiredBarPosition: Config.barPosition
     property string barPosition: Config.barPosition
-    property bool verticalMode: Config.isBarVertical
+    readonly property bool verticalMode: barPosition === "left" || barPosition === "right"
+    property real barRelocateProgress: 0.0
+    property bool barRelocateActive: false
+    property string barRelocateFrom: "top"
+    property string barRelocateTo: "top"
+    property string _pendingBarPosition: ""
+    property bool _barPositionReady: false
+
+    function _startBarRelocate(fromPos, toPos) {
+        barRevealAnim.stop();
+        barRelocateFrom = fromPos;
+        barRelocateTo = toPos;
+        barRelocateProgress = 1.0;
+        barRelocateActive = true;
+    }
+
+    onDesiredBarPositionChanged: {
+        if (!_barPositionReady || !Config.ready || Motion.reduce || desiredBarPosition === barPosition) {
+            barRevealAnim.stop();
+            barRelocateActive = false;
+            _pendingBarPosition = "";
+            barPosition = desiredBarPosition;
+            barRelocateProgress = 0.0;
+            return;
+        }
+        if (barRelocateActive) {
+            _pendingBarPosition = desiredBarPosition;
+            return;
+        }
+        _startBarRelocate(barPosition, desiredBarPosition);
+    }
+
+    NumberAnimation {
+        id: barRevealAnim
+        target: root
+        property: "barRelocateProgress"
+        to: 0.0
+        duration: Motion.dur(120)
+        easing.type: Easing.OutCubic
+    }
     property real opacity: Config.effectiveBarOpacity
     property real generalOpacity: Config.effectiveGeneralOpacity
     property real widthS: Config.cfg.widthS
@@ -93,6 +134,7 @@ ShellRoot {
             screen: modelData
             WlrLayershell.namespace: "asura-bar-" + modelData.name
             barPosition: root.barPosition
+            relocateProgress: root.barRelocateProgress
             mode: root.barMode
             bgOpacity: root.opacity
             on_primary: root.on_primary
@@ -113,6 +155,7 @@ ShellRoot {
             screen: modelData
             WlrLayershell.namespace: "asura-bar-vertical-" + modelData.name
             barPosition: root.barPosition
+            relocateProgress: root.barRelocateProgress
             mode: root.barMode
             bgOpacity: root.opacity
             on_primary: root.on_primary
@@ -121,6 +164,42 @@ ShellRoot {
             widthStages: root.widthS
             exclusiveMode: root.exclusiveMode
             autoHide: root.autoHide
+        }
+    }
+
+    Variants {
+        model: root.barRelocateActive ? Quickshell.screens : []
+
+        BarLiquidRelocateTransition {
+            required property var modelData
+            readonly property bool isPrimaryRelocateScreen: Quickshell.screens.length === 0 || modelData === Quickshell.screens[0]
+
+            screen: modelData
+            fromEdge: root.barRelocateFrom
+            toEdge: root.barRelocateTo
+            barMode: root.barMode
+            widthStages: root.widthS
+            barOpacity: root.opacity
+
+            onLanded: {
+                if (isPrimaryRelocateScreen)
+                    root.barPosition = root.barRelocateTo;
+            }
+            onHandoffReady: {
+                if (isPrimaryRelocateScreen)
+                    barRevealAnim.restart();
+            }
+            onFinished: {
+                if (!isPrimaryRelocateScreen)
+                    return;
+                root.barRelocateActive = false;
+                root.barRelocateProgress = 0.0;
+                if (root._pendingBarPosition !== "" && root._pendingBarPosition !== root.barPosition) {
+                    var nextPos = root._pendingBarPosition;
+                    root._pendingBarPosition = "";
+                    root._startBarRelocate(root.barPosition, nextPos);
+                }
+            }
         }
     }
 
@@ -556,6 +635,8 @@ ShellRoot {
     }
 
     Component.onCompleted: {
+        barPosition = Config.barPosition;
+        _barPositionReady = true;
         BlurService.applyBlur(Config.cfg.blurEnabled !== false, Config.effectiveBlurStrength);
     }
 }

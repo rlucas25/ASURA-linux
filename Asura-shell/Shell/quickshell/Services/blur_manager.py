@@ -103,6 +103,7 @@ hl.layer_rule({{ name = "NotificationToast", match = {{ namespace = "^Notificati
 hl.layer_rule({{ name = "TimerTransitionPopup", match = {{ namespace = "^TimerTransitionPopup$" }}, no_anim = true, blur = {b_str}, ignore_alpha = 0.05 }})
 hl.layer_rule({{ name = "lockscreen", match = {{ namespace = "^lockscreen$" }}, no_anim = true, blur = true, ignore_alpha = 0.05 }})
 hl.layer_rule({{ name = "asura-settings-liquid-transition", match = {{ namespace = "^asura-settings-liquid-transition.*" }}, no_anim = true, blur = false }})
+hl.layer_rule({{ name = "asura-liquid-bar-relocate", match = {{ namespace = "^asura-liquid-bar-relocate.*" }}, no_anim = true, blur = false }})
 hl.window_rule({{ name = "asura-settings-blur", match = {{ title = "^Shell Settings$" }}, opaque = false, no_blur = {"false" if enabled else "true"} }})
 return "ok"
 """
@@ -171,10 +172,11 @@ def persist_rules(enabled: bool):
             if re.search(pattern, content):
                 content = re.sub(pattern, rf'\g<1>{b_str}', content)
 
-        # Ensure fullscreen liquid transition overlay never gets Hyprland blur
-        trans_pattern = r'(name\s*=\s*"asura-settings-liquid-transition"(?:(?!hl\.layer_rule)[\s\S])*?\bblur\s*=\s*)(true|false)'
-        if re.search(trans_pattern, content):
-            content = re.sub(trans_pattern, r'\g<1>false', content)
+        # Ensure fullscreen liquid transition overlays never get Hyprland blur
+        for trans_name in ("asura-settings-liquid-transition", "asura-liquid-bar-relocate"):
+            trans_pattern = rf'(name\s*=\s*"{trans_name}"(?:(?!hl\.layer_rule)[\s\S])*?\bblur\s*=\s*)(true|false)'
+            if re.search(trans_pattern, content):
+                content = re.sub(trans_pattern, r'\g<1>false', content)
 
         nb_str = "false" if enabled else "true"
         settings_rule = f'hl.window_rule({{ name = "asura-settings-blur", match = {{ title = "^Shell Settings$" }}, opaque = false, no_blur = {nb_str} }})'

@@ -325,3 +325,9 @@ hl.layer_rule({
     no_anim   = true,
     blur      = false,
 })
+hl.layer_rule({
+    name      = "asura-liquid-bar-relocate",
+    match     = { namespace = "^asura-liquid-bar-relocate.*" },
+    no_anim   = true,
+    blur      = false,
+})
