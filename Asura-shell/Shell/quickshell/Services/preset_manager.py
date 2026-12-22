@@ -40,7 +40,7 @@ THEME_MODULE_KEYS = {
         "wallpaperFolder",
         # Glassmorphism, geometry & desktop widgets are part of Appearance
         "opacity", "generalOpacity", "generalRadius", "blurEnabled", "blurStrength",
-        "desktopWidgets"
+        "desktopWidgets", "desktopWidgetsSnap"
     ],
     "colors": [
         "theme", "scheme", "isDarkMode", "colorsAutoGenerate", "primarySlot"
@@ -58,6 +58,7 @@ THEME_MODULE_KEYS = {
         "barVisualizerGap", "barVisualizerSmoothing",
         "barEdgeSpacing", "barCapsulePadding", "barWidgetSpacing", "barCapsuleWidgetSpacing",
         "barWidgetHoverTextEnabled", "barHoverMenusEnabled",
+        "clockFormat", "clock24h", "weekStartsOnMonday",
         "hardwareHidePercent", "hardwareShowAbsolute",
         "workspacesCount", "workspacesNumberStyle", "workspacesShowNumbers", "workspacesFollowBarRadius"
     ],
@@ -65,7 +66,7 @@ THEME_MODULE_KEYS = {
     "dock": [
         "dockEnabled", "dockPosition", "dockVisibilityMode", "dockMonitorMode",
         "dockShowLauncher", "dockLauncherPosition", "dockShowRunningUnpinned",
-        "dockMagnification", "dockIconSize", "dockSpacing", "dockEdgeMargin",
+        "dockMagnification", "dockIconSize", "dockSpacing",
         "dockFollowsGeneralOpacity", "dockOpacity",
         "dockFollowsGeneralRadius", "dockRadius", "dockPinnedApps"
     ],
@@ -248,6 +249,9 @@ def build_default_appearance_config() -> dict:
         "barCapsuleWidgetSpacing": 4,
         "barWidgetHoverTextEnabled": True,
         "barHoverMenusEnabled": False,
+        "clockFormat": "time_calendar",
+        "clock24h": False,
+        "weekStartsOnMonday": False,
         "hardwareHidePercent": False,
         "hardwareShowAbsolute": False,
         "workspacesCount": 3,
@@ -264,13 +268,13 @@ def build_default_appearance_config() -> dict:
         "dockMagnification": True,
         "dockIconSize": 44,
         "dockSpacing": 8,
-        "dockEdgeMargin": 0,
         "dockFollowsGeneralOpacity": True,
         "dockOpacity": 0.9,
         "dockFollowsGeneralRadius": True,
         "dockRadius": 22,
         "dockPinnedApps": ["org.gnome.Nautilus", "kitty", "vivaldi-stable", "code"],
         "desktopWidgets": [],
+        "desktopWidgetsSnap": True,
         "launcherPosition": "bottom",
         "launcherMode": "default",
         "launcherCommandsNoPrefix": False,
@@ -404,7 +408,7 @@ def ensure_builtin_default(scope: str = "presets"):
         "colorsAutoGenerate": True
     }
 
-    builtin_revision = 4
+    builtin_revision = 5
     existing_payload = read_json_file(data_path, default=None) if os.path.exists(data_path) else None
     needs_payload_refresh = (
         not isinstance(existing_payload, dict)
@@ -905,6 +909,35 @@ def apply_item(item_id, selected_modules=None, scope: str = "presets"):
         for k in module_key_map.get(mod, []):
             if k in saved_cfg:
                 current_cfg[k] = saved_cfg[k]
+
+    # Backward-compatible normalization when applying older themes/presets
+    apply_launcher = ("launcher" in active_modules) if is_theme else ("appearance" in active_modules)
+    if apply_launcher:
+        raw_pos = str(saved_cfg.get("launcherPosition", current_cfg.get("launcherPosition", "bottom")) or "").strip().lower()
+        has_saved_mode = "launcherMode" in saved_cfg and str(saved_cfg.get("launcherMode") or "").strip() != ""
+        if raw_pos in ("zen", "zen mode"):
+            current_cfg["launcherPosition"] = "center"
+            if not has_saved_mode:
+                current_cfg["launcherMode"] = "zen"
+        elif raw_pos in ("", "default", "bar"):
+            current_cfg["launcherPosition"] = "bottom"
+            if not has_saved_mode:
+                current_cfg["launcherMode"] = "default"
+        elif raw_pos == "centralizado":
+            current_cfg["launcherPosition"] = "center"
+            if not has_saved_mode:
+                current_cfg["launcherMode"] = "default"
+        elif raw_pos in ("bottom", "top", "left", "right", "center"):
+            current_cfg["launcherPosition"] = raw_pos
+            if not has_saved_mode:
+                current_cfg["launcherMode"] = "default"
+        else:
+            current_cfg["launcherPosition"] = "bottom"
+            if not has_saved_mode:
+                current_cfg["launcherMode"] = "default"
+
+        raw_mode = str(current_cfg.get("launcherMode", "default") or "").strip().lower()
+        current_cfg["launcherMode"] = "zen" if raw_mode in ("zen", "zen mode") else "default"
 
     if apply_colors:
         if primary_slot:

@@ -22,6 +22,25 @@ PanelWindow {
         && AppLauncherState.activeHostType === "standalone"
     readonly property string activeOverlayView: AppLauncherState.activeView || "launcher"
 
+    // Reactive per-screen target so hover-to-open tracks config, dock, and bar changes immediately
+    readonly property var _screenTarget: {
+        var _pos = Config.effectiveLauncherPosition;
+        var _barPos = Config.barPosition;
+        var _dockPos = Config.dockPosition;
+        var _dockEn = Config.dockEnabled;
+        var _dockMon = Config.dockMonitorMode;
+        return AppLauncherState.resolveTargetForScreen(root.screenName);
+    }
+    readonly property bool hoverMenusEnabled: Boolean(Config.cfg && Config.cfg.barHoverMenusEnabled === true)
+    readonly property bool hoverTriggerEnabled: hoverMenusEnabled
+        && !DesktopWidgetService.diyModeActive
+        && _screenTarget.host === "standalone"
+        && _screenTarget.edge !== Config.barPosition
+        && !(DockService.shouldShowOnScreen(root.screenName) && _screenTarget.edge === Config.dockPosition)
+    readonly property string targetEdge: _screenTarget.edge || "bottom"
+    readonly property bool isVerticalTarget: targetEdge === "left" || targetEdge === "right"
+    property bool openedByHover: false
+
     property string _latchedEdge: "bottom"
     readonly property string edge: isOpen ? (AppLauncherState.activeEdge || "bottom") : _latchedEdge
     readonly property bool isVerticalEdge: edge === "left" || edge === "right"
@@ -63,11 +82,82 @@ PanelWindow {
         enabled: false
     }
 
+    // Thin centered hot-edge hover sensor (active ONLY when hoverMenusEnabled and this edge is standalone)
+    Item {
+        id: edgeHoverTrigger
+        z: 10
+        visible: root.hoverTriggerEnabled
+        readonly property real stripSpan: Math.max(240, Math.round((root.isVerticalTarget ? root.monH : root.monW) * 0.28))
+        x: root.isVerticalTarget
+            ? (root.targetEdge === "left" ? 0 : (root.monW - 6))
+            : Math.round((root.monW - stripSpan) * 0.5)
+        y: root.isVerticalTarget
+            ? Math.round((root.monH - stripSpan) * 0.5)
+            : (root.targetEdge === "top" ? 0 : (root.monH - 6))
+        width: root.isVerticalTarget ? 6 : stripSpan
+        height: root.isVerticalTarget ? stripSpan : 6
+
+        HoverHandler {
+            id: triggerHoverHandler
+            enabled: root.hoverTriggerEnabled
+            onHoveredChanged: {
+                if (hovered) {
+                    hoverCloseTimer.stop();
+                    if (!root.isOpen)
+                        hoverOpenTimer.restart();
+                } else {
+                    hoverOpenTimer.stop();
+                    root._maybeScheduleHoverClose();
+                }
+            }
+        }
+    }
+
+    Timer {
+        id: hoverOpenTimer
+        interval: 130
+        repeat: false
+        onTriggered: {
+            if (root.hoverTriggerEnabled && triggerHoverHandler.hovered && !root.isOpen) {
+                root.openedByHover = true;
+                AppLauncherState.markHostOpen(root.screenName, "standalone", root.targetEdge, "launcher");
+            }
+        }
+    }
+
+    Timer {
+        id: hoverCloseTimer
+        interval: 260
+        repeat: false
+        onTriggered: {
+            if (root.openedByHover && root.isOpen
+                && !triggerHoverHandler.hovered
+                && !bodyHoverHandler.hovered
+                && !(launcherContent && (launcherContent.isSearching || launcherContent.gridMode))) {
+                root.close();
+            }
+        }
+    }
+
+    function _maybeScheduleHoverClose() {
+        if (root.openedByHover && root.isOpen
+            && !triggerHoverHandler.hovered
+            && !bodyHoverHandler.hovered
+            && !(launcherContent && (launcherContent.isSearching || launcherContent.gridMode))) {
+            hoverCloseTimer.restart();
+        } else {
+            hoverCloseTimer.stop();
+        }
+    }
+
     mask: Region {
-        item: root.isOpen ? fullMaskItem : emptyMaskItem
+        item: root.isOpen ? fullMaskItem : (root.hoverTriggerEnabled ? edgeHoverTrigger : emptyMaskItem)
     }
 
     function close() {
+        hoverOpenTimer.stop();
+        hoverCloseTimer.stop();
+        root.openedByHover = false;
         if (root.isOpen)
             AppLauncherState.clearHostOpen(root.screenName, "standalone");
     }
@@ -75,6 +165,8 @@ PanelWindow {
     onIsOpenChanged: {
         if (isOpen) {
             _latchedEdge = AppLauncherState.activeEdge || "bottom";
+            hoverOpenTimer.stop();
+            hoverCloseTimer.stop();
             MenuService.registerMenuOpen(root);
             edgeCloseAnim.stop();
             edgeOpenAnim.restart();
@@ -83,6 +175,9 @@ PanelWindow {
                     launcherContent.focusSearch();
             });
         } else {
+            hoverOpenTimer.stop();
+            hoverCloseTimer.stop();
+            root.openedByHover = false;
             MenuService.unregisterMenuOpen(root);
             edgeOpenAnim.stop();
             edgeCloseAnim.restart();
@@ -244,6 +339,18 @@ PanelWindow {
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.AllButtons
+            onPressed: root.openedByHover = false
+        }
+
+        HoverHandler {
+            id: bodyHoverHandler
+            enabled: root.isOpen
+            onHoveredChanged: {
+                if (hovered)
+                    hoverCloseTimer.stop();
+                else
+                    root._maybeScheduleHoverClose();
+            }
         }
 
         AppLauncher {

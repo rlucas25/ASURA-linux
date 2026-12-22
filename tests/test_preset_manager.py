@@ -303,6 +303,62 @@ class PresetAndThemeIsolationTestCase(unittest.TestCase):
         self.assertEqual(after_p["dockIconSize"], 56)
         self.assertEqual(after_p["dockPinnedApps"], ["kitty", "firefox"])
 
+    def test_theme_and_preset_keys_cover_latest_settings(self):
+        bar_keys = set(pm.THEME_MODULE_KEYS["bar"])
+        dock_keys = set(pm.THEME_MODULE_KEYS["dock"])
+        launcher_keys = set(pm.THEME_MODULE_KEYS["launcher"])
+        wp_keys = set(pm.THEME_MODULE_KEYS["wallpaper"])
+        defaults = pm.build_default_appearance_config()
+
+        for k in ("barMeltEnabled", "barMeltRadius", "barMeltStyle", "barLiquidPhysicsEnabled",
+                  "barLiquidIntensity", "barOrganicOutlineEnabled", "motionSpeed", "reduceMotion",
+                  "barHoverMenusEnabled", "clockFormat", "clock24h", "weekStartsOnMonday"):
+            self.assertIn(k, bar_keys)
+            self.assertIn(k, defaults)
+
+        self.assertIn("desktopWidgetsSnap", wp_keys)
+        self.assertIn("desktopWidgetsSnap", defaults)
+        self.assertNotIn("dockEdgeMargin", dock_keys)
+        self.assertNotIn("dockEdgeMargin", defaults)
+
+        for k in ("launcherPosition", "launcherMode", "launcherCommandsNoPrefix",
+                  "launcherCalculatorNoPrefix", "launcherWebSearchNoPrefix"):
+            self.assertIn(k, launcher_keys)
+            self.assertIn(k, defaults)
+
+        self.assertEqual(defaults["launcherPosition"], "bottom")
+        self.assertEqual(defaults["launcherMode"], "default")
+
+    def test_apply_item_normalizes_legacy_launcher_configs(self):
+        def _write_theme(tid, cfg):
+            folder = os.path.join(pm.THEMES_DIR, tid)
+            os.makedirs(folder, exist_ok=True)
+            payload = {
+                "manifest": {"id": tid, "name": tid, "modules": ["launcher"]},
+                "modules": ["launcher"],
+                "config": cfg,
+            }
+            pm.write_json_file(os.path.join(folder, "theme.json"), payload)
+
+        _write_theme("legacy_zen", {"launcherPosition": "zen mode"})
+        _write_theme("legacy_bar", {"launcherPosition": "bar"})
+        _write_theme("modern_left_cover", {"launcherPosition": "left", "launcherMode": "zen"})
+
+        self.assertEqual(pm.apply_item("legacy_zen", scope="themes")["status"], "ok")
+        c1 = pm.read_json_file(self.config_file)
+        self.assertEqual(c1["launcherPosition"], "center")
+        self.assertEqual(c1["launcherMode"], "zen")
+
+        self.assertEqual(pm.apply_item("legacy_bar", scope="themes")["status"], "ok")
+        c2 = pm.read_json_file(self.config_file)
+        self.assertEqual(c2["launcherPosition"], "bottom")
+        self.assertEqual(c2["launcherMode"], "default")
+
+        self.assertEqual(pm.apply_item("modern_left_cover", scope="themes")["status"], "ok")
+        c3 = pm.read_json_file(self.config_file)
+        self.assertEqual(c3["launcherPosition"], "left")
+        self.assertEqual(c3["launcherMode"], "zen")
+
 
 if __name__ == "__main__":
     unittest.main()
