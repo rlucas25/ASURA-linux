@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Io
 import "Settings/Components"
 import "Settings/Tabs"
+import qs.Animations
 import qs.Asura
 import qs.Services
 
@@ -36,7 +37,8 @@ FloatingWindow {
     property alias selectFolderProc: selectFolderProc
     property alias selectRecordingsFolderProc: selectRecordingsFolderProc
     property alias focusTimer: focusTimer
-    readonly property bool isClosing: closeSequence.running
+    readonly property bool isClosing: closeSequence.running || _waitingCloseTakeover
+    property bool _waitingCloseTakeover: false
     property bool isOpen: false
     property real introBase: 0
     property real introSidebar: 0
@@ -1027,35 +1029,60 @@ FloatingWindow {
     }
 
     function resetAndPlayIntro() {
+        startupSequence.stop();
         introBase = 0;
         introSidebar = 0;
         introTabs = 0;
         introContent = 0;
+        if (Motion.reduce) {
+            introBase = 1;
+            introSidebar = 1;
+            introTabs = 1;
+            introContent = 1;
+            return;
+        }
+        if (SettingsService.liquidHandoffPending) {
+            return;
+        }
         startupSequence.restart();
     }
 
     function openWindow() {
         if (closeSequence.running)
             closeSequence.stop();
+        closeTakeoverFallbackTimer.stop();
+        root._waitingCloseTakeover = false;
 
         // If isOpen got out of sync (e.g. killed externally via compositor WIN+Q),
         // reset the state so visibility and intro animations fire cleanly.
-        if (root.isOpen && !root.visible)
+        if (root.isOpen && !root.visible && !SettingsService.liquidHandoffPending)
             root.isOpen = false;
 
-        root.visible = true;
         root.isOpen = true;
-        focusTimer.restart();
-        resetAndPlayIntro();
+        if (!SettingsService.liquidHandoffPending) {
+            focusTimer.restart();
+            resetAndPlayIntro();
+        }
+    }
+
+    function _finalizeClose() {
+        closeTakeoverFallbackTimer.stop();
+        root._waitingCloseTakeover = false;
+        root.isOpen = false;
+        SettingsService.forceClose();
     }
 
     function closeWindow() {
         if (root.activeMonitorsTab && root.activeMonitorsTab.confirmationActive)
             root.activeMonitorsTab.revertToPreviousConfig();
 
-        if (root.isOpen && !closeSequence.running)
-            closeSequence.restart();
-
+        if (root.isOpen && !closeSequence.running && !root._waitingCloseTakeover) {
+            if (Motion.reduce) {
+                root._finalizeClose();
+            } else {
+                closeSequence.restart();
+            }
+        }
     }
 
     function openTab(tabName) {
@@ -1300,21 +1327,21 @@ FloatingWindow {
     implicitWidth: 1200
     implicitHeight: 700
     color: "transparent"
-    visible: isOpen
+    visible: root.isOpen && !SettingsService.liquidHandoffPending
     onClosed: {
+        closeTakeoverFallbackTimer.stop();
+        root._waitingCloseTakeover = false;
         root.isOpen = false;
-        root.visible = false;
         SettingsService.forceClose();
     }
     onVisibleChanged: {
-        if (!visible && root.isOpen) {
+        if (!visible && root.isOpen && !SettingsService.liquidHandoffPending && !root._waitingCloseTakeover && SettingsService.transitionMode !== "closing") {
             root.isOpen = false;
             SettingsService.forceClose();
         }
     }
     Component.onCompleted: {
         root.isOpen = true;
-        root.visible = true;
         SettingsService.activeWindow = root;
         if (SettingsService.currentTab)
             root.navigateToRoute(SettingsService.currentTab);
@@ -1332,10 +1359,13 @@ FloatingWindow {
         }
         refreshWallpapers();
         loadTemplatesProc.running = true;
-        focusTimer.restart();
-        resetAndPlayIntro();
+        if (!SettingsService.liquidHandoffPending) {
+            focusTimer.restart();
+        }
+        SettingsService.markWindowReady();
     }
     Component.onDestruction: {
+        closeTakeoverFallbackTimer.stop();
         if (SettingsService.activeWindow === root)
             SettingsService.activeWindow = null;
 
@@ -1349,13 +1379,16 @@ FloatingWindow {
         applyTemplatesProc.running = false;
     }
     onIsOpenChanged: {
-        root.visible = root.isOpen;
         if (isOpen) {
-            focusTimer.restart();
+            if (!SettingsService.liquidHandoffPending) {
+                focusTimer.restart();
+            }
             resetAndPlayIntro();
         } else {
             startupSequence.stop();
             closeSequence.stop();
+            closeTakeoverFallbackTimer.stop();
+            root._waitingCloseTakeover = false;
             introBase = 0;
             introSidebar = 0;
             introTabs = 0;
@@ -1422,6 +1455,32 @@ FloatingWindow {
         }
     }
 
+    Timer {
+        id: closeTakeoverFallbackTimer
+        interval: 90
+        repeat: false
+        onTriggered: {
+            if (root._waitingCloseTakeover) {
+                root._finalizeClose();
+            }
+        }
+    }
+
+    Connections {
+        target: SettingsService
+        function onLiquidHandoffReady() {
+            if (root.isOpen && !closeSequence.running && !root._waitingCloseTakeover) {
+                startupSequence.restart();
+                focusTimer.restart();
+            }
+        }
+        function onCloseTakeoverReady() {
+            if (root._waitingCloseTakeover) {
+                root._finalizeClose();
+            }
+        }
+    }
+
     ParallelAnimation {
         id: startupSequence
 
@@ -1432,13 +1491,13 @@ FloatingWindow {
             property: "introBase"
             from: 0
             to: 1
-            duration: 650
-            easing.type: Easing.OutExpo
+            duration: SettingsService.transitionMode === "opening" ? Motion.dur(140) : Motion.dur(420)
+            easing.type: Easing.OutCubic
         }
 
         SequentialAnimation {
             PauseAnimation {
-                duration: 60
+                duration: SettingsService.transitionMode === "opening" ? 15 : 60
             }
 
             NumberAnimation {
@@ -1446,7 +1505,7 @@ FloatingWindow {
                 property: "introSidebar"
                 from: 0
                 to: 1
-                duration: 400
+                duration: Motion.dur(280)
                 easing.type: Easing.OutCubic
             }
 
@@ -1454,7 +1513,7 @@ FloatingWindow {
 
         SequentialAnimation {
             PauseAnimation {
-                duration: 100
+                duration: SettingsService.transitionMode === "opening" ? 30 : 100
             }
 
             NumberAnimation {
@@ -1462,7 +1521,7 @@ FloatingWindow {
                 property: "introTabs"
                 from: 0
                 to: 1
-                duration: 550
+                duration: Motion.dur(360)
                 easing.type: Easing.Linear
             }
 
@@ -1470,7 +1529,7 @@ FloatingWindow {
 
         SequentialAnimation {
             PauseAnimation {
-                duration: 180
+                duration: SettingsService.transitionMode === "opening" ? 55 : 160
             }
 
             NumberAnimation {
@@ -1478,7 +1537,7 @@ FloatingWindow {
                 property: "introContent"
                 from: 0
                 to: 1
-                duration: 650
+                duration: Motion.dur(380)
                 easing.type: Easing.OutCubic
             }
 
@@ -1496,7 +1555,7 @@ FloatingWindow {
                 target: root
                 property: "introContent"
                 to: 0
-                duration: 150
+                duration: Motion.dur(90)
                 easing.type: Easing.InExpo
             }
 
@@ -1504,7 +1563,7 @@ FloatingWindow {
                 target: root
                 property: "introSidebar"
                 to: 0
-                duration: 150
+                duration: Motion.dur(90)
                 easing.type: Easing.InExpo
             }
 
@@ -1512,25 +1571,17 @@ FloatingWindow {
                 target: root
                 property: "introTabs"
                 to: 0
-                duration: 120
+                duration: Motion.dur(75)
                 easing.type: Easing.InQuad
             }
 
         }
 
-        NumberAnimation {
-            target: root
-            property: "introBase"
-            to: 0
-            duration: 200
-            easing.type: Easing.InQuart
-        }
-
         ScriptAction {
             script: {
-                root.isOpen = false;
-                root.visible = false;
-                SettingsService.forceClose();
+                root._waitingCloseTakeover = true;
+                closeTakeoverFallbackTimer.restart();
+                SettingsService.triggerLiquidClose();
             }
         }
 
@@ -1696,7 +1747,7 @@ FloatingWindow {
         anchors.fill: parent
         focus: true
         opacity: root.introBase
-        scale: 0.95 + (0.05 * root.introBase)
+        scale: (SettingsService.transitionMode === "opening" || SettingsService.transitionMode === "closing") ? 1.0 : (0.95 + (0.05 * root.introBase))
         Keys.onEscapePressed: (event) => {
             if (root.activeMonitorsTab && root.activeMonitorsTab.confirmationActive) {
                 root.activeMonitorsTab.revertToPreviousConfig();

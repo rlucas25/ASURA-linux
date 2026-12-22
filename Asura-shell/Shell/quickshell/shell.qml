@@ -316,6 +316,7 @@ ShellRoot {
     Loader {
         id: settingsWindowLoader
         active: SettingsService.isOpen
+        asynchronous: true
         sourceComponent: Component {
             SettingsWindow {
                 primary: root.primary
@@ -324,6 +325,26 @@ ShellRoot {
                 surfaceContainer: root.surfaceContainer
                 on_primary: root.on_primary
                 text: root.text
+            }
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Loader {
+            id: settingsTransitionLoader
+            required property var modelData
+            active: SettingsService.transitionMode !== ""
+                && root._matchesTargetMonitor(SettingsService.transitionMonitor, modelData)
+            sourceComponent: Component {
+                SettingsLiquidTransition {
+                    screen: settingsTransitionLoader.modelData
+                    mode: SettingsService.transitionMode
+                    onHandoffReady: SettingsService.notifyLiquidHandoffReady()
+                    onCloseTakeoverReady: SettingsService.notifyCloseTakeoverReady()
+                    onFinished: SettingsService.finishLiquidTransition()
+                }
             }
         }
     }
