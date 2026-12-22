@@ -18,6 +18,11 @@ Singleton {
     readonly property bool effectiveBarMeltEnabled: (adapter.barMeltEnabled !== undefined) ? adapter.barMeltEnabled : true
     readonly property int effectiveBarMeltRadius: (adapter.barMeltRadius !== undefined && adapter.barMeltRadius > 0) ? adapter.barMeltRadius : 16
     readonly property string effectiveBarMeltStyle: (adapter.barMeltStyle !== undefined) ? adapter.barMeltStyle : "organic"
+    readonly property bool effectiveBarLiquidPhysicsEnabled: (adapter.barLiquidPhysicsEnabled !== undefined) ? adapter.barLiquidPhysicsEnabled : true
+    readonly property real effectiveBarLiquidIntensity: (adapter.barLiquidIntensity !== undefined && adapter.barLiquidIntensity >= 0) ? Math.max(0.0, Math.min(0.15, adapter.barLiquidIntensity)) : 0.06
+    readonly property bool effectiveBarOrganicOutlineEnabled: (adapter.barOrganicOutlineEnabled !== undefined) ? adapter.barOrganicOutlineEnabled : true
+    readonly property real effectiveMotionSpeed: (adapter.motionSpeed !== undefined && adapter.motionSpeed > 0) ? Math.max(0.4, Math.min(2.5, adapter.motionSpeed)) : 1.0
+    readonly property bool effectiveReduceMotion: (adapter.reduceMotion !== undefined) ? adapter.reduceMotion : false
     readonly property int effectiveGeneralRadius: (adapter.generalRadius !== undefined && adapter.generalRadius >= 0) ? adapter.generalRadius : 20
     readonly property real effectiveGeneralRadiusRatio: Math.max(0, Math.min(1, effectiveGeneralRadius / 36.0))
     readonly property int effectiveMenuRadius: Math.round(effectiveGeneralRadius * 0.75)
@@ -233,6 +238,11 @@ Singleton {
             property bool barMeltEnabled: true
             property int barMeltRadius: 16
             property string barMeltStyle: "organic"
+            property bool barLiquidPhysicsEnabled: true
+            property real barLiquidIntensity: 0.06
+            property bool barOrganicOutlineEnabled: true
+            property real motionSpeed: 1.0
+            property bool reduceMotion: false
             property int generalRadius: 20
             property bool barFollowsGeneralRadius: true
             property int barCapsuleRadius: 24

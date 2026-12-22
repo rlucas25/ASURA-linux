@@ -12,17 +12,21 @@ QtObject {
 
     readonly property real progress: animProgress.value
     readonly property real opacity: Math.max(0.0, Math.min(1.0, progress))
-    readonly property real offsetY: startOffsetY * (1.0 - progress)
-    readonly property real scale: startScale + (1.0 - startScale) * progress
+    readonly property real offsetY: Motion.reduce ? 0 : (startOffsetY * (1.0 - progress))
+    readonly property real scale: Motion.reduce ? 1.0 : (startScale + (1.0 - startScale) * progress)
     readonly property bool running: animSeq.running
 
     function staggerDelay(index, stepMs) {
         var step = stepMs !== undefined ? stepMs : 35;
-        return delay + (index * step);
+        return Motion.reduce ? 0 : (Motion.dur(delay) + (index * Motion.dur(step)));
     }
 
     function restart() {
         animSeq.stop();
+        if (Motion.reduce) {
+            animProgress.value = active ? 1.0 : 0.0;
+            return;
+        }
         animProgress.value = 0.0;
         if (active) {
             animSeq.restart();
@@ -52,7 +56,7 @@ QtObject {
         id: animSeq
 
         PauseAnimation {
-            duration: Math.max(0, root.delay)
+            duration: Motion.dur(Math.max(0, root.delay))
         }
 
         NumberAnimation {
@@ -60,7 +64,7 @@ QtObject {
             property: "value"
             from: 0.0
             to: 1.0
-            duration: root.duration
+            duration: Motion.dur(root.duration)
             easing.type: Easing.OutCubic
         }
     }
