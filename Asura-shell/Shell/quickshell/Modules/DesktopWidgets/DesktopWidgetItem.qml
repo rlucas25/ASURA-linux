@@ -177,6 +177,46 @@ Item {
         || Math.abs(liveBLx) > 0.001 || Math.abs(liveBLy) > 0.001
     )
 
+    // Exact axis-aligned bounding box of the distorted quad in itemRoot local coordinates
+    readonly property real distortMinX: hasCornerDistortion ? Math.min(c0x, c1x, c2x, c3x) : 0
+    readonly property real distortMinY: hasCornerDistortion ? Math.min(c0y, c1y, c2y, c3y) : 0
+    readonly property real distortMaxX: hasCornerDistortion ? Math.max(c0x, c1x, c2x, c3x) : width
+    readonly property real distortMaxY: hasCornerDistortion ? Math.max(c0y, c1y, c2y, c3y) : height
+    readonly property real distortCenterX: (c0x + c1x + c2x + c3x) * 0.25
+    readonly property real distortCenterY: (c0y + c1y + c2y + c3y) * 0.25
+    readonly property real distortTopMidX: (c0x + c1x) * 0.5
+    readonly property real distortTopMidY: (c0y + c1y) * 0.5
+
+    // Exact point-in-quad test (with small edge tolerance) in itemRoot local space
+    function pointInDistortedQuad(px, py) {
+        if (!hasCornerDistortion)
+            return px >= -8 && px <= width + 8 && py >= -8 && py <= height + 8;
+        var poly = [
+            [c0x, c0y], [c1x, c1y], [c2x, c2y], [c3x, c3y]
+        ];
+        var inside = false;
+        for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+            var xi = poly[i][0], yi = poly[i][1];
+            var xj = poly[j][0], yj = poly[j][1];
+            var intersect = ((yi > py) !== (yj > py))
+                && (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-6) + xi);
+            if (intersect) inside = !inside;
+        }
+        if (inside) return true;
+        // Small padding tolerance around edges so grabs feel forgiving
+        var pad = 8;
+        for (var e = 0; e < 4; e++) {
+            var ax = poly[e][0], ay = poly[e][1];
+            var bx = poly[(e + 1) % 4][0], by = poly[(e + 1) % 4][1];
+            var dx = bx - ax, dy = by - ay;
+            var len2 = dx * dx + dy * dy;
+            var t = len2 > 1e-4 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2)) : 0;
+            var ex = px - (ax + t * dx), ey = py - (ay + t * dy);
+            if (ex * ex + ey * ey <= pad * pad) return true;
+        }
+        return false;
+    }
+
     function isQuadConvex(x0, y0, x1, y1, x2, y2, x3, y3) {
         var pts = [[x0, y0], [x1, y1], [x2, y2], [x3, y3]];
         for (var i = 0; i < 4; i++) {
@@ -304,24 +344,97 @@ Item {
         }
     }
 
-    // DIY Selection Box & Interactive Drag Surface
-    Rectangle {
+    // DIY Selection Box & Interactive Drag Surface (follows exact distorted quad bounds)
+    Item {
         id: selectionFrame
         visible: itemRoot.editable
-        anchors.fill: parent
-        anchors.margins: Math.round(-8 * itemRoot.uiCompensation)
-        radius: Math.min(Math.round(Math.min(width, height) / 2), Math.max(12, Math.round(Config.m3CardRadius * itemRoot.uiCompensation)))
-        color: (itemRoot.selected && !itemRoot.isDistortMode)
-            ? Qt.alpha(Colors.cfg.primary, 0.08)
-            : (!itemRoot.isDistortMode && bodyDragMa.containsMouse ? Qt.alpha(Colors.m3SurfaceContainerHigh, 0.22) : "transparent")
-        border.width: (itemRoot.selected && !itemRoot.isDistortMode)
-            ? Math.max(2, Math.round(2 * itemRoot.uiCompensation))
-            : (!itemRoot.isDistortMode && bodyDragMa.containsMouse ? Math.max(1, Math.round(1.5 * itemRoot.uiCompensation)) : 0)
-        border.color: itemRoot.selected
-            ? Qt.alpha(Colors.cfg.primary, 0.88)
-            : Qt.alpha(Colors.cfg.textBright, 0.36)
+        readonly property real framePad: Math.round(8 * itemRoot.uiCompensation)
+        x: itemRoot.distortMinX - framePad
+        y: itemRoot.distortMinY - framePad
+        width: Math.max(16, (itemRoot.distortMaxX - itemRoot.distortMinX) + framePad * 2)
+        height: Math.max(16, (itemRoot.distortMaxY - itemRoot.distortMinY) + framePad * 2)
 
-        Behavior on color { ColorAnimation { duration: 120 } }
+        // Crisp rectangular frame when flat (0° distortion)
+        Rectangle {
+            visible: !itemRoot.hasCornerDistortion
+            anchors.fill: parent
+            radius: Math.min(Math.round(Math.min(width, height) / 2), Math.max(12, Math.round(Config.m3CardRadius * itemRoot.uiCompensation)))
+            color: (itemRoot.selected && !itemRoot.isDistortMode)
+                ? Qt.alpha(Colors.cfg.primary, 0.08)
+                : (!itemRoot.isDistortMode && bodyDragMa.containsMouse ? Qt.alpha(Colors.m3SurfaceContainerHigh, 0.22) : "transparent")
+            border.width: (itemRoot.selected && !itemRoot.isDistortMode)
+                ? Math.max(2, Math.round(2 * itemRoot.uiCompensation))
+                : (!itemRoot.isDistortMode && bodyDragMa.containsMouse ? Math.max(1, Math.round(1.5 * itemRoot.uiCompensation)) : 0)
+            border.color: itemRoot.selected
+                ? Qt.alpha(Colors.cfg.primary, 0.88)
+                : Qt.alpha(Colors.cfg.textBright, 0.36)
+            Behavior on color { ColorAnimation { duration: 120 } }
+        }
+
+        // Exact distorted quad selection outline when 3D corners are active
+        Canvas {
+            id: distortedSelectionCanvas
+            visible: itemRoot.hasCornerDistortion && !itemRoot.isDistortMode
+            anchors.fill: parent
+            antialiasing: true
+            renderTarget: Canvas.Image
+
+            property real p0x: itemRoot.c0x - selectionFrame.x
+            property real p0y: itemRoot.c0y - selectionFrame.y
+            property real p1x: itemRoot.c1x - selectionFrame.x
+            property real p1y: itemRoot.c1y - selectionFrame.y
+            property real p2x: itemRoot.c2x - selectionFrame.x
+            property real p2y: itemRoot.c2y - selectionFrame.y
+            property real p3x: itemRoot.c3x - selectionFrame.x
+            property real p3y: itemRoot.c3y - selectionFrame.y
+            property bool isSel: itemRoot.selected
+            property bool isHov: bodyDragMa.containsMouse
+            property color priCol: Colors.cfg.primary
+            property color hovFill: Colors.m3SurfaceContainerHigh
+            property color hovStroke: Colors.cfg.textBright
+
+            onP0xChanged: requestPaint()
+            onP0yChanged: requestPaint()
+            onP1xChanged: requestPaint()
+            onP1yChanged: requestPaint()
+            onP2xChanged: requestPaint()
+            onP2yChanged: requestPaint()
+            onP3xChanged: requestPaint()
+            onP3yChanged: requestPaint()
+            onIsSelChanged: requestPaint()
+            onIsHovChanged: requestPaint()
+            onPriColChanged: requestPaint()
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+
+            onPaint: {
+                var ctx = getContext("2d");
+                if (!ctx || width <= 4 || height <= 4) return;
+                ctx.reset();
+                ctx.clearRect(0, 0, width, height);
+                if (!isSel && !isHov) return;
+
+                ctx.beginPath();
+                ctx.moveTo(p0x, p0y);
+                ctx.lineTo(p1x, p1y);
+                ctx.lineTo(p2x, p2y);
+                ctx.lineTo(p3x, p3y);
+                ctx.closePath();
+
+                ctx.fillStyle = isSel
+                    ? Qt.alpha(priCol, 0.08).toString()
+                    : Qt.alpha(hovFill, 0.22).toString();
+                ctx.fill();
+
+                ctx.strokeStyle = isSel
+                    ? Qt.alpha(priCol, 0.88).toString()
+                    : Qt.alpha(hovStroke, 0.42).toString();
+                ctx.lineWidth = isSel
+                    ? Math.max(2, 2 * itemRoot.uiCompensation)
+                    : Math.max(1.2, 1.5 * itemRoot.uiCompensation);
+                ctx.stroke();
+            }
+        }
 
         MouseArea {
             id: bodyDragMa
@@ -335,6 +448,11 @@ Item {
             property real pressStartY: 0
 
             onPressed: (mouse) => {
+                var localPt = bodyDragMa.mapToItem(itemRoot, mouse.x, mouse.y);
+                if (itemRoot.hasCornerDistortion && !itemRoot.pointInDistortedQuad(localPt.x, localPt.y)) {
+                    mouse.accepted = false;
+                    return;
+                }
                 mouse.accepted = true;
                 var pt = bodyDragMa.mapToItem(itemRoot.canvasContainer, mouse.x, mouse.y);
                 if (mouse.button === Qt.RightButton) {
@@ -368,7 +486,9 @@ Item {
 
                 // Holding Ctrl bypasses magnetic snap for pixel-free placement
                 var snapActive = DesktopWidgetService.snapEnabled && !(mouse.modifiers & Qt.ControlModifier);
-                var ext = SnapMath.rotatedHalfExtents(itemRoot.widgetW, itemRoot.widgetH, itemRoot.liveRotation);
+                var boxW = itemRoot.hasCornerDistortion ? (itemRoot.distortMaxX - itemRoot.distortMinX) : itemRoot.widgetW;
+                var boxH = itemRoot.hasCornerDistortion ? (itemRoot.distortMaxY - itemRoot.distortMinY) : itemRoot.widgetH;
+                var ext = SnapMath.rotatedHalfExtents(boxW, boxH, itemRoot.liveRotation);
                 var snapped = SnapMath.computeSnapPosition(
                     rawCx, rawCy,
                     ext.halfW, ext.halfH,
@@ -412,11 +532,11 @@ Item {
             onCanceled: _finishDrag()
         }
 
-        // Top Rotation Lollipop Stem + Handle
+        // Top Rotation Lollipop Stem + Handle (anchored to midpoint of distorted top edge)
         Rectangle {
             visible: itemRoot.editable && itemRoot.selected && !itemRoot.isDistortMode
-            anchors.bottom: parent.top
-            anchors.horizontalCenter: parent.horizontalCenter
+            x: Math.round((itemRoot.distortTopMidX - selectionFrame.x) - width * 0.5)
+            y: Math.round((itemRoot.distortTopMidY - selectionFrame.y) - height - Math.round(6 * itemRoot.uiCompensation))
             width: Math.max(2, Math.round(2 * itemRoot.uiCompensation))
             height: Math.round(24 * itemRoot.uiCompensation)
             color: Qt.alpha(Colors.cfg.primary, 0.80)
@@ -425,9 +545,8 @@ Item {
         Rectangle {
             id: rotateHandle
             visible: itemRoot.editable && itemRoot.selected && !itemRoot.isDistortMode
-            anchors.bottom: parent.top
-            anchors.bottomMargin: Math.round(22 * itemRoot.uiCompensation)
-            anchors.horizontalCenter: parent.horizontalCenter
+            x: Math.round((itemRoot.distortTopMidX - selectionFrame.x) - width * 0.5)
+            y: Math.round((itemRoot.distortTopMidY - selectionFrame.y) - height - Math.round(28 * itemRoot.uiCompensation))
             width: Math.round(32 * itemRoot.uiCompensation)
             height: width
             radius: Math.round(width / 2)
@@ -536,14 +655,12 @@ Item {
             }
         }
 
-        // Top-Right Remove Button
+        // Top-Right Remove Button (anchored to distorted top-right corner; hidden during 3D pin drag)
         Rectangle {
             id: removeBtn
-            visible: itemRoot.editable && itemRoot.selected
-            anchors.top: parent.top
-            anchors.right: parent.right
-            anchors.topMargin: Math.round(-14 * itemRoot.uiCompensation)
-            anchors.rightMargin: Math.round(-14 * itemRoot.uiCompensation)
+            visible: itemRoot.editable && itemRoot.selected && !itemRoot.isDistortMode
+            x: Math.round((itemRoot.c1x - selectionFrame.x) - width * 0.5 + Math.round(14 * itemRoot.uiCompensation))
+            y: Math.round((itemRoot.c1y - selectionFrame.y) - height * 0.5 - Math.round(14 * itemRoot.uiCompensation))
             width: Math.round(30 * itemRoot.uiCompensation)
             height: width
             radius: Math.round(width / 2)
@@ -574,14 +691,12 @@ Item {
             }
         }
 
-        // Bottom-Right Scale Handle
+        // Bottom-Right Scale Handle (anchored to distorted bottom-right corner)
         Rectangle {
             id: scaleHandle
             visible: itemRoot.editable && itemRoot.selected && !itemRoot.isDistortMode
-            anchors.bottom: parent.bottom
-            anchors.right: parent.right
-            anchors.bottomMargin: Math.round(-14 * itemRoot.uiCompensation)
-            anchors.rightMargin: Math.round(-14 * itemRoot.uiCompensation)
+            x: Math.round((itemRoot.c2x - selectionFrame.x) - width * 0.5 + Math.round(14 * itemRoot.uiCompensation))
+            y: Math.round((itemRoot.c2y - selectionFrame.y) - height * 0.5 + Math.round(14 * itemRoot.uiCompensation))
             width: Math.round(30 * itemRoot.uiCompensation)
             height: width
             radius: Math.round(width / 2)
