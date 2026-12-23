@@ -1,5 +1,7 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
+import Quickshell
 import qs.Animations
 import qs.Asura
 
@@ -25,6 +27,16 @@ Item {
     readonly property bool isComplete: overlayPhase === "completing" || stageId === "complete"
     readonly property bool isError: overlayPhase === "error" || stageId === "error"
     readonly property bool isActiveMotion: overlayPhase !== "idle" && !Motion.reduce && previewStaticCurtain < 0
+    readonly property real uiScale: Math.max(0.56, Math.min(1.22, Math.min(width / 1120.0, height / 640.0)))
+
+    readonly property string asuraLogoPath: {
+        if (typeof Quickshell !== "undefined" && typeof Quickshell.shellPath === "function") {
+            var p = Quickshell.shellPath("Assets/ASURA-LOGO.svg");
+            if (p)
+                return p.toString();
+        }
+        return Qt.resolvedUrl("../Assets/ASURA-LOGO.svg").toString();
+    }
 
     readonly property color activeAccent: isError
         ? Colors.cfg.error
@@ -234,111 +246,106 @@ Item {
         id: centerCol
         visible: contentRoot.isPrimaryMonitor && contentRoot.centerReveal > 0.01
         anchors.centerIn: parent
-        width: Math.min(440, Math.max(300, parent.width * 0.42))
-        spacing: Math.min(20, Math.max(11, Math.round(parent.height * 0.032)))
+        width: Math.min(Math.round(620 * contentRoot.uiScale), Math.max(280, parent.width * 0.62))
+        spacing: Math.round(28 * contentRoot.uiScale)
         opacity: contentRoot.centerReveal
         scale: 0.94 + 0.06 * contentRoot.centerReveal
 
-        // ── M3 Expressive 12-Lobe Blossom Emblem ──
+        // ── Large ASURA Brand Emblem with Breathing Liquid Halo ──
         Item {
+            id: logoStage
             Layout.alignment: Qt.AlignHCenter
-            width: 112
-            height: 112
+            Layout.preferredWidth: Math.round(216 * contentRoot.uiScale)
+            Layout.preferredHeight: Math.round(216 * contentRoot.uiScale)
+            implicitWidth: Layout.preferredWidth
+            implicitHeight: Layout.preferredHeight
 
-            // Soft tonal ambient halo behind the Blossom
+            // Soft tonal ambient halo behind the ASURA logo
             Rectangle {
                 anchors.centerIn: parent
-                width: 124
-                height: 124
-                radius: 62
-                color: Qt.alpha(contentRoot.activeAccent, 0.16)
-                scale: contentRoot.isActiveMotion ? (0.96 + 0.06 * Math.sin(contentRoot.shaderTime * 1.8)) : 1.0
+                width: Math.round(212 * contentRoot.uiScale)
+                height: width
+                radius: width * 0.5
+                color: Qt.alpha(contentRoot.activeAccent, 0.14)
+                scale: contentRoot.isActiveMotion ? (0.95 + 0.06 * Math.sin(contentRoot.shaderTime * 1.6)) : 1.0
             }
 
-            // Gently rotating 12-lobe organic Blossom Canvas
-            Canvas {
-                id: blossomCanvas
-                anchors.fill: parent
-                antialiasing: true
-                renderTarget: Canvas.Image
-                rotation: contentRoot.isActiveMotion && !contentRoot.isComplete && !contentRoot.isError
-                    ? (contentRoot.shaderTime * 10.0) % 360
-                    : 0
-
-                property color accCol: contentRoot.activeAccent
-                property color bgCol: Qt.tint(Colors.m3SurfaceContainerHigh, Qt.alpha(contentRoot.activeAccent, 0.28))
-                property real progVal: contentRoot.animatedProgress
-                onAccColChanged: requestPaint()
-                onBgColChanged: requestPaint()
-                onProgValChanged: requestPaint()
-                onWidthChanged: requestPaint()
-                onHeightChanged: requestPaint()
-
-                function _traceBlossom(ctx, w, h, pad) {
-                    var cx = w * 0.5, cy = h * 0.5;
-                    var amp = 0.075;
-                    var baseR = (Math.min(cx, cy) - pad) / (1.0 + amp);
-                    var steps = 120;
-                    ctx.beginPath();
-                    for (var i = 0; i <= steps; i++) {
-                        var a = (i / steps) * Math.PI * 2;
-                        var rr = baseR * (1.0 + amp * Math.cos(12 * a));
-                        var px = cx + Math.cos(a) * rr;
-                        var py = cy + Math.sin(a) * rr;
-                        if (i === 0) ctx.moveTo(px, py);
-                        else ctx.lineTo(px, py);
-                    }
-                    ctx.closePath();
-                }
-
-                onPaint: {
-                    var ctx = getContext("2d");
-                    if (!ctx || width <= 8 || height <= 8) return;
-                    ctx.reset();
-                    ctx.clearRect(0, 0, width, height);
-
-                    _traceBlossom(ctx, width, height, 4);
-                    ctx.fillStyle = bgCol.toString();
-                    ctx.fill();
-
-                    // Inner radial tonal sheen
-                    ctx.save();
-                    _traceBlossom(ctx, width, height, 4);
-                    ctx.clip();
-                    var grad = ctx.createRadialGradient(width * 0.35, height * 0.28, 4, width * 0.5, height * 0.5, width * 0.55);
-                    grad.addColorStop(0.0, Qt.alpha(accCol, 0.38).toString());
-                    grad.addColorStop(1.0, Qt.alpha(accCol, 0.06).toString());
-                    ctx.fillStyle = grad;
-                    ctx.fillRect(0, 0, width, height);
-                    ctx.restore();
-
-                    // Crisp M3 tonal rim
-                    _traceBlossom(ctx, width, height, 4);
-                    ctx.strokeStyle = Qt.alpha(accCol, 0.65).toString();
-                    ctx.lineWidth = 2.0;
-                    ctx.stroke();
-                }
-            }
-
-            // Center Icon (morphs on completion / error)
-            Text {
+            Rectangle {
                 anchors.centerIn: parent
-                text: contentRoot.isError
-                    ? "error"
-                    : (contentRoot.isComplete
-                        ? "task_alt"
-                        : (contentRoot.operationKind === "rollback" ? "history" : "system_update"))
-                font.family: "Material Symbols Rounded"
-                font.pixelSize: 40
+                width: Math.round(166 * contentRoot.uiScale)
+                height: width
+                radius: width * 0.5
+                color: Qt.alpha(contentRoot.activeAccent, 0.10)
+                scale: contentRoot.isActiveMotion ? (1.03 - 0.05 * Math.sin(contentRoot.shaderTime * 1.6)) : 1.0
+            }
+
+            // Official ASURA SVG Logo colorized dynamically with theme accent
+            Image {
+                id: asuraLogoImg
+                anchors.centerIn: parent
+                height: Math.round(142 * contentRoot.uiScale)
+                width: Math.round(height * (710.0 / 790.0))
+                source: contentRoot.asuraLogoPath
+                sourceSize.width: 512
+                sourceSize.height: 512
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
+                asynchronous: false
+                visible: status === Image.Ready
+                scale: contentRoot.isActiveMotion && !contentRoot.isComplete && !contentRoot.isError
+                    ? (0.98 + 0.03 * Math.sin(contentRoot.shaderTime * 1.9))
+                    : 1.0
+
+                layer.enabled: visible && curtainShader.status === ShaderEffect.Ready
+                layer.textureSize: Qt.size(512, 512)
+                layer.smooth: true
+                layer.mipmap: true
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: contentRoot.activeAccent
+                }
+            }
+
+            // Fallback glyph if SVG failed to load
+            Text {
+                visible: asuraLogoImg.status !== Image.Ready
+                anchors.centerIn: parent
+                text: "󰀻"
+                font.family: "GeistMono Nerd Font Propo"
+                font.pixelSize: Math.round(120 * contentRoot.uiScale)
                 color: contentRoot.activeAccent
-                Behavior on color { ColorAnimation { duration: 240 } }
+            }
+
+            // Floating completion / error status crest at bottom-right of logo
+            Rectangle {
+                visible: contentRoot.isComplete || contentRoot.isError
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.rightMargin: Math.round(8 * contentRoot.uiScale)
+                anchors.bottomMargin: Math.round(6 * contentRoot.uiScale)
+                width: Math.round(44 * contentRoot.uiScale)
+                height: width
+                radius: width * 0.5
+                color: contentRoot.activeAccent
+                border.width: Math.max(2, Math.round(3 * contentRoot.uiScale))
+                border.color: Colors.m3SurfaceContainerLowest
+
+                Text {
+                    anchors.centerIn: parent
+                    text: contentRoot.isError ? "priority_high" : "check"
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: Math.round(24 * contentRoot.uiScale)
+                    font.weight: Font.Bold
+                    color: Colors.m3SurfaceContainerLowest
+                }
             }
         }
 
         // ── Title & Version Transition Pill ──
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: Math.round(14 * contentRoot.uiScale)
 
             Text {
                 Layout.fillWidth: true
@@ -353,37 +360,37 @@ Item {
                         : qsTr("Updating Asura Shell");
                 }
                 font.family: "Montserrat"
-                font.pixelSize: 25
+                font.pixelSize: Math.max(18, Math.round(38 * contentRoot.uiScale))
                 font.weight: Font.Bold
-                font.letterSpacing: -0.4
+                font.letterSpacing: -0.6
                 color: Colors.cfg.textBright
             }
 
             // Version & Branch Pill
             Row {
                 Layout.alignment: Qt.AlignHCenter
-                spacing: 8
+                spacing: Math.round(10 * contentRoot.uiScale)
 
                 Rectangle {
-                    implicitWidth: verRow.implicitWidth + 20
-                    implicitHeight: 28
+                    implicitWidth: verRow.implicitWidth + Math.round(28 * contentRoot.uiScale)
+                    implicitHeight: Math.max(24, Math.round(36 * contentRoot.uiScale))
                     width: implicitWidth
                     height: implicitHeight
-                    radius: 14
+                    radius: height * 0.5
                     color: Qt.alpha(Colors.m3SurfaceContainerHigh, 0.85)
                     border.width: 1
-                    border.color: Qt.alpha(Colors.cfg.outlineVariant, 0.22)
+                    border.color: Qt.alpha(Colors.cfg.outlineVariant, 0.24)
 
                     Row {
                         id: verRow
                         anchors.centerIn: parent
-                        spacing: 6
+                        spacing: Math.round(8 * contentRoot.uiScale)
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: contentRoot.currentVersion
                             font.family: "Google Sans"
-                            font.pixelSize: 12
+                            font.pixelSize: Math.max(11, Math.round(15 * contentRoot.uiScale))
                             font.weight: Font.Medium
                             font.features: ({ "tnum": 1 })
                             color: Colors.cfg.textSecondary
@@ -393,7 +400,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "arrow_forward"
                             font.family: "Material Symbols Rounded"
-                            font.pixelSize: 13
+                            font.pixelSize: Math.max(12, Math.round(16 * contentRoot.uiScale))
                             color: contentRoot.activeAccent
                         }
                         Text {
@@ -401,7 +408,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: contentRoot.targetVersion
                             font.family: "Google Sans"
-                            font.pixelSize: 12
+                            font.pixelSize: Math.max(11, Math.round(15 * contentRoot.uiScale))
                             font.weight: Font.Bold
                             font.features: ({ "tnum": 1 })
                             color: Colors.cfg.textBright
@@ -411,11 +418,11 @@ Item {
 
                 Rectangle {
                     visible: contentRoot.updateBranch !== "" && contentRoot.updateBranch !== "main"
-                    implicitWidth: branchTxt.implicitWidth + 16
-                    implicitHeight: 28
+                    implicitWidth: branchTxt.implicitWidth + Math.round(22 * contentRoot.uiScale)
+                    implicitHeight: Math.max(24, Math.round(36 * contentRoot.uiScale))
                     width: implicitWidth
                     height: implicitHeight
-                    radius: 14
+                    radius: height * 0.5
                     color: Qt.alpha(Colors.cfg.secondary, 0.22)
                     border.width: 1
                     border.color: Qt.alpha(Colors.cfg.secondary, 0.42)
@@ -425,7 +432,7 @@ Item {
                         anchors.centerIn: parent
                         text: contentRoot.updateBranch
                         font.family: "Google Sans"
-                        font.pixelSize: 11
+                        font.pixelSize: Math.max(10, Math.round(14 * contentRoot.uiScale))
                         font.weight: Font.Bold
                         color: Colors.cfg.secondary
                     }
@@ -433,12 +440,12 @@ Item {
             }
         }
 
-        // ── GPU Liquid Progress Capsule (powered by liquid_battery.frag.qsb) ──
+        // ── Large GPU Liquid Progress Capsule (powered by liquid_battery.frag.qsb) ──
         Item {
             id: progressBarBox
             Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: Math.min(360, centerCol.width)
-            Layout.preferredHeight: 40
+            Layout.preferredWidth: Math.min(Math.round(540 * contentRoot.uiScale), centerCol.width)
+            Layout.preferredHeight: Math.max(32, Math.round(54 * contentRoot.uiScale))
 
             readonly property real displayProg: Math.max(0.04, Math.min(1.0, contentRoot.animatedProgress))
 
@@ -506,7 +513,7 @@ Item {
                     ctx.clip();
                     var fillX = width * prog;
                     var edgeFade = Math.min(1.0, Math.min(prog / 0.08, (1.0 - prog) / 0.06));
-                    var amp = 4.5 * Math.max(0.0, edgeFade);
+                    var amp = 5.5 * Math.max(0.0, edgeFade);
                     ctx.beginPath();
                     ctx.moveTo(0, 0);
                     for (var y = 0; y <= height; y += 2) {
@@ -526,7 +533,7 @@ Item {
                 anchors.fill: parent
                 radius: height * 0.5
                 color: "transparent"
-                border.width: 1
+                border.width: Math.max(1, Math.round(1.5 * contentRoot.uiScale))
                 border.color: Qt.alpha(Colors.cfg.outlineVariant, 0.28)
             }
 
@@ -535,7 +542,7 @@ Item {
                 anchors.centerIn: parent
                 text: Math.round(contentRoot.animatedProgress * 100) + "%"
                 font.family: "Montserrat"
-                font.pixelSize: 15
+                font.pixelSize: Math.max(14, Math.round(20 * contentRoot.uiScale))
                 font.weight: Font.Black
                 font.features: ({ "tnum": 1 })
                 color: Colors.cfg.textBright
@@ -556,7 +563,7 @@ Item {
                         anchors.centerIn: parent
                         text: Math.round(contentRoot.animatedProgress * 100) + "%"
                         font.family: "Montserrat"
-                        font.pixelSize: 15
+                        font.pixelSize: Math.max(14, Math.round(20 * contentRoot.uiScale))
                         font.weight: Font.Black
                         font.features: ({ "tnum": 1 })
                         color: Colors.m3SurfaceContainerLowest
@@ -568,7 +575,7 @@ Item {
         // ── Live Stage Message & 6-Step Expressive Stepper ──
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 12
+            spacing: Math.round(16 * contentRoot.uiScale)
 
             Text {
                 Layout.fillWidth: true
@@ -580,7 +587,7 @@ Item {
                     ? (contentRoot.errorMessage !== "" ? contentRoot.errorMessage : qsTr("Could not complete update. Check 'asura update' in terminal."))
                     : (contentRoot.stageMessage !== "" ? contentRoot.stageMessage : qsTr("Preparing update..."))
                 font.family: "Google Sans"
-                font.pixelSize: 13
+                font.pixelSize: Math.max(12, Math.round(17 * contentRoot.uiScale))
                 font.weight: Font.Medium
                 color: contentRoot.isError ? Colors.cfg.error : Colors.cfg.textSecondary
             }
@@ -589,7 +596,7 @@ Item {
             Row {
                 visible: !contentRoot.isError
                 Layout.alignment: Qt.AlignHCenter
-                spacing: 6
+                spacing: Math.round(8 * contentRoot.uiScale)
 
                 readonly property var stages: ["preparing", "downloading", "extracting", "backup", "syncing", "migrating"]
                 readonly property int activeIdx: {
@@ -604,9 +611,9 @@ Item {
                         required property int index
                         readonly property bool done: index < parent.activeIdx
                         readonly property bool current: index === parent.activeIdx && !contentRoot.isComplete
-                        width: current ? 24 : 8
-                        height: 6
-                        radius: 3
+                        width: Math.round((current ? 36 : 10) * contentRoot.uiScale)
+                        height: Math.max(6, Math.round(8 * contentRoot.uiScale))
+                        radius: height * 0.5
                         color: done
                             ? Colors.cfg.success
                             : (current ? contentRoot.activeAccent : Qt.alpha(Colors.cfg.textSecondary, 0.28))
@@ -622,15 +629,15 @@ Item {
         Row {
             visible: contentRoot.isError
             Layout.alignment: Qt.AlignHCenter
-            Layout.topMargin: 4
-            spacing: 12
+            Layout.topMargin: Math.round(6 * contentRoot.uiScale)
+            spacing: Math.round(16 * contentRoot.uiScale)
 
             Rectangle {
-                implicitWidth: retryRow.implicitWidth + 28
-                implicitHeight: 38
+                implicitWidth: retryRow.implicitWidth + Math.round(36 * contentRoot.uiScale)
+                implicitHeight: Math.max(36, Math.round(48 * contentRoot.uiScale))
                 width: implicitWidth
                 height: implicitHeight
-                radius: 19
+                radius: height * 0.5
                 color: retryMa.containsMouse ? Qt.lighter(Colors.cfg.primary, 1.08) : Colors.cfg.primary
                 scale: retryMa.pressed ? 0.96 : 1.0
                 Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
@@ -638,19 +645,19 @@ Item {
                 Row {
                     id: retryRow
                     anchors.centerIn: parent
-                    spacing: 6
+                    spacing: Math.round(8 * contentRoot.uiScale)
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "refresh"
                         font.family: "Material Symbols Rounded"
-                        font.pixelSize: 16
+                        font.pixelSize: Math.max(15, Math.round(20 * contentRoot.uiScale))
                         color: Colors.m3SurfaceContainerLowest
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: qsTr("Try Again")
                         font.family: "Google Sans"
-                        font.pixelSize: 13
+                        font.pixelSize: Math.max(13, Math.round(16 * contentRoot.uiScale))
                         font.weight: Font.Bold
                         color: Colors.m3SurfaceContainerLowest
                     }
@@ -666,11 +673,11 @@ Item {
             }
 
             Rectangle {
-                implicitWidth: dismissTxt.implicitWidth + 28
-                implicitHeight: 38
+                implicitWidth: dismissTxt.implicitWidth + Math.round(36 * contentRoot.uiScale)
+                implicitHeight: Math.max(36, Math.round(48 * contentRoot.uiScale))
                 width: implicitWidth
                 height: implicitHeight
-                radius: 19
+                radius: height * 0.5
                 color: dismissMa.containsMouse
                     ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.12)
                     : Colors.m3SurfaceContainerHigh
@@ -684,7 +691,7 @@ Item {
                     anchors.centerIn: parent
                     text: qsTr("Dismiss")
                     font.family: "Google Sans"
-                    font.pixelSize: 13
+                    font.pixelSize: Math.max(13, Math.round(16 * contentRoot.uiScale))
                     font.weight: Font.DemiBold
                     color: Colors.cfg.textBright
                 }
