@@ -685,6 +685,26 @@ ShellRoot {
         }
     }
 
+    Variants {
+        model: Quickshell.screens
+
+        ThemeTransitionOverlay {
+            required property var modelData
+            required property int index
+
+            screen: modelData
+            isPrimaryMonitor: index === 0
+        }
+    }
+
+    IpcHandler {
+        target: "theme"
+
+        function preview() {
+            PresetService.previewThemeTransition();
+        }
+    }
+
     IpcHandler {
         target: "updater"
 

@@ -359,6 +359,27 @@ class PresetAndThemeIsolationTestCase(unittest.TestCase):
         self.assertEqual(c3["launcherPosition"], "left")
         self.assertEqual(c3["launcherMode"], "zen")
 
+    def test_theme_liquid_transition_wiring(self):
+        repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        qs_dir = os.path.join(repo_root, "Asura-shell", "Shell", "quickshell")
+        with open(os.path.join(qs_dir, "Services", "PresetService.qml"), encoding="utf-8") as f:
+            svc_src = f.read()
+        with open(os.path.join(qs_dir, "Modules", "ThemeTransitionOverlay.qml"), encoding="utf-8") as f:
+            ov_src = f.read()
+        with open(os.path.join(qs_dir, "shell.qml"), encoding="utf-8") as f:
+            shell_src = f.read()
+        with open(os.path.join(repo_root, "Asura-shell", "hypr", "hyprland", "rules.lua"), encoding="utf-8") as f:
+            rules_src = f.read()
+
+        self.assertTrue(os.path.isfile(os.path.join(qs_dir, "Shaders", "theme_liquid_wipe.frag.qsb")))
+        self.assertIn("_beginSnapshotTransition", svc_src)
+        self.assertIn("transitionPhase", svc_src)
+        self.assertIn("theme_liquid_wipe.frag.qsb", ov_src)
+        self.assertIn("mask: Region {}", ov_src)
+        self.assertIn("ThemeTransitionOverlay", shell_src)
+        self.assertIn('target: "theme"', shell_src)
+        self.assertIn("asura-theme-transition", rules_src)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -20,6 +20,15 @@ Item {
     property string activeThemeId: ""
     property bool themesLoading: false
 
+    // --- Seamless GPU Liquid Transition between Themes / Presets ---
+    property bool transitionActive: false
+    // "idle" | "capturing" | "holding" | "wiping"
+    property string transitionPhase: "idle"
+    property int transitionToken: 0
+    property var transitionSnapshots: ({})
+    property var transitionOrigins: ({})
+    property var _pendingApplyJob: null
+
     // Preset signals
     signal presetsLoaded()
     signal presetApplied(string presetId, string name)
@@ -112,6 +121,185 @@ Item {
     }
 
     // =========================================================================
+    // SEAMLESS THEME/PRESET TRANSITION ORCHESTRATOR (grim snapshot + GPU wipe)
+    // =========================================================================
+    function _launchPendingApplyJob() {
+        var job = root._pendingApplyJob;
+        root._pendingApplyJob = null;
+        if (!job) return;
+        if (job.kind === "preview") {
+            wipeSettleTimer.interval = 120;
+            wipeSettleTimer.restart();
+            return;
+        }
+        if (job.kind === "theme") {
+            themeActionProc.command = job.command;
+            themeActionProc.running = false;
+            themeActionProc.running = true;
+        } else if (job.kind === "preset") {
+            actionProc.command = job.command;
+            actionProc.running = false;
+            actionProc.running = true;
+        }
+    }
+
+    function _beginSnapshotTransition(job) {
+        if (captureSnapProc.running) {
+            root._pendingApplyJob = job;
+            return;
+        }
+        root._pendingApplyJob = job;
+        root.transitionToken = root.transitionToken + 1;
+        root.transitionPhase = "capturing";
+        transitionFailsafeTimer.restart();
+
+        var tok = String(root.transitionToken);
+        var pySnap = [
+            "import json, os, re, shutil, subprocess, sys",
+            "tok = sys.argv[1]",
+            "out = {'snapshots': {}, 'origins': {}}",
+            "grim = shutil.which('grim')",
+            "if not grim:",
+            "    print(json.dumps(out)); sys.exit(0)",
+            "cx = cy = None",
+            "try:",
+            "    r = subprocess.run(['hyprctl', 'cursorpos'], capture_output=True, text=True, timeout=0.6)",
+            "    if r.returncode == 0:",
+            "        parts = r.stdout.strip().split(',')",
+            "        if len(parts) >= 2: cx, cy = float(parts[0]), float(parts[1])",
+            "except Exception: pass",
+            "mons = []",
+            "try:",
+            "    r = subprocess.run(['hyprctl', 'monitors', '-j'], capture_output=True, text=True, timeout=0.8)",
+            "    if r.returncode == 0: mons = json.loads(r.stdout)",
+            "except Exception: pass",
+            "procs = []",
+            "for m in mons:",
+            "    name = str(m.get('name') or '')",
+            "    if not name: continue",
+            "    safe = re.sub(r'[^A-Za-z0-9_.-]', '_', name)",
+            "    path = f'/tmp/asura-theme-snap-{safe}-{tok}.png'",
+            "    mx = float(m.get('x', 0)); my = float(m.get('y', 0))",
+            "    sc = float(m.get('scale', 1.0)) or 1.0",
+            "    mw = float(m.get('width', 1920)) / sc; mh = float(m.get('height', 1080)) / sc",
+            "    if int(m.get('transform', 0)) in (1, 3, 5, 7): mw, mh = mh, mw",
+            "    ox, oy = 0.5, 0.5",
+            "    if cx is not None and cy is not None and mx <= cx <= mx + mw and my <= cy <= my + mh:",
+            "        ox = max(0.02, min(0.98, (cx - mx) / max(1.0, mw)))",
+            "        oy = max(0.02, min(0.98, (cy - my) / max(1.0, mh)))",
+            "    out['origins'][name] = {'x': round(ox, 4), 'y': round(oy, 4)}",
+            "    p = subprocess.Popen([grim, '-o', name, path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)",
+            "    procs.append((name, path, p))",
+            "for name, path, p in procs:",
+            "    try:",
+            "        if p.wait(timeout=1.5) == 0 and os.path.isfile(path):",
+            "            out['snapshots'][name] = path",
+            "    except Exception:",
+            "        try: p.kill()",
+            "        except Exception: pass",
+            "print(json.dumps(out))"
+        ].join("\n");
+
+        captureSnapProc.command = ["python3", "-c", pySnap, tok];
+        captureSnapProc.running = true;
+    }
+
+    function _triggerLiquidWipe() {
+        if (!root.transitionActive) return;
+        wipeSettleTimer.interval = 220;
+        wipeSettleTimer.restart();
+    }
+
+    function finishThemeTransition() {
+        applyAfterHoldTimer.stop();
+        wipeSettleTimer.stop();
+        transitionFailsafeTimer.stop();
+        root.transitionActive = false;
+        root.transitionPhase = "idle";
+        root.transitionSnapshots = ({});
+        cleanupSnapProc.command = ["sh", "-c", "rm -f /tmp/asura-theme-snap-*.png"];
+        cleanupSnapProc.running = true;
+    }
+
+    function previewThemeTransition() {
+        if (root.transitionActive || captureSnapProc.running) return;
+        root._beginSnapshotTransition({ "kind": "preview" });
+    }
+
+    Process {
+        id: captureSnapProc
+        running: false
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var raw = (this.text || text || "").trim();
+                var hasSnaps = false;
+                if (raw.length > 0) {
+                    try {
+                        var parsed = JSON.parse(raw);
+                        if (parsed && parsed.snapshots && Object.keys(parsed.snapshots).length > 0) {
+                            root.transitionSnapshots = parsed.snapshots;
+                            root.transitionOrigins = parsed.origins || ({});
+                            hasSnaps = true;
+                        }
+                    } catch (e) {
+                        console.log("[PresetService] Snapshot parse error:", e);
+                    }
+                }
+                if (hasSnaps) {
+                    root.transitionActive = true;
+                    root.transitionPhase = "holding";
+                    applyAfterHoldTimer.restart();
+                } else {
+                    transitionFailsafeTimer.stop();
+                    root.transitionPhase = "idle";
+                    root._launchPendingApplyJob();
+                }
+            }
+        }
+    }
+
+    Process {
+        id: cleanupSnapProc
+        running: false
+    }
+
+    // Wait ~2 frames after showing the frozen old desktop before mutating configs underneath
+    Timer {
+        id: applyAfterHoldTimer
+        interval: 40
+        repeat: false
+        onTriggered: root._launchPendingApplyJob()
+    }
+
+    // Allow Config, Colors, Bar, Dock, Widgets & Wallpaper to settle before liquid wipe
+    Timer {
+        id: wipeSettleTimer
+        interval: 220
+        repeat: false
+        onTriggered: {
+            if (root.transitionActive) {
+                root.transitionPhase = "wiping";
+            }
+        }
+    }
+
+    // Safety net: overlay can NEVER stay frozen on screen even if a command fails
+    Timer {
+        id: transitionFailsafeTimer
+        interval: 2800
+        repeat: false
+        onTriggered: {
+            if (root.transitionActive && root.transitionPhase !== "wiping") {
+                root.transitionPhase = "wiping";
+            } else if (root.transitionPhase === "capturing") {
+                root.transitionPhase = "idle";
+                root._launchPendingApplyJob();
+            }
+        }
+    }
+
+    // =========================================================================
     // PRESETS PROCESSES (scope = presets)
     // =========================================================================
     Process {
@@ -157,6 +345,7 @@ Item {
                                     root.lastStatusMessage = qsTr("Preset restored successfully");
                                     root.reloadPresetServices(parsed.appliedModules);
                                     root.presetApplied(parsed.appliedId, parsed.name || "");
+                                    root._triggerLiquidWipe();
                                 } else if (parsed.deletedIds && Array.isArray(parsed.deletedIds)) {
                                     var delSet = {};
                                     for (var di = 0; di < parsed.deletedIds.length; di++)
@@ -208,6 +397,9 @@ Item {
         onExited: {
             root.loading = false;
             root.loadPresets();
+            if (root.transitionActive && root.transitionPhase === "holding" && !wipeSettleTimer.running) {
+                root._triggerLiquidWipe();
+            }
         }
     }
 
@@ -256,6 +448,7 @@ Item {
                                     root.activeThemeId = parsed.appliedId;
                                     root.reloadAppearanceServices();
                                     root.themeApplied(parsed.appliedId, parsed.name || "");
+                                    root._triggerLiquidWipe();
                                 } else if (parsed.deletedIds && Array.isArray(parsed.deletedIds)) {
                                     var delSet = {};
                                     for (var di = 0; di < parsed.deletedIds.length; di++)
@@ -303,6 +496,9 @@ Item {
         onExited: {
             root.themesLoading = false;
             root.loadThemes();
+            if (root.transitionActive && root.transitionPhase === "holding" && !wipeSettleTimer.running) {
+                root._triggerLiquidWipe();
+            }
         }
     }
 
@@ -350,9 +546,7 @@ Item {
         var cmd = ["python3", root.scriptPath, "--scope", "presets", "apply", presetId];
         if (modules && Array.isArray(modules) && modules.length > 0)
             cmd.push(JSON.stringify(modules));
-        actionProc.command = cmd;
-        actionProc.running = false;
-        actionProc.running = true;
+        root._beginSnapshotTransition({ "kind": "preset", "command": cmd });
     }
 
     function deletePreset(presetId) {
@@ -420,9 +614,8 @@ Item {
     function applyTheme(themeId) {
         if (!themeId) return;
         root.themesLoading = true;
-        themeActionProc.command = ["python3", root.scriptPath, "--scope", "themes", "apply", themeId];
-        themeActionProc.running = false;
-        themeActionProc.running = true;
+        var cmd = ["python3", root.scriptPath, "--scope", "themes", "apply", themeId];
+        root._beginSnapshotTransition({ "kind": "theme", "command": cmd });
     }
 
     function deleteTheme(themeId) {

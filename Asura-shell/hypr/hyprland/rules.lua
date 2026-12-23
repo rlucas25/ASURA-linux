@@ -352,3 +352,9 @@ hl.layer_rule({
     no_anim   = true,
     blur      = false,
 })
+hl.layer_rule({
+    name      = "asura-theme-transition",
+    match     = { namespace = "^asura-theme-transition.*" },
+    no_anim   = true,
+    blur      = false,
+})
