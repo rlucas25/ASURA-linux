@@ -74,52 +74,71 @@ Item {
         }
     }
 
-    // Detect fresh post-reload reveal marker (< 15s) to smoothly drain the liquid curtain
+    // Post-reload bridge handshake: if a fresh UpdateBridge state file (< 15s) exists,
+    // wait briefly for the new shell's bar/dock/widgets to settle, then signal `phase: "drain"`.
+    Timer {
+        id: drainBridgeDelayTimer
+        interval: 280
+        repeat: false
+        onTriggered: {
+            signalBridgeDrainProc.running = true;
+        }
+    }
+
     Process {
-        id: checkRevealMarkerProc
+        id: checkBridgeMarkerProc
         command: [
             "python3", "-c",
-            "import json, os, time; p = os.path.expanduser('~/.cache/asura/update_reveal.json')\n"
+            "import json, os, time; p = os.path.expanduser('~/.cache/asura/update_bridge_state.json')\n"
             + "if os.path.isfile(p):\n"
             + "  try:\n"
             + "    d = json.loads(open(p).read())\n"
-            + "    os.remove(p)\n"
-            + "    if time.time() - float(d.get('ts', 0)) < 15.0:\n"
-            + "      print('REVEAL|' + str(d.get('version', '')))\n"
+            + "    if d.get('phase') == 'hold' and (time.time() - float(d.get('ts', 0))) < 15.0:\n"
+            + "      print('BRIDGE_ACTIVE')\n"
+            + "    elif (time.time() - float(d.get('ts', 0))) >= 15.0:\n"
+            + "      os.remove(p)\n"
             + "  except Exception:\n"
-            + "    try: os.remove(p)\n"
-            + "    except Exception: pass\n"
+            + "    pass\n"
         ]
         running: false
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: (line) => {
-                var s = String(line || "").trim();
-                if (s.indexOf("REVEAL|") === 0) {
-                    var ver = s.substring(7).trim();
-                    root.operationKind = "update";
-                    root.progress = 1.0;
-                    root.stageId = "complete";
-                    root.stageMessage = ver.length > 0
-                        ? qsTr("Updated to %1").arg(ver)
-                        : qsTr("Update completed");
-                    root.errorMessage = "";
-                    root.overlayVisible = true;
-                    root.overlayPhase = "exiting";
+                if (String(line || "").trim() === "BRIDGE_ACTIVE") {
+                    drainBridgeDelayTimer.restart();
                 }
             }
         }
     }
 
     Process {
-        id: writeRevealMarkerProc
+        id: signalBridgeDrainProc
+        command: [
+            "python3", "-c",
+            "import json, os\n"
+            + "p = os.path.expanduser('~/.cache/asura/update_bridge_state.json')\n"
+            + "if os.path.isfile(p):\n"
+            + "  try:\n"
+            + "    d = json.loads(open(p).read())\n"
+            + "    d['phase'] = 'drain'\n"
+            + "    tmp = p + '.tmp'\n"
+            + "    open(tmp, 'w').write(json.dumps(d))\n"
+            + "    os.replace(tmp, p)\n"
+            + "  except Exception:\n"
+            + "    pass\n"
+        ]
+        running: false
+    }
+
+    Process {
+        id: spawnBridgeProc
         running: false
     }
 
     Component.onCompleted: {
         readVersionProc.running = true;
         readBranchProc.running = true;
-        checkRevealMarkerProc.running = true;
+        checkBridgeMarkerProc.running = true;
     }
 
     signal checkFinished(bool success, bool available)
@@ -215,14 +234,50 @@ Item {
 
     function _writeRevealMarker(versionLabel) {
         var ver = String(versionLabel || root.latestVersion || root.currentVersion);
-        writeRevealMarkerProc.command = [
-            "python3", "-c",
-            "import json, os, sys, time; p = os.path.expanduser('~/.cache/asura/update_reveal.json')\n"
-            + "os.makedirs(os.path.dirname(p), exist_ok=True)\n"
-            + "open(p, 'w').write(json.dumps({'ts': time.time(), 'version': sys.argv[1]}))\n",
-            ver
-        ];
-        writeRevealMarkerProc.running = true;
+        var bridgePath = "";
+        try {
+            if (typeof Quickshell.shellPath === "function") {
+                bridgePath = Quickshell.shellPath("UpdateBridge/shell.qml").toString();
+            }
+        } catch (e) {}
+        if (!bridgePath) {
+            bridgePath = (Quickshell.env("HOME") || "") + "/.config/quickshell/UpdateBridge/shell.qml";
+        }
+        bridgePath = bridgePath.replace(/^file:\/\//, "").replace(/^file:/, "");
+
+        var payload = JSON.stringify({
+            "phase": "hold",
+            "ts": Date.now() / 1000.0,
+            "version": ver,
+            "kind": root.operationKind === "rollback" ? "rollback" : "update",
+            "targetMonitor": root.targetMonitor || "",
+            "bgColor": String(Colors.m3SurfaceContainerLowest),
+            "primary": String(Colors.cfg ? Colors.cfg.primary : "#89b4fa"),
+            "secondary": String(Colors.cfg ? Colors.cfg.secondary : "#cba6f7"),
+            "tertiary": String(Colors.cfg ? Colors.cfg.tertiary : "#94e2d5"),
+            "success": String(Colors.cfg ? Colors.cfg.success : "#a6e3a1"),
+            "textBright": String(Colors.cfg ? Colors.cfg.textBright : "#eef2ff"),
+            "textSecondary": String(Colors.cfg ? Colors.cfg.textSecondary : "#a6adc8"),
+            "reduceMotion": Boolean(Config.cfg && Config.cfg.reduceMotion)
+        });
+
+        var pyLaunch = [
+            "import json, os, shutil, subprocess, sys",
+            "p = os.path.expanduser('~/.cache/asura/update_bridge_state.json')",
+            "os.makedirs(os.path.dirname(p), exist_ok=True)",
+            "data = json.loads(sys.argv[1])",
+            "tmp = p + '.tmp'",
+            "open(tmp, 'w').write(json.dumps(data))",
+            "os.replace(tmp, p)",
+            "qs_bin = shutil.which('qs') or shutil.which('quickshell')",
+            "bridge = sys.argv[2]",
+            "if qs_bin and os.path.isfile(bridge):",
+            "    subprocess.Popen([qs_bin, '-p', bridge], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)"
+        ].join("\n");
+
+        spawnBridgeProc.command = ["python3", "-c", pyLaunch, payload, bridgePath];
+        spawnBridgeProc.running = false;
+        spawnBridgeProc.running = true;
     }
 
     function _parseProgressLine(line) {

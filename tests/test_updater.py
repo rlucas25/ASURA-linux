@@ -358,11 +358,14 @@ class UpdaterTestCase(unittest.TestCase):
 
         self.assertTrue((qs_dir / "Modules" / "UpdateOverlay.qml").is_file())
         self.assertTrue((qs_dir / "Modules" / "UpdateOverlayContent.qml").is_file())
+        self.assertTrue((qs_dir / "UpdateBridge" / "shell.qml").is_file())
         self.assertTrue((qs_dir / "Shaders" / "liquid_update_curtain.frag.qsb").is_file())
         # Auto-updates must remain silent and never trigger the fullscreen overlay
         self.assertIn("if (isAuto)", svc_src)
         self.assertIn("root.interactiveUpdateActive = false;", svc_src)
         self.assertIn("--progress-json", svc_src)
+        self.assertIn("UpdateBridge/shell.qml", svc_src)
+        self.assertIn("update_bridge_state.json", svc_src)
         self.assertIn("UpdateOverlay", shell_src)
         self.assertIn('target: "updater"', shell_src)
         self.assertIn("asura-update-overlay", rules_src)
