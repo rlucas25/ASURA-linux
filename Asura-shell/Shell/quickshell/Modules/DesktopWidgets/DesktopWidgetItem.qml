@@ -94,23 +94,100 @@ Item {
         }
     }
 
-    readonly property real baseW: modeMeta ? Number(modeMeta.baseW || 260) : 260
-    readonly property real baseH: modeMeta ? Number(modeMeta.baseH || 110) : 110
-    readonly property real widgetW: Math.max(24, baseW * liveScale)
-    readonly property real widgetH: Math.max(20, baseH * liveScale)
+    readonly property var baseSize: DesktopWidgetService.getWidgetBaseSize(widgetType, widgetMode, widgetOptions)
+    readonly property bool showBackground: Boolean(widgetOptions && widgetOptions.showBackground === true)
+    readonly property color toneAccent: DesktopWidgetService.resolveWidgetAccent(widgetOptions ? widgetOptions.colorTone : "primary")
+    readonly property string dockedEdge: (widgetType === "spectrum" && widgetOptions && widgetOptions.style !== "radial"
+        && (widgetOptions.edge === "bottom" || widgetOptions.edge === "top" || widgetOptions.edge === "left" || widgetOptions.edge === "right"))
+        ? String(widgetOptions.edge) : "none"
+    readonly property bool isEdgeDocked: dockedEdge !== "none"
+    readonly property bool isEdgeHorizontal: dockedEdge === "bottom" || dockedEdge === "top"
+    readonly property bool isEdgeVertical: dockedEdge === "left" || dockedEdge === "right"
+    readonly property real baseW: baseSize ? Number(baseSize.baseW || 260) : 260
+    readonly property real baseH: baseSize ? Number(baseSize.baseH || 110) : 110
+    readonly property real widgetW: isEdgeHorizontal
+        ? Math.max(120, canvasWidth)
+        : Math.max(24, baseW * liveScale)
+    readonly property real widgetH: isEdgeVertical
+        ? Math.max(120, canvasHeight)
+        : Math.max(20, baseH * liveScale)
 
-    x: liveCx - (widgetW * 0.5)
-    y: liveCy - (widgetH * 0.5)
+    x: isEdgeHorizontal ? 0 : (dockedEdge === "left" ? 0 : (dockedEdge === "right" ? (canvasWidth - width) : (liveCx - (width * 0.5))))
+    y: isEdgeVertical ? 0 : (dockedEdge === "top" ? 0 : (dockedEdge === "bottom" ? (canvasHeight - height) : (liveCy - (height * 0.5))))
     width: widgetW
     height: widgetH
-    rotation: liveRotation
+    Behavior on width {
+        enabled: !itemRoot.isDragging && !itemRoot.isScaling && !itemRoot.isRotating
+        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+    }
+    Behavior on height {
+        enabled: !itemRoot.isDragging && !itemRoot.isScaling && !itemRoot.isRotating
+        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+    }
+    rotation: isEdgeDocked ? 0 : liveRotation
     transformOrigin: Item.Center
     z: (isDragging || isRotating || isScaling) ? 40 : (selected ? 25 : 10)
 
-    // Widget body loaded dynamically from WidgetRegistry
+    // Universal per-widget optional translucent M3 glass backdrop (off by default)
+    Rectangle {
+        id: widgetBackdropShadow
+        visible: itemRoot.showBackground
+        anchors.fill: widgetBackdrop
+        anchors.margins: Math.round(-2 * itemRoot.liveScale)
+        anchors.topMargin: Math.round(2 * itemRoot.liveScale)
+        anchors.bottomMargin: Math.round(-5 * itemRoot.liveScale)
+        radius: widgetBackdrop.radius + Math.round(3 * itemRoot.liveScale)
+        color: Qt.rgba(0, 0, 0, 0.24)
+    }
+
+    Rectangle {
+        id: widgetBackdrop
+        visible: itemRoot.showBackground
+        anchors.fill: parent
+        radius: Math.min(Math.round(Math.min(width, height) * 0.5), Math.max(12, Math.round(Math.max(24, Config.m3ContainerRadius * 1.2) * itemRoot.liveScale)))
+        color: Qt.alpha(Colors.m3SurfaceContainerHigh, Math.max(0.62, Config.effectiveGeneralOpacity * 0.88))
+        border.width: Math.max(1, Math.round(1 * itemRoot.liveScale))
+        border.color: Qt.alpha(Colors.cfg.outlineVariant, 0.10)
+
+        // Subtle M3 surface tint derived from this widget's chosen colorTone
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            color: Qt.alpha(itemRoot.toneAccent, 0.04)
+        }
+
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: parent.radius * 0.65
+            anchors.rightMargin: parent.radius * 0.65
+            anchors.topMargin: Math.max(1, Math.round(1 * itemRoot.liveScale))
+            height: Math.max(1, Math.round(1 * itemRoot.liveScale))
+            color: Qt.alpha("#ffffff", 0.10)
+        }
+    }
+
+    // Widget body loaded dynamically from WidgetRegistry.
+    // Virtual reference layout floor (>= 0.75) + centered GPU downscale prevents
+    // internal Math.max() floors from colliding/clipping when shrunk down to 0.25x-0.65x.
     Loader {
         id: widgetLoader
-        anchors.fill: parent
+        readonly property real innerBaseW: Math.max(24, itemRoot.baseW - (itemRoot.showBackground ? 32 : 0))
+        readonly property real innerBaseH: Math.max(20, itemRoot.baseH - (itemRoot.showBackground ? 32 : 0))
+        readonly property bool useVirtualDownscale: !itemRoot.isEdgeDocked && itemRoot.liveScale < 0.75
+        readonly property real layoutScale: useVirtualDownscale ? 0.75 : itemRoot.liveScale
+        readonly property real outerPad: itemRoot.showBackground ? Math.round(16 * itemRoot.liveScale) : 0
+
+        anchors.centerIn: parent
+        width: useVirtualDownscale
+            ? Math.round(innerBaseW * layoutScale)
+            : Math.max(16, itemRoot.width - outerPad * 2)
+        height: useVirtualDownscale
+            ? Math.round(innerBaseH * layoutScale)
+            : Math.max(16, itemRoot.height - outerPad * 2)
+        scale: useVirtualDownscale ? (itemRoot.liveScale / layoutScale) : 1.0
+        transformOrigin: Item.Center
         source: (itemRoot.widgetMeta && itemRoot.widgetMeta.component)
             ? Qt.resolvedUrl(itemRoot.widgetMeta.component)
             : ""
@@ -121,7 +198,7 @@ Item {
                 return;
             item.widgetMode = Qt.binding(function() { return itemRoot.widgetMode; });
             item.widgetOptions = Qt.binding(function() { return itemRoot.widgetOptions; });
-            item.widgetScale = Qt.binding(function() { return itemRoot.liveScale; });
+            item.widgetScale = Qt.binding(function() { return widgetLoader.layoutScale; });
         }
     }
 

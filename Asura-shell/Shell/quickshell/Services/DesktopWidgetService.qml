@@ -6,6 +6,12 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import qs.Asura
 import "../Modules/DesktopWidgets/EditModeMath.js" as EditMath
+import "../Modules/DesktopWidgets/Widgets/ClockWidgetConfig.js" as ClockConfig
+import "../Modules/DesktopWidgets/Widgets/MediaWidgetConfig.js" as MediaConfig
+import "../Modules/DesktopWidgets/Widgets/SpectrumWidgetConfig.js" as SpectrumConfig
+import "../Modules/DesktopWidgets/Widgets/SystemMonitorWidgetConfig.js" as SysMonConfig
+import "../Modules/DesktopWidgets/Widgets/BatteryWidgetConfig.js" as BatteryConfig
+import "../Modules/DesktopWidgets/Widgets/TasksWidgetConfig.js" as TasksConfig
 
 Singleton {
     id: root
@@ -15,13 +21,20 @@ Singleton {
         {
             "type": "clock",
             "name": qsTr("Clock"),
-            "description": qsTr("Clean digital & editorial timepiece"),
+            "description": qsTr("Customizable timepiece with styles, orientation & date"),
             "icon": "schedule",
             "defaultMode": "minimal",
             "minScale": 0.2,
             "maxScale": 5.0,
             "defaultScale": 1.0,
             "component": "Widgets/ClockDesktopWidget.qml",
+            "styles": ClockConfig.STYLES,
+            "orientations": ClockConfig.ORIENTATIONS,
+            "defaultOptions": {
+                "style": "simple",
+                "orientation": "horizontal",
+                "showDate": false
+            },
             "modes": [
                 {
                     "id": "minimal",
@@ -35,14 +48,128 @@ Singleton {
                     "label": qsTr("Stacked"),
                     "desc": qsTr("Editorial hours over minutes"),
                     "baseW": 182,
-                    "baseH": 228
+                    "baseH": 224
                 },
                 {
                     "id": "clock_date",
                     "label": qsTr("Clock + Date"),
                     "desc": qsTr("Time with weekday & date"),
-                    "baseW": 324,
-                    "baseH": 144
+                    "baseW": 356,
+                    "baseH": 146
+                }
+            ]
+        },
+        {
+            "type": "media",
+            "name": qsTr("Media Player"),
+            "description": qsTr("Now playing art, controls & progress in 4 styles"),
+            "icon": "music_note",
+            "defaultMode": "default",
+            "minScale": 0.35,
+            "maxScale": 3.5,
+            "defaultScale": 1.0,
+            "component": "Widgets/MediaDesktopWidget.qml",
+            "styles": MediaConfig.STYLES,
+            "orientations": MediaConfig.ORIENTATIONS,
+            "defaultOptions": MediaConfig.DEFAULT_OPTIONS,
+            "modes": [
+                {
+                    "id": "default",
+                    "label": qsTr("Default"),
+                    "desc": qsTr("Interactive media player"),
+                    "baseW": 356,
+                    "baseH": 130
+                }
+            ]
+        },
+        {
+            "type": "spectrum",
+            "name": qsTr("Audio Spectrum"),
+            "description": qsTr("Live reactive Cava audio visualizer in 6 styles"),
+            "icon": "graphic_eq",
+            "defaultMode": "default",
+            "minScale": 0.3,
+            "maxScale": 5.0,
+            "defaultScale": 1.0,
+            "component": "Widgets/SpectrumDesktopWidget.qml",
+            "styles": SpectrumConfig.STYLES,
+            "orientations": SpectrumConfig.ORIENTATIONS,
+            "defaultOptions": SpectrumConfig.DEFAULT_OPTIONS,
+            "modes": [
+                {
+                    "id": "default",
+                    "label": qsTr("Default"),
+                    "desc": qsTr("Reactive audio spectrum"),
+                    "baseW": 380,
+                    "baseH": 102
+                }
+            ]
+        },
+        {
+            "type": "sysmon",
+            "name": qsTr("System Monitor"),
+            "description": qsTr("Live CPU, RAM, GPU & temperature telemetry"),
+            "icon": "monitoring",
+            "defaultMode": "default",
+            "minScale": 0.35,
+            "maxScale": 3.5,
+            "defaultScale": 1.0,
+            "component": "Widgets/SystemMonitorDesktopWidget.qml",
+            "styles": SysMonConfig.STYLES,
+            "orientations": SysMonConfig.ORIENTATIONS,
+            "defaultOptions": SysMonConfig.DEFAULT_OPTIONS,
+            "modes": [
+                {
+                    "id": "default",
+                    "label": qsTr("Default"),
+                    "desc": qsTr("System telemetry"),
+                    "baseW": 396,
+                    "baseH": 114
+                }
+            ]
+        },
+        {
+            "type": "battery",
+            "name": qsTr("Battery & Power"),
+            "description": qsTr("Host charge, liquid wave, power profile & Bluetooth"),
+            "icon": "battery_charging_full",
+            "defaultMode": "default",
+            "minScale": 0.35,
+            "maxScale": 3.5,
+            "defaultScale": 1.0,
+            "component": "Widgets/BatteryDesktopWidget.qml",
+            "styles": BatteryConfig.STYLES,
+            "orientations": BatteryConfig.ORIENTATIONS,
+            "defaultOptions": BatteryConfig.DEFAULT_OPTIONS,
+            "modes": [
+                {
+                    "id": "default",
+                    "label": qsTr("Default"),
+                    "desc": qsTr("Battery & power monitor"),
+                    "baseW": 308,
+                    "baseH": 166
+                }
+            ]
+        },
+        {
+            "type": "tasks",
+            "name": qsTr("Tasks / To-Do"),
+            "description": qsTr("Interactive desktop checklist synced with TaskService"),
+            "icon": "checklist",
+            "defaultMode": "default",
+            "minScale": 0.35,
+            "maxScale": 3.5,
+            "defaultScale": 1.0,
+            "component": "Widgets/TasksDesktopWidget.qml",
+            "styles": TasksConfig.STYLES,
+            "defaultOptions": TasksConfig.DEFAULT_OPTIONS,
+            "modes": [
+                {
+                    "id": "default",
+                    "label": qsTr("Default"),
+                    "desc": qsTr("Interactive task list"),
+                    "baseW": 286,
+                    "baseH": 216
                 }
             ]
         }
@@ -294,9 +421,61 @@ Singleton {
                 opts[keys[i]] = w.options[keys[i]];
             }
         }
-        if (type === "clock" && opts.use24h === undefined) {
-            opts.use24h = Boolean(Config.cfg && Config.cfg.clock24h);
+        if (type === "clock") {
+            var normClock = ClockConfig.normalizeClockOptions(opts, modeId, Boolean(Config.cfg && Config.cfg.clock24h));
+            opts.style = normClock.style;
+            opts.orientation = normClock.orientation;
+            opts.showDate = normClock.showDate;
+            opts.use24h = normClock.use24h;
+            opts.showBackground = normClock.showBackground;
+        } else if (type === "media") {
+            var normMedia = MediaConfig.normalizeMediaOptions(opts);
+            opts.style = normMedia.style;
+            opts.orientation = normMedia.orientation;
+            opts.showControls = normMedia.showControls;
+            opts.showProgress = normMedia.showProgress;
+            opts.hideWhenIdle = normMedia.hideWhenIdle;
+            opts.showBackground = normMedia.showBackground;
+        } else if (type === "spectrum") {
+            var normSpec = SpectrumConfig.normalizeSpectrumOptions(opts);
+            opts.style = normSpec.style;
+            opts.orientation = normSpec.orientation;
+            opts.edge = normSpec.edge;
+            opts.barCount = normSpec.barCount;
+            opts.spectrumOpacity = normSpec.spectrumOpacity;
+            opts.mirror = normSpec.mirror;
+            opts.peakCaps = normSpec.peakCaps;
+            opts.hideWhenIdle = normSpec.hideWhenIdle;
+            opts.showBackground = normSpec.showBackground;
+        } else if (type === "sysmon") {
+            var normSys = SysMonConfig.normalizeSysMonOptions(opts);
+            opts.style = normSys.style;
+            opts.orientation = normSys.orientation;
+            opts.showCpu = normSys.showCpu;
+            opts.showRam = normSys.showRam;
+            opts.showGpu = normSys.showGpu;
+            opts.showTemp = normSys.showTemp;
+            opts.showLabels = normSys.showLabels;
+            opts.showBackground = normSys.showBackground;
+        } else if (type === "battery") {
+            var normBat = BatteryConfig.normalizeBatteryOptions(opts);
+            opts.style = normBat.style;
+            opts.orientation = normBat.orientation;
+            opts.showBluetooth = normBat.showBluetooth;
+            opts.showDetails = normBat.showDetails;
+            opts.showBackground = normBat.showBackground;
+        } else if (type === "tasks") {
+            var normTasks = TasksConfig.normalizeTasksOptions(opts);
+            opts.style = normTasks.style;
+            opts.maxItems = normTasks.maxItems;
+            opts.showCompleted = normTasks.showCompleted;
+            opts.showHeader = normTasks.showHeader;
+            opts.showBackground = normTasks.showBackground;
+        } else {
+            opts.showBackground = Boolean(opts.showBackground === true);
         }
+        var rawTone = String(opts.colorTone || "primary");
+        opts.colorTone = (rawTone === "light" || rawTone === "dark") ? rawTone : "primary";
         var nx = (typeof w.x === "number" && !isNaN(w.x)) ? w.x : 0.5;
         var ny = (typeof w.y === "number" && !isNaN(w.y)) ? w.y : 0.35;
         var sc = (typeof w.scale === "number" && !isNaN(w.scale)) ? w.scale : meta.defaultScale;
@@ -520,6 +699,166 @@ Singleton {
         return meta.modes[0];
     }
 
+    function getWidgetBaseSize(type, modeId, options) {
+        var hasBg = Boolean(options && options.showBackground === true);
+        var bgPad = hasBg ? 32 : 0;
+        if (type === "clock") {
+            var norm = ClockConfig.normalizeClockOptions(options, modeId, Boolean(Config.cfg && Config.cfg.clock24h));
+            var sz = ClockConfig.computeClockBaseSize(norm);
+            return {
+                "baseW": sz.baseW + bgPad,
+                "baseH": sz.baseH + bgPad
+            };
+        }
+        if (type === "media") {
+            var mNorm = MediaConfig.normalizeMediaOptions(options);
+            var mSz = MediaConfig.computeMediaBaseSize(mNorm);
+            return {
+                "baseW": mSz.baseW + bgPad,
+                "baseH": mSz.baseH + bgPad
+            };
+        }
+        if (type === "spectrum") {
+            var sNorm = SpectrumConfig.normalizeSpectrumOptions(options);
+            var sSz = SpectrumConfig.computeSpectrumBaseSize(sNorm);
+            return {
+                "baseW": sSz.baseW + bgPad,
+                "baseH": sSz.baseH + bgPad
+            };
+        }
+        if (type === "sysmon") {
+            var smNorm = SysMonConfig.normalizeSysMonOptions(options);
+            var smSz = SysMonConfig.computeSysMonBaseSize(smNorm);
+            return {
+                "baseW": smSz.baseW + bgPad,
+                "baseH": smSz.baseH + bgPad
+            };
+        }
+        if (type === "battery") {
+            var bNorm = BatteryConfig.normalizeBatteryOptions(options);
+            var bSz = BatteryConfig.computeBatteryBaseSize(bNorm);
+            return {
+                "baseW": bSz.baseW + bgPad,
+                "baseH": bSz.baseH + bgPad
+            };
+        }
+        if (type === "tasks") {
+            var tNorm = TasksConfig.normalizeTasksOptions(options);
+            var tSz = TasksConfig.computeTasksBaseSize(tNorm);
+            return {
+                "baseW": tSz.baseW + bgPad,
+                "baseH": tSz.baseH + bgPad
+            };
+        }
+        var m = getModeMeta(type, modeId);
+        return {
+            "baseW": (m ? Number(m.baseW || 260) : 260) + bgPad,
+            "baseH": (m ? Number(m.baseH || 110) : 110) + bgPad
+        };
+    }
+
+    function getNormalizedOptions(type, modeId, options) {
+        var out;
+        if (type === "clock")
+            out = ClockConfig.normalizeClockOptions(options, modeId, Boolean(Config.cfg && Config.cfg.clock24h));
+        else if (type === "media")
+            out = MediaConfig.normalizeMediaOptions(options);
+        else if (type === "spectrum")
+            out = SpectrumConfig.normalizeSpectrumOptions(options);
+        else if (type === "sysmon")
+            out = SysMonConfig.normalizeSysMonOptions(options);
+        else if (type === "battery")
+            out = BatteryConfig.normalizeBatteryOptions(options);
+        else if (type === "tasks")
+            out = TasksConfig.normalizeTasksOptions(options);
+        else {
+            out = {};
+            if (options && typeof options === "object") {
+                var ks = Object.keys(options);
+                for (var i = 0; i < ks.length; i++) out[ks[i]] = options[ks[i]];
+            }
+            out.showBackground = Boolean(out.showBackground === true);
+        }
+        var rt = String((options && options.colorTone) ? options.colorTone : "primary");
+        out.colorTone = (rt === "light" || rt === "dark") ? rt : "primary";
+        return out;
+    }
+
+    function resolveWidgetAccent(colorTone) {
+        return resolveWidgetPalette(colorTone).inkAccent;
+    }
+
+    function resolveWidgetPalette(colorTone) {
+        var t = String(colorTone || "primary");
+        var cfg = Colors.cfg;
+        var pri = cfg ? cfg.primary : "#89b4fa";
+        var sec = (cfg && cfg.secondary) ? cfg.secondary : pri;
+        var ter = (cfg && cfg.tertiary) ? cfg.tertiary : sec;
+        var warm = (cfg && cfg.base09) ? cfg.base09 : "#fab387";
+        var succ = (cfg && cfg.success) ? cfg.success : ((cfg && cfg.base0B) ? cfg.base0B : "#a6e3a1");
+        var warn = (cfg && cfg.base0A) ? cfg.base0A : "#f9e2af";
+        var err = (cfg && cfg.error) ? cfg.error : ((cfg && cfg.base08) ? cfg.base08 : "#f38ba8");
+        var bright = cfg ? cfg.textBright : "#f5f5f7";
+        var dark = Colors.m3SurfaceContainerLowest;
+        if (t === "light") {
+            return {
+                "inkPrimary": bright,
+                "inkSecondary": Qt.alpha(bright, 0.72),
+                "inkAccent": bright,
+                "onAccent": dark,
+                "surfaceContainer": Qt.alpha(bright, 0.16),
+                "onSurfaceContainer": bright,
+                "accent2": Qt.alpha(bright, 0.86),
+                "accent3": Qt.alpha(bright, 0.72),
+                "accentWarm": Qt.alpha(bright, 0.80),
+                "accentSuccess": bright,
+                "accentWarning": Qt.alpha(bright, 0.84),
+                "accentError": Qt.tint(bright, Qt.alpha(err, 0.45))
+            };
+        }
+        if (t === "dark") {
+            var dk1 = Qt.tint(dark, Qt.alpha(pri, 0.28));
+            return {
+                "inkPrimary": dark,
+                "inkSecondary": Qt.alpha(dark, 0.72),
+                "inkAccent": dk1,
+                "onAccent": bright,
+                "surfaceContainer": Qt.alpha(dark, 0.16),
+                "onSurfaceContainer": dark,
+                "accent2": Qt.tint(dark, Qt.alpha(sec, 0.34)),
+                "accent3": Qt.tint(dark, Qt.alpha(ter, 0.34)),
+                "accentWarm": Qt.tint(dark, Qt.alpha(warm, 0.36)),
+                "accentSuccess": Qt.tint(dark, Qt.alpha(succ, 0.34)),
+                "accentWarning": Qt.tint(dark, Qt.alpha(warn, 0.36)),
+                "accentError": Qt.tint(dark, Qt.alpha(err, 0.42))
+            };
+        }
+        return {
+            "inkPrimary": bright,
+            "inkSecondary": Qt.alpha(bright, 0.72),
+            "inkAccent": pri,
+            "onAccent": dark,
+            "surfaceContainer": Colors.m3SecondaryContainer,
+            "onSurfaceContainer": Colors.m3OnSecondaryContainer,
+            "accent2": sec,
+            "accent3": ter,
+            "accentWarm": warm,
+            "accentSuccess": succ,
+            "accentWarning": warn,
+            "accentError": err
+        };
+    }
+
+    function getStyleMeta(type, styleId) {
+        if (type === "clock") return ClockConfig.getStyleMeta(styleId);
+        if (type === "media") return MediaConfig.getStyleMeta(styleId);
+        if (type === "spectrum") return SpectrumConfig.getStyleMeta(styleId);
+        if (type === "sysmon") return SysMonConfig.getStyleMeta(styleId);
+        if (type === "battery") return BatteryConfig.getStyleMeta(styleId);
+        if (type === "tasks") return TasksConfig.getStyleMeta(styleId);
+        return null;
+    }
+
     function getWidgetById(widgetId) {
         if (!widgetId)
             return null;
@@ -593,7 +932,7 @@ Singleton {
 
         var defaultOpts = {};
         if (type === "clock") {
-            defaultOpts.use24h = Boolean(Config.cfg && Config.cfg.clock24h);
+            defaultOpts = ClockConfig.normalizeClockOptions(meta.defaultOptions, meta.defaultMode, Boolean(Config.cfg && Config.cfg.clock24h));
         }
 
         var created = _cloneWidget({

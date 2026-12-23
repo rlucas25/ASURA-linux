@@ -6,6 +6,7 @@ import qs.Asura
 import qs.Services
 import "EditModeMath.js" as EditMath
 import "WidgetSnapMath.js" as SnapMath
+import "Widgets/ClockWidgetConfig.js" as ClockConfig
 
 // Transparent WlrLayer.Overlay chrome for unified DIY Mode:
 // ONLY the floating top toolbar pill, active contextual inspector (+ config popover),
@@ -163,6 +164,36 @@ PanelWindow {
             return a.name.localeCompare(b.name);
         });
         return list;
+    }
+
+    // Bottom tray state: auto-shows live style previews for any multi-style desktop widget
+    property bool forceWidgetCatalog: false
+    readonly property var selectedDesktopWidget: {
+        var _rev = DesktopWidgetService.dataRevision;
+        return DesktopWidgetService.getWidgetById(DesktopWidgetService.selectedWidgetId);
+    }
+    readonly property var selectedWidgetMeta: selectedDesktopWidget ? DesktopWidgetService.getWidgetMeta(selectedDesktopWidget.type) : null
+    readonly property bool selectedHasStyles: Boolean(selectedWidgetMeta && selectedWidgetMeta.styles && selectedWidgetMeta.styles.length > 0)
+    readonly property bool showingStyleGallery: focusTarget === "desktop" && selectedHasStyles && !forceWidgetCatalog
+    readonly property var selectedNormalizedOpts: selectedDesktopWidget
+        ? DesktopWidgetService.getNormalizedOptions(selectedDesktopWidget.type, selectedDesktopWidget.mode, selectedDesktopWidget.options)
+        : ({})
+
+    function _previewOptionsForStyle(styleId) {
+        var src = chromeWin.selectedNormalizedOpts || {};
+        var out = {};
+        var keys = Object.keys(src);
+        for (var i = 0; i < keys.length; i++) out[keys[i]] = src[keys[i]];
+        out.style = styleId;
+        out.showBackground = false;
+        return out;
+    }
+
+    Connections {
+        target: DesktopWidgetService
+        function onSelectedWidgetIdChanged() {
+            chromeWin.forceWidgetCatalog = false;
+        }
     }
 
     // Bottom tray drag-and-drop state (shared cleanly across Widgets, Bar Applets, and Dock Apps)
@@ -650,6 +681,8 @@ PanelWindow {
         WidgetInspectorBar {
             id: widgetInspector
             visible: chromeWin.focusTarget === "desktop" && hasSelection
+            styleGalleryActive: chromeWin.showingStyleGallery
+            onStyleGalleryToggled: chromeWin.forceWidgetCatalog = !chromeWin.forceWidgetCatalog
             x: Math.round(Math.max(chromeWin.areaGeom.x + 12,
                 Math.min(chromeWin.areaGeom.x + chromeWin.areaGeom.width - width - 12,
                     chromeWin.cardGeom.x + (chromeWin.cardGeom.width - width) * 0.5)))
@@ -742,7 +775,7 @@ PanelWindow {
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "widgets"
+                            text: chromeWin.showingStyleGallery ? "palette" : "widgets"
                             font.family: "Material Symbols Rounded"
                             font.pixelSize: 17
                             color: Colors.cfg.primary
@@ -750,7 +783,9 @@ PanelWindow {
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: qsTr("Desktop Widgets")
+                            text: chromeWin.showingStyleGallery
+                                ? qsTr("%1 Styles").arg(chromeWin.selectedWidgetMeta ? chromeWin.selectedWidgetMeta.name : qsTr("Widget"))
+                                : qsTr("Desktop Widgets")
                             font.family: "Google Sans"
                             font.pixelSize: 13
                             font.weight: Font.DemiBold
@@ -768,9 +803,11 @@ PanelWindow {
                             Text {
                                 id: wBadgeLbl
                                 anchors.centerIn: parent
-                                text: chromeWin.screenWidgets.length === 1
-                                    ? qsTr("1 placed")
-                                    : qsTr("%1 placed").arg(chromeWin.screenWidgets.length)
+                                text: chromeWin.showingStyleGallery
+                                    ? qsTr("%1 styles").arg((chromeWin.selectedWidgetMeta && chromeWin.selectedWidgetMeta.styles) ? chromeWin.selectedWidgetMeta.styles.length : 0)
+                                    : (chromeWin.screenWidgets.length === 1
+                                        ? qsTr("1 placed")
+                                        : qsTr("%1 placed").arg(chromeWin.screenWidgets.length))
                                 font.family: "Google Sans"
                                 font.pixelSize: 10
                                 font.weight: Font.Medium
@@ -779,18 +816,231 @@ PanelWindow {
                         }
                     }
 
-                    Text {
+                    Row {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Drag onto desktop, or click Bar / Dock above to edit them")
-                        font.family: "Google Sans"
-                        font.pixelSize: 11
-                        color: Colors.cfg.textSecondary
+                        spacing: 10
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: chromeWin.showingStyleGallery
+                                ? qsTr("Click a style to apply · Scroll for more")
+                                : qsTr("Drag onto desktop, or click Bar / Dock above to edit them")
+                            font.family: "Google Sans"
+                            font.pixelSize: 11
+                            color: Colors.cfg.textSecondary
+                        }
+
+                        // Quick toggle between Widget Style Gallery & Desktop Widgets Catalog
+                        Rectangle {
+                            visible: chromeWin.selectedHasStyles
+                            anchors.verticalCenter: parent.verticalCenter
+                            implicitWidth: trayModeSwitchRow.implicitWidth + 6
+                            width: implicitWidth
+                            height: 26
+                            radius: Config.m3PillRadius(height)
+                            color: Colors.m3SurfaceContainerHigh
+
+                            Row {
+                                id: trayModeSwitchRow
+                                anchors.centerIn: parent
+                                spacing: 2
+
+                                Rectangle {
+                                    implicitWidth: stylesTabLbl.implicitWidth + 16
+                                    width: implicitWidth
+                                    height: 20
+                                    radius: Config.m3PillRadius(height)
+                                    color: chromeWin.showingStyleGallery ? Colors.m3SecondaryContainer : "transparent"
+
+                                    Text {
+                                        id: stylesTabLbl
+                                        anchors.centerIn: parent
+                                        text: qsTr("Styles")
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 10
+                                        font.weight: chromeWin.showingStyleGallery ? Font.DemiBold : Font.Medium
+                                        color: chromeWin.showingStyleGallery ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: chromeWin.forceWidgetCatalog = false
+                                    }
+                                }
+
+                                Rectangle {
+                                    implicitWidth: widgetsTabLbl.implicitWidth + 16
+                                    width: implicitWidth
+                                    height: 20
+                                    radius: Config.m3PillRadius(height)
+                                    color: !chromeWin.showingStyleGallery ? Colors.m3SecondaryContainer : "transparent"
+
+                                    Text {
+                                        id: widgetsTabLbl
+                                        anchors.centerIn: parent
+                                        text: qsTr("Widgets")
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 10
+                                        font.weight: !chromeWin.showingStyleGallery ? Font.DemiBold : Font.Medium
+                                        color: !chromeWin.showingStyleGallery ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: chromeWin.forceWidgetCatalog = true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Generic Live Style Gallery (Clock, Media Player, Audio Spectrum, etc.)
+                Flickable {
+                    id: styleGalleryTrayFlick
+                    visible: chromeWin.showingStyleGallery
+                    anchors.top: widgetTrayHeader.bottom
+                    anchors.topMargin: 8
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    contentWidth: styleGalleryRow.implicitWidth
+                    contentHeight: height
+                    clip: true
+                    interactive: contentWidth > width
+
+                    WheelHandler {
+                        onWheel: (event) => {
+                            if (styleGalleryTrayFlick.contentWidth <= styleGalleryTrayFlick.width)
+                                return;
+                            var step = (event.angleDelta.y !== 0 ? -event.angleDelta.y : -event.angleDelta.x) * 0.65;
+                            styleGalleryTrayFlick.contentX = Math.max(0, Math.min(styleGalleryTrayFlick.contentWidth - styleGalleryTrayFlick.width, styleGalleryTrayFlick.contentX + step));
+                        }
+                    }
+
+                    Row {
+                        id: styleGalleryRow
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 10
+
+                        Repeater {
+                            model: (chromeWin.selectedWidgetMeta && chromeWin.selectedWidgetMeta.styles) ? chromeWin.selectedWidgetMeta.styles : []
+
+                            delegate: Rectangle {
+                                id: stylePreviewCard
+                                required property var modelData
+                                readonly property string selType: chromeWin.selectedDesktopWidget ? chromeWin.selectedDesktopWidget.type : ""
+                                readonly property string selMode: chromeWin.selectedDesktopWidget ? chromeWin.selectedDesktopWidget.mode : "default"
+                                readonly property var prevOpts: chromeWin._previewOptionsForStyle(modelData.id)
+                                readonly property bool isCurrent: String((chromeWin.selectedNormalizedOpts && chromeWin.selectedNormalizedOpts.style) || "") === modelData.id
+                                readonly property var prevBaseSz: DesktopWidgetService.getWidgetBaseSize(selType, selMode, prevOpts)
+                                readonly property real prevScale: Math.min(124 / Math.max(1, prevBaseSz.baseW), 44 / Math.max(1, prevBaseSz.baseH))
+
+                                width: 146
+                                height: 80
+                                radius: Config.m3ItemRadius
+                                color: isCurrent
+                                    ? Colors.m3SecondaryContainer
+                                    : (styleCardMa.containsMouse ? Qt.alpha(Colors.cfg.textBright, 0.08) : Colors.m3SurfaceContainerHigh)
+                                border.width: isCurrent ? 2 : 1
+                                border.color: isCurrent
+                                    ? Colors.cfg.primary
+                                    : (styleCardMa.containsMouse ? Qt.alpha(Colors.cfg.primary, 0.35) : Qt.alpha(Colors.cfg.textBright, 0.06))
+
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                                // Live mini-preview stage
+                                Rectangle {
+                                    anchors.top: parent.top
+                                    anchors.topMargin: 5
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: parent.width - 10
+                                    height: 52
+                                    radius: Math.max(8, Math.round(Config.m3ItemRadius * 0.65))
+                                    color: Qt.alpha(Colors.m3SurfaceContainerLowest, 0.90)
+                                    clip: true
+
+                                    Loader {
+                                        id: styleMiniLoader
+                                        readonly property real renderScale: 0.5
+                                        active: chromeWin.showingStyleGallery && chromeWin.selectedWidgetMeta !== null
+                                        anchors.centerIn: parent
+                                        width: Math.round(stylePreviewCard.prevBaseSz.baseW * renderScale)
+                                        height: Math.round(stylePreviewCard.prevBaseSz.baseH * renderScale)
+                                        scale: stylePreviewCard.prevScale / renderScale
+                                        transformOrigin: Item.Center
+                                        source: (chromeWin.selectedWidgetMeta && chromeWin.selectedWidgetMeta.component)
+                                            ? Qt.resolvedUrl(chromeWin.selectedWidgetMeta.component)
+                                            : ""
+
+                                        function _syncPreview() {
+                                            if (!item) return;
+                                            item.widgetMode = stylePreviewCard.selMode;
+                                            item.widgetOptions = stylePreviewCard.prevOpts;
+                                            item.widgetScale = renderScale;
+                                            item.previewMode = true;
+                                        }
+
+                                        onLoaded: _syncPreview()
+                                    }
+
+                                    Connections {
+                                        target: stylePreviewCard
+                                        function onPrevOptsChanged() { styleMiniLoader._syncPreview(); }
+                                        function onPrevScaleChanged() { styleMiniLoader._syncPreview(); }
+                                    }
+                                }
+
+                                // Label row at bottom of card
+                                Row {
+                                    anchors.bottom: parent.bottom
+                                    anchors.bottomMargin: 4
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    spacing: 5
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: stylePreviewCard.isCurrent ? "check_circle" : stylePreviewCard.modelData.icon
+                                        font.family: "Material Symbols Rounded"
+                                        font.pixelSize: 13
+                                        color: stylePreviewCard.isCurrent ? Colors.cfg.primary : Colors.cfg.textSecondary
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: stylePreviewCard.modelData.label
+                                        font.family: "Google Sans"
+                                        font.pixelSize: 11
+                                        font.weight: stylePreviewCard.isCurrent ? Font.DemiBold : Font.Medium
+                                        color: stylePreviewCard.isCurrent ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: styleCardMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (chromeWin.selectedDesktopWidget) {
+                                            DesktopWidgetService.updateWidget(chromeWin.selectedDesktopWidget.id, {
+                                                "options": { "style": stylePreviewCard.modelData.id }
+                                            }, true, true);
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
                 Flickable {
                     id: widgetTrayFlick
+                    visible: !chromeWin.showingStyleGallery
                     anchors.top: widgetTrayHeader.bottom
                     anchors.topMargin: 8
                     anchors.left: parent.left
@@ -845,14 +1095,21 @@ PanelWindow {
                                         clip: true
 
                                         Loader {
+                                            readonly property var catSz: DesktopWidgetService.getWidgetBaseSize(modelData.type, modelData.defaultMode || "default", modelData.defaultOptions || ({}))
+                                            readonly property real renderScale: 0.5
+                                            readonly property real fitScale: Math.min(96 / Math.max(1, catSz.baseW), 48 / Math.max(1, catSz.baseH))
                                             anchors.centerIn: parent
-                                            width: 104
-                                            height: 56
+                                            width: Math.round(catSz.baseW * renderScale)
+                                            height: Math.round(catSz.baseH * renderScale)
+                                            scale: fitScale / renderScale
+                                            transformOrigin: Item.Center
                                             source: modelData.component ? Qt.resolvedUrl(modelData.component) : ""
                                             onLoaded: {
                                                 if (item) {
-                                                    item.widgetMode = modelData.defaultMode || "minimal";
-                                                    item.widgetScale = 0.34;
+                                                    item.widgetMode = modelData.defaultMode || "default";
+                                                    if (modelData.defaultOptions)
+                                                        item.widgetOptions = modelData.defaultOptions;
+                                                    item.widgetScale = renderScale;
                                                     item.previewMode = true;
                                                 }
                                             }
@@ -926,9 +1183,9 @@ PanelWindow {
                                             chromeWin.trayDropOverCard = inside;
                                             if (inside) {
                                                 var canvasPt = EditMath.canvasPointFromScreen(chromeWin.viewport, chromeWin.progress, pt.x, pt.y);
-                                                var mMeta = DesktopWidgetService.getModeMeta(modelData.type, modelData.defaultMode);
-                                                var bw = mMeta ? mMeta.baseW : 260;
-                                                var bh = mMeta ? mMeta.baseH : 110;
+                                                var bSz = DesktopWidgetService.getWidgetBaseSize(modelData.type, modelData.defaultMode, modelData.defaultOptions);
+                                                var bw = bSz ? bSz.baseW : 260;
+                                                var bh = bSz ? bSz.baseH : 110;
                                                 var snapActive = DesktopWidgetService.snapEnabled && !(mouse.modifiers & Qt.ControlModifier);
                                                 var sn = SnapMath.computeSnapPosition(
                                                     canvasPt.x, canvasPt.y, bw * 0.5, bh * 0.5,
@@ -967,9 +1224,9 @@ PanelWindow {
 
                                         if (EditMath.pointInRect(chromeWin.cardGeom, pt.x, pt.y)) {
                                             var canvasPt = EditMath.canvasPointFromScreen(chromeWin.viewport, chromeWin.progress, pt.x, pt.y);
-                                            var mMeta = DesktopWidgetService.getModeMeta(meta.type, meta.defaultMode);
-                                            var bw = mMeta ? mMeta.baseW : 260;
-                                            var bh = mMeta ? mMeta.baseH : 110;
+                                            var bSz = DesktopWidgetService.getWidgetBaseSize(meta.type, meta.defaultMode, meta.defaultOptions);
+                                            var bw = bSz ? bSz.baseW : 260;
+                                            var bh = bSz ? bSz.baseH : 110;
                                             var snapActive = DesktopWidgetService.snapEnabled && !(modifiers & Qt.ControlModifier);
                                             var sn = SnapMath.computeSnapPosition(
                                                 canvasPt.x, canvasPt.y, bw * 0.5, bh * 0.5,
@@ -2154,11 +2411,11 @@ PanelWindow {
         Item {
             id: widgetTrayGhost
             visible: chromeWin.trayDragging && chromeWin.trayDragKind === "widget" && chromeWin.trayDragMeta !== null
-            readonly property var mMeta: (chromeWin.trayDragKind === "widget" && chromeWin.trayDragMeta)
-                ? DesktopWidgetService.getModeMeta(chromeWin.trayDragMeta.type, chromeWin.trayDragMeta.defaultMode)
+            readonly property var bSz: (chromeWin.trayDragKind === "widget" && chromeWin.trayDragMeta)
+                ? DesktopWidgetService.getWidgetBaseSize(chromeWin.trayDragMeta.type, chromeWin.trayDragMeta.defaultMode, chromeWin.trayDragMeta.defaultOptions)
                 : null
-            width: Math.round((mMeta ? mMeta.baseW : 260) * chromeWin.activeScale)
-            height: Math.round((mMeta ? mMeta.baseH : 110) * chromeWin.activeScale)
+            width: Math.round((bSz ? bSz.baseW : 260) * chromeWin.activeScale)
+            height: Math.round((bSz ? bSz.baseH : 110) * chromeWin.activeScale)
             x: chromeWin.trayGhostX - (width * 0.5)
             y: chromeWin.trayGhostY - (height * 0.5)
             opacity: chromeWin.trayDropOverCard ? 0.94 : 0.68
@@ -2181,6 +2438,8 @@ PanelWindow {
                 onLoaded: {
                     if (item && chromeWin.trayDragMeta) {
                         item.widgetMode = chromeWin.trayDragMeta.defaultMode || "minimal";
+                        if (chromeWin.trayDragMeta.defaultOptions)
+                            item.widgetOptions = chromeWin.trayDragMeta.defaultOptions;
                         item.widgetScale = chromeWin.activeScale;
                         item.previewMode = true;
                     }

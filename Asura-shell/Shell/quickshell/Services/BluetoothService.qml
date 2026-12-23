@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Bluetooth
+import Quickshell.Services.UPower
 
 Singleton {
     id: root
@@ -45,6 +46,49 @@ Singleton {
         if (d.name && d.name.trim() !== "") return d.name.trim();
         if (d.deviceName && d.deviceName.trim() !== "") return d.deviceName.trim();
         return d.address || "Device";
+    }
+
+    // Returns integer 0..100 when a connected Bluetooth device genuinely reports battery,
+    // or -1 when unavailable (never falsely displaying 0% for devices without battery telemetry).
+    function getDeviceBatteryPercent(d) {
+        if (!d) return -1;
+        var hasAvailFlag = (d.batteryAvailable !== undefined && d.batteryAvailable !== null);
+        if (!hasAvailFlag || d.batteryAvailable === true) {
+            var b = Number(d.battery);
+            if (isFinite(b) && b > 0) {
+                var pct = b <= 1.0 ? Math.round(b * 100) : Math.round(b);
+                return Math.max(1, Math.min(100, pct));
+            }
+            if (hasAvailFlag && d.batteryAvailable === true && isFinite(b) && b === 0) {
+                // Only trust literal 0% if UPower doesn't report a higher value
+                var upZero = _findUPowerBatteryForDevice(d);
+                if (upZero >= 0) return upZero;
+                return -1;
+            }
+        }
+        return _findUPowerBatteryForDevice(d);
+    }
+
+    function _findUPowerBatteryForDevice(d) {
+        if (!d || typeof UPower === "undefined" || !UPower.devices || !UPower.devices.values)
+            return -1;
+        var addrClean = String(d.address || "").toLowerCase().replace(/[:\-_]/g, "");
+        var devName = getDeviceDisplayName(d).toLowerCase();
+        var list = UPower.devices.values;
+        for (var i = 0; i < list.length; i++) {
+            var u = list[i];
+            if (!u || !u.isPresent || u === UPower.displayDevice)
+                continue;
+            var pathClean = String(u.nativePath || u.serial || "").toLowerCase().replace(/[:\-_]/g, "");
+            var modelLow = String(u.model || "").toLowerCase();
+            var matched = (addrClean !== "" && pathClean.indexOf(addrClean) !== -1)
+                || (devName !== "" && modelLow !== "" && (modelLow.indexOf(devName) !== -1 || devName.indexOf(modelLow) !== -1));
+            if (matched && isFinite(Number(u.percentage)) && Number(u.percentage) > 0) {
+                var up = Number(u.percentage);
+                return Math.max(1, Math.min(100, up <= 1.0 ? Math.round(up * 100) : Math.round(up)));
+            }
+        }
+        return -1;
     }
 
     readonly property var connectedDevices: allDevices.filter(d => d && (d.connected || (typeof BluetoothDeviceState !== "undefined" && d.state === BluetoothDeviceState.Connected)))

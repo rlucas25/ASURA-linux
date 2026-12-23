@@ -722,7 +722,7 @@ Item {
     }
 
     function focusSearch() {
-        if (!root.externalSearchBar)
+        if (root.isOpen && !root.externalSearchBar)
             searchInput.forceActiveFocus();
     }
 
@@ -1067,7 +1067,7 @@ Item {
 
     Component.onCompleted: {
         Qt.callLater(function() {
-            if (!root.externalSearchBar)
+            if (root.isOpen && !root.externalSearchBar)
                 searchInput.forceActiveFocus();
         });
     }
@@ -1083,10 +1083,11 @@ Item {
             scrollOffset = 0;
             restartItemsIntro();
             Qt.callLater(function() {
-                if (!root.externalSearchBar)
+                if (root.isOpen && !root.externalSearchBar)
                     searchInput.forceActiveFocus();
             });
         } else {
+            searchInput.focus = false;
             root.commandSubMode = "";
             root.gridMode = false;
         }

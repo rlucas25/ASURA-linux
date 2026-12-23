@@ -362,8 +362,9 @@ Item {
 
                                     Text {
                                         Layout.fillWidth: true
-                                        text: connCard.modelData.battery !== undefined && connCard.modelData.battery >= 0
-                                            ? qsTr("Connected • %1%").arg(connCard.modelData.battery)
+                                        readonly property int btPct: BluetoothService.getDeviceBatteryPercent(connCard.modelData)
+                                        text: btPct >= 0
+                                            ? qsTr("Connected • %1%").arg(btPct)
                                             : (connCard.modelData.address || qsTr("Connected"))
                                         font.family: "Google Sans"
                                         font.pixelSize: 11

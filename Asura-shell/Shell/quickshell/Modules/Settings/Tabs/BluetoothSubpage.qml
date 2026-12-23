@@ -96,9 +96,10 @@ ColumnLayout {
 
                             Text {
                                 Layout.fillWidth: true
+                                readonly property int btPct: BluetoothService.getDeviceBatteryPercent(connItem.modelData)
                                 text: [
                                     qsTr("Connected"),
-                                    (connItem.modelData.battery !== undefined && connItem.modelData.battery >= 0) ? (connItem.modelData.battery + "%") : "",
+                                    btPct >= 0 ? (btPct + "%") : "",
                                     connItem.modelData.address || ""
                                 ].filter(function(x) { return x && x !== ""; }).join(" • ")
                                 font.family: "Google Sans"
