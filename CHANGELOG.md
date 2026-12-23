@@ -2,6 +2,27 @@
 
 All notable changes to **ASURA Linux** are documented in this file.
 
+## [1.1.1] - 2026-12-23
+
+### Added
+- **Desktop Clock Widget (11 Styles):** Redesigned `ClockDesktopWidget.qml` with modular `ClockWidgetConfig.js`, supporting `Simple`, `Expressive` (M3 organic shapes), `Paper`, `Analog`, `Blossom`, `Dot Matrix`, `Outline`, `Orbital`, `Pixel`, `ASCII`, and `Cyber` across `horizontal`/`vertical` orientations, `showDate`, and `12h/24h` formats.
+- **Media Player Desktop Widget (7 Styles):** Added `MediaDesktopWidget.qml` and `MediaWidgetConfig.js` with `Minimal`, `Vinyl` (circular seek ring + animated tonearm), `Expressive` (M3 wavy progress track, vertical pill thumb, stop dot, edge-fade marquee, tabular numerals), `Paper` (adaptive Dark/Light Neobrutalist), `Pixel` (5×7 bitmap text + true 1:1 square progress), `ASCII` (distinct horizontal 2-column & vertical cassette TUIs), and `Cyber` HUD, plus adaptive `M:SS` / `H:MM:SS` duration formatting.
+- **Audio Spectrum Desktop Widget (9 Styles):** Added Ryoku-inspired `SpectrumDesktopWidget.qml` and `SpectrumWidgetConfig.js` (`Bars`, `Split`, `Segments`, `Wave`, `Dots`, `Radial`, `Pixel`, `ASCII`, `Cyber`) with 1-click full-edge flush docking (`Free | Bottom | Top | Left | Right`), configurable bar count, opacity, mirror mode, peak caps (default `false`), and idle auto-hide (default `true`).
+- **System Monitor Desktop Widget (6 Styles):** Added zero-flicker `SystemMonitorDesktopWidget.qml` and `SystemMonitorWidgetConfig.js` (`Rings`, `Expressive`, `Pills`, `Sparkline`, `Dot Matrix`, `Minimal`) with stable `metricIds` Repeater models, unified M3 Expressive Soft Squircle / Pill-Arch gauges, exact silhouette-clipped liquid fill, luminance-aware contrast (`on-token`) readouts, uniform label chips, and hover/click spring micro-interactions.
+- **Battery & Power Desktop Widget (6 Styles):** Added `BatteryDesktopWidget.qml` and `BatteryWidgetConfig.js` (`Liquid`, `Expressive`, `Orbital`, `Minimal`, `Pills`, `ASCII`) with clickable Power Profile cycling, connected Bluetooth device battery tracking, dual-layer inverted-contrast readout in `Liquid`, and Hero 12-lobe Blossom sculpture with overlapping 4-lobe Clover crest in `Expressive`.
+- **Tasks / To-Do Desktop Widget (5 Styles):** Added interactive `TasksDesktopWidget.qml` and `TasksWidgetConfig.js` (`Checklist`, `Expressive`, `Paper`, `Focus`, `ASCII`) integrated with `TaskService` (`task.text` schema & click-to-toggle).
+- **DIY Mode Live Style Gallery & Universal Controls:** Added a live bottom **Style Gallery** tray (`DiyChromeSurface.qml`) with auto-fit `0.5x` mini-previews, editable rotation angle input (with Wayland focus handling), universal per-widget `Bg` backdrop toggle (`DesktopWidgetItem.qml`), small-scale virtual layout floor (`layoutScale >= 0.75`), and a rich multi-accent palette system (`DesktopWidgetService.resolveWidgetPalette`) exposing `primary`, `secondary`, `tertiary`, `base09`, `success`, `warning`, and `error` across `Accent`, `Light`, and `Dark` tones.
+
+### Changed
+- **Unified Style Naming:** Renamed display labels across all desktop widgets from `"Material"` → `"Expressive"` and `"Pixel Art"` → `"Pixel"` (preserving internal style IDs for backwards compatibility), and renamed Battery `"Devices"` → `"Pills"` to match System Monitor's tonal tile style.
+- **Refined Multi-Accent Widget Palettes:** Upgraded `System Monitor`, `Battery & Power`, `Tasks`, and `Media Player` styles to draw from the full active theme palette (`secondary`, `tertiary`, thermal/battery semantic colors) instead of relying solely on `primary`.
+
+### Fixed
+- Fixed Bluetooth battery reporting showing `0.9%` or `0%` erroneously across `BluetoothService.qml`, `BluetoothMenu.qml`, `BluetoothSubpage.qml`, and Battery widgets via centralized `getDeviceBatteryPercent(d)` with `UPower.devices` fallback.
+- Fixed System Monitor flickering on telemetry updates, empty Tasks widget readouts, Media Player layout breakage at small scales, editable angle input in Wayland, and `ReferenceError: index is not defined` in `BatteryDesktopWidget.qml` (`BtMiniStrip`).
+- Guarded `ClockDesktopWidget.qml` and `MediaDesktopWidget.qml` `running` bindings against undefined evaluation during initialization.
+- Fixed Wayland `text-input-v3` disableSurface spam in `AppLauncher.qml`.
+
 ## [1.1.0] - 2026-12-22
 
 ### Added
