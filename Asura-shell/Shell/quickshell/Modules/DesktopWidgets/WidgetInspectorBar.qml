@@ -75,6 +75,19 @@ Rectangle {
     property bool styleGalleryActive: false
     signal styleGalleryToggled()
 
+    readonly property bool perspectiveActive: DesktopWidgetService.distortModeActive && hasSelection
+    readonly property bool hasPerspective: {
+        if (!selectedWidget || !selectedWidget.options) return false;
+        var o = selectedWidget.options;
+        var keys = ["cornerTL", "cornerTR", "cornerBR", "cornerBL"];
+        for (var i = 0; i < keys.length; i++) {
+            var c = o[keys[i]];
+            if (c && (Math.abs(Number(c.x || 0)) > 0.002 || Math.abs(Number(c.y || 0)) > 0.002))
+                return true;
+        }
+        return false;
+    }
+
     onVisibleChanged: {
         if (!visible && (angleInput.focus || angleInput.activeFocus)) {
             angleInput.focus = false;
@@ -1291,6 +1304,100 @@ Rectangle {
                     font.pixelSize: 11
                     font.weight: Font.Medium
                     color: angleInput.activeFocus ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
+                }
+            }
+        }
+
+        // 3D Free Distort toggle (unlocks the 4 corner pins directly on the widget)
+        Rectangle {
+            visible: !(inspectorRoot.isSpectrum && inspectorRoot.spectrumCfg.edge !== "none")
+            implicitWidth: perspBtnRow.implicitWidth + 16
+            implicitHeight: 32
+            radius: Config.m3PillRadius(implicitHeight)
+            color: inspectorRoot.perspectiveActive
+                ? Colors.cfg.primary
+                : (inspectorRoot.hasPerspective
+                    ? Colors.m3SecondaryContainer
+                    : (perspBtnMa.containsMouse ? Qt.alpha(Colors.cfg.textBright, 0.08) : Colors.m3SurfaceContainer))
+            Behavior on color { ColorAnimation { duration: 110 } }
+
+            Row {
+                id: perspBtnRow
+                anchors.centerIn: parent
+                spacing: 4
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "3d_rotation"
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 15
+                    color: inspectorRoot.perspectiveActive
+                        ? Colors.cfg.on_primary
+                        : (inspectorRoot.hasPerspective ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary)
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("3D")
+                    font.family: "Google Sans"
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    color: inspectorRoot.perspectiveActive
+                        ? Colors.cfg.on_primary
+                        : (inspectorRoot.hasPerspective ? Colors.m3OnSecondaryContainer : Colors.cfg.textBright)
+                }
+            }
+
+            ToolTip.visible: perspBtnMa.containsMouse
+            ToolTip.delay: 350
+            ToolTip.text: inspectorRoot.perspectiveActive
+                ? qsTr("Finish 3D corner distortion")
+                : qsTr("Unlock 4 corners to distort widget perspective")
+
+            MouseArea {
+                id: perspBtnMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: DesktopWidgetService.distortModeActive = !DesktopWidgetService.distortModeActive
+            }
+        }
+
+        // Quick 1-click Reset 3D Distortion chip (appears only when corners are distorted)
+        Rectangle {
+            visible: inspectorRoot.hasPerspective && !(inspectorRoot.isSpectrum && inspectorRoot.spectrumCfg.edge !== "none")
+            implicitWidth: 32
+            implicitHeight: 32
+            radius: 16
+            color: reset3dMa.containsMouse ? Colors.m3SecondaryContainer : Colors.m3SurfaceContainer
+            Behavior on color { ColorAnimation { duration: 110 } }
+
+            Text {
+                anchors.centerIn: parent
+                text: "restart_alt"
+                font.family: "Material Symbols Rounded"
+                font.pixelSize: 16
+                color: reset3dMa.containsMouse ? Colors.m3OnSecondaryContainer : Colors.cfg.textSecondary
+            }
+
+            ToolTip.visible: reset3dMa.containsMouse
+            ToolTip.delay: 350
+            ToolTip.text: qsTr("Reset 3D perspective to flat")
+
+            MouseArea {
+                id: reset3dMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (!inspectorRoot.selectedWidget) return;
+                    DesktopWidgetService.updateWidget(inspectorRoot.selectedWidget.id, {
+                        "options": {
+                            "cornerTL": { "x": 0, "y": 0 },
+                            "cornerTR": { "x": 0, "y": 0 },
+                            "cornerBR": { "x": 0, "y": 0 },
+                            "cornerBL": { "x": 0, "y": 0 }
+                        }
+                    });
                 }
             }
         }

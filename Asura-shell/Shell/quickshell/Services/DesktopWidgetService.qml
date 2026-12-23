@@ -189,8 +189,17 @@ Singleton {
     }
 
     property string selectedWidgetId: ""
+    property bool distortModeActive: false
     property bool isManipulatingWidget: false
     property bool snapEnabled: Config.desktopWidgetsSnap
+
+    onSelectedWidgetIdChanged: {
+        distortModeActive = false;
+    }
+    onDiyModeActiveChanged: {
+        if (!diyModeActive)
+            distortModeActive = false;
+    }
 
     // Unified DIY focus & selection across Desktop Widgets, Real Bar, and Real Dock
     property string diyFocusTarget: "desktop" // "desktop" | "bar" | "dock"
@@ -476,6 +485,19 @@ Singleton {
         }
         var rawTone = String(opts.colorTone || "primary");
         opts.colorTone = (rawTone === "light" || rawTone === "dark") ? rawTone : "primary";
+        // Universal 3D Perspective / 4-Corner Free Distort options
+        opts.tiltX = (typeof opts.tiltX === "number" && !isNaN(opts.tiltX)) ? Math.max(-55, Math.min(55, Math.round(opts.tiltX))) : 0;
+        opts.tiltY = (typeof opts.tiltY === "number" && !isNaN(opts.tiltY)) ? Math.max(-55, Math.min(55, Math.round(opts.tiltY))) : 0;
+        opts.skewX = (typeof opts.skewX === "number" && !isNaN(opts.skewX)) ? Math.max(-40, Math.min(40, Math.round(opts.skewX))) : 0;
+        opts.skewY = (typeof opts.skewY === "number" && !isNaN(opts.skewY)) ? Math.max(-40, Math.min(40, Math.round(opts.skewY))) : 0;
+        var cornerKeys = ["cornerTL", "cornerTR", "cornerBR", "cornerBL"];
+        for (var ci = 0; ci < cornerKeys.length; ci++) {
+            var ck = cornerKeys[ci];
+            var rawC = opts[ck];
+            var cx = (rawC && typeof rawC.x === "number" && !isNaN(rawC.x)) ? Math.max(-0.65, Math.min(0.65, rawC.x)) : 0;
+            var cy = (rawC && typeof rawC.y === "number" && !isNaN(rawC.y)) ? Math.max(-0.65, Math.min(0.65, rawC.y)) : 0;
+            opts[ck] = { "x": cx, "y": cy };
+        }
         var nx = (typeof w.x === "number" && !isNaN(w.x)) ? w.x : 0.5;
         var ny = (typeof w.y === "number" && !isNaN(w.y)) ? w.y : 0.35;
         var sc = (typeof w.scale === "number" && !isNaN(w.scale)) ? w.scale : meta.defaultScale;
