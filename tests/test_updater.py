@@ -328,6 +328,45 @@ class UpdaterTestCase(unittest.TestCase):
             self.assertEqual(payload["branch"], "dev")
             self.assertFalse((asura_dir / ".asura_branch").exists())
 
+    def test_rollback_progress_json_emits_monotonic_events(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            fake_home = Path(td)
+            asura_dir = fake_home / ".local/share/asura"
+            _create_mock_shell_tree(asura_dir, "1.1.0")
+            asura_cli.create_backup(asura_dir, home_dir=fake_home)
+            _create_mock_shell_tree(asura_dir, "1.1.1")
+
+            from types import SimpleNamespace
+            args = SimpleNamespace(no_reload=True, progress_json=True)
+            buf = io.StringIO()
+            with mock.patch("sys.stdout", buf):
+                ok = asura_cli.rollback(args, home_dir=fake_home, run_system_hooks=False)
+
+            self.assertTrue(ok)
+            events = [json.loads(line) for line in buf.getvalue().splitlines() if line.strip().startswith("{")]
+            self.assertGreaterEqual(len(events), 3)
+            progresses = [e["progress"] for e in events]
+            self.assertEqual(progresses, sorted(progresses))
+            self.assertEqual(events[-1]["stage"], "complete")
+            self.assertEqual(events[-1]["progress"], 1.0)
+
+    def test_update_overlay_wiring_and_silent_auto_update(self) -> None:
+        qs_dir = REPO_ROOT / "Asura-shell" / "Shell" / "quickshell"
+        svc_src = (qs_dir / "Services" / "UpdateService.qml").read_text(encoding="utf-8")
+        shell_src = (qs_dir / "shell.qml").read_text(encoding="utf-8")
+        rules_src = (REPO_ROOT / "Asura-shell" / "hypr" / "hyprland" / "rules.lua").read_text(encoding="utf-8")
+
+        self.assertTrue((qs_dir / "Modules" / "UpdateOverlay.qml").is_file())
+        self.assertTrue((qs_dir / "Modules" / "UpdateOverlayContent.qml").is_file())
+        self.assertTrue((qs_dir / "Shaders" / "liquid_update_curtain.frag.qsb").is_file())
+        # Auto-updates must remain silent and never trigger the fullscreen overlay
+        self.assertIn("if (isAuto)", svc_src)
+        self.assertIn("root.interactiveUpdateActive = false;", svc_src)
+        self.assertIn("--progress-json", svc_src)
+        self.assertIn("UpdateOverlay", shell_src)
+        self.assertIn('target: "updater"', shell_src)
+        self.assertIn("asura-update-overlay", rules_src)
+
 
 if __name__ == "__main__":
     unittest.main()

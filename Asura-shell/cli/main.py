@@ -563,12 +563,26 @@ def _load_migrations_module(asura_dir: Path):
     return None
 
 
+def _emit_progress(enabled: bool, stage: str, progress: float, message: str) -> None:
+    """Emit a structured JSON progress line when --progress-json is active."""
+    if not enabled:
+        return
+    payload = {
+        "event": "progress",
+        "stage": stage,
+        "progress": round(max(0.0, min(1.0, float(progress))), 4),
+        "message": message,
+    }
+    print(json.dumps(payload), flush=True)
+
+
 def post_update_fixups(
     asura_dir: Path,
     remote_commit: str = "",
     home_dir: Path | None = None,
     run_system_hooks: bool = True,
     branch: str = "",
+    progress_json: bool = False,
 ) -> None:
     """Restore script permissions, run config migrations, check deps, refresh symlinks, and reload Hyprland."""
     home = home_dir or Path.home()
@@ -628,6 +642,7 @@ def post_update_fixups(
             pass
 
     # Run versioned user config migrations
+    _emit_progress(progress_json, "migrating", 0.88, "Running configuration migrations...")
     asura_migrations = None
     try:
         asura_migrations = _load_migrations_module(asura_dir)
@@ -647,11 +662,13 @@ def post_update_fixups(
             pass
 
     if not run_system_hooks:
+        _emit_progress(progress_json, "migrating", 0.96, "Finalizing update...")
         return
 
     # Attempt optional native C++ Asura.Liquid plugin build (non-fatal; falls back to QML ShaderEffect)
     plugin_build_script = asura_dir / "plugin" / "build.sh"
     if plugin_build_script.exists() and shutil.which("cmake"):
+        _emit_progress(progress_json, "migrating", 0.92, "Building native liquid engine...")
         try:
             plugin_build_script.chmod(0o755)
             res = subprocess.run(
@@ -687,30 +704,63 @@ def post_update_fixups(
             pass
 
     if shutil.which("hyprctl") and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        _emit_progress(progress_json, "migrating", 0.96, "Reloading Hyprland rules...")
         try:
             subprocess.run(["hyprctl", "reload"], capture_output=True, text=True, timeout=5, check=False)
         except Exception:
             pass
 
 
-def update_from_tarball(asura_dir: Path, branch: str = DEFAULT_BRANCH) -> bool:
+def update_from_tarball(asura_dir: Path, branch: str = DEFAULT_BRANCH, progress_json: bool = False) -> bool:
     """Download latest archive for the given branch from GitHub and sync Asura-shell into asura_dir."""
     try:
         branch = validate_branch_name(branch)
+        _emit_progress(progress_json, "preparing", 0.05, f"Preparing update ({branch})...")
         with tempfile.TemporaryDirectory(prefix="asura-update-") as tmp_dir:
             tmp_path = Path(tmp_dir)
             archive_path = tmp_path / "repo.tar.gz"
             extract_dir = tmp_path / "extracted"
             extract_dir.mkdir(parents=True, exist_ok=True)
 
+            _emit_progress(progress_json, "downloading", 0.10, "Downloading Asura Shell package...")
             req = urllib.request.Request(
                 get_repo_tarball_url(branch),
                 headers={"User-Agent": "AsuraShell/Updater"},
             )
             with urllib.request.urlopen(req, timeout=30) as resp:
-                with open(archive_path, "wb") as fh:
-                    shutil.copyfileobj(resp, fh)
+                total_bytes = 0
+                try:
+                    hdr = resp.headers.get("Content-Length") if getattr(resp, "headers", None) else None
+                    total_bytes = int(hdr) if hdr else 0
+                except Exception:
+                    total_bytes = 0
 
+                downloaded = 0
+                last_emit = 0.10
+                with open(archive_path, "wb") as fh:
+                    while True:
+                        chunk = resp.read(65536)
+                        if not chunk:
+                            break
+                        fh.write(chunk)
+                        downloaded += len(chunk)
+                        if total_bytes > 0:
+                            frac = min(1.0, downloaded / total_bytes)
+                            cur = 0.10 + frac * 0.35
+                            if cur - last_emit >= 0.03 or frac >= 1.0:
+                                pct = int(round(frac * 100))
+                                _emit_progress(progress_json, "downloading", cur, f"Downloading package ({pct}%)...")
+                                last_emit = cur
+                        else:
+                            # Smooth asymptotic progress when GitHub sends chunked transfer without Content-Length
+                            est = 1.0 - (1.0 / (1.0 + downloaded / 1_800_000.0))
+                            cur = 0.10 + est * 0.34
+                            if cur - last_emit >= 0.04:
+                                mb = downloaded / 1_048_576.0
+                                _emit_progress(progress_json, "downloading", cur, f"Downloading package ({mb:.1f} MB)...")
+                                last_emit = cur
+
+            _emit_progress(progress_json, "extracting", 0.48, "Extracting update archive...")
             with tarfile.open(archive_path, "r:gz") as tar:
                 safe_extract_tar(tar, extract_dir, subdirs=("asura-shell",))
 
@@ -727,15 +777,23 @@ def update_from_tarball(asura_dir: Path, branch: str = DEFAULT_BRANCH) -> bool:
                     break
 
             if shell_src is None:
+                _emit_progress(progress_json, "error", 0.55, "Archive does not contain a valid Asura-shell.")
                 print("Error: Extracted archive does not contain a valid Asura-shell.", file=sys.stderr)
                 return False
 
+            _emit_progress(progress_json, "backup", 0.64, "Creating rollback snapshot...")
             create_backup(asura_dir)
+
+            _emit_progress(progress_json, "syncing", 0.74, "Syncing Asura Shell files...")
             sync_tree(shell_src, asura_dir)
+
+            _emit_progress(progress_json, "migrating", 0.85, "Applying permissions & migrations...")
             remote_commit = get_remote_commit(branch)
-            post_update_fixups(asura_dir, remote_commit, branch=branch)
+            post_update_fixups(asura_dir, remote_commit, branch=branch, progress_json=progress_json)
+            _emit_progress(progress_json, "complete", 1.0, "Update installed successfully!")
             return True
     except Exception as e:
+        _emit_progress(progress_json, "error", 0.0, f"Update error: {e}")
         print(f"Update error: {e}", file=sys.stderr)
         return False
 
@@ -764,16 +822,22 @@ def update(args):
                 print(f"Backup available: v{info.get('backup_version') or 'unknown'}")
         return True
 
-    if branch != DEFAULT_BRANCH:
-        print(f"Updating Asura Shell (branch: {branch})...")
-    else:
-        print("Updating Asura Shell...")
+    progress_json = bool(getattr(args, "progress_json", False))
+    if not progress_json:
+        if branch != DEFAULT_BRANCH:
+            print(f"Updating Asura Shell (branch: {branch})...")
+        else:
+            print("Updating Asura Shell...")
     asura_dir.mkdir(parents=True, exist_ok=True)
 
-    updated = update_from_tarball(asura_dir, branch=branch)
+    if progress_json:
+        updated = update_from_tarball(asura_dir, branch=branch, progress_json=True)
+    else:
+        updated = update_from_tarball(asura_dir, branch=branch)
 
     if updated:
-        print("✓ Asura Shell updated successfully!")
+        if not progress_json:
+            print("✓ Asura Shell updated successfully!")
         if not getattr(args, "no_reload", False):
             reload(args)
         return True
@@ -787,14 +851,19 @@ def rollback(args, home_dir: Path | None = None, run_system_hooks: bool = True) 
     home = home_dir or Path.home()
     asura_dir = home / ".local/share/asura"
     backup_dir = home / ".local/share/asura-backup"
+    progress_json = bool(getattr(args, "progress_json", False))
 
     if not validate_shell_tree(backup_dir):
+        _emit_progress(progress_json, "error", 0.0, "No valid backup available to restore.")
         print("Error: No valid backup available to restore.", file=sys.stderr)
         return False
 
     backup_ver = read_version_file(backup_dir / "VERSION") or "unknown"
-    print(f"Restoring Asura Shell from backup (v{backup_ver})...")
+    _emit_progress(progress_json, "preparing", 0.12, f"Preparing restore of v{backup_ver}...")
+    if not progress_json:
+        print(f"Restoring Asura Shell from backup (v{backup_ver})...")
 
+    _emit_progress(progress_json, "syncing", 0.42, f"Restoring files from v{backup_ver} backup...")
     sync_tree(backup_dir, asura_dir)
     backup_commit_file = backup_dir / ".asura_commit"
     target_commit_file = asura_dir / ".asura_commit"
@@ -820,8 +889,10 @@ def rollback(args, home_dir: Path | None = None, run_system_hooks: bool = True) 
         except OSError:
             pass
 
-    post_update_fixups(asura_dir, backup_commit, home_dir=home, run_system_hooks=run_system_hooks, branch=backup_branch)
-    print(f"✓ Restored Asura Shell v{backup_ver}!")
+    post_update_fixups(asura_dir, backup_commit, home_dir=home, run_system_hooks=run_system_hooks, branch=backup_branch, progress_json=progress_json)
+    _emit_progress(progress_json, "complete", 1.0, f"Restored Asura Shell v{backup_ver}!")
+    if not progress_json:
+        print(f"✓ Restored Asura Shell v{backup_ver}!")
     if not getattr(args, "no_reload", False):
         reload(args)
     return True
@@ -868,11 +939,13 @@ def main():
     p_update.add_argument("--force", action="store_true", help="Force refresh update check bypassing cache")
     p_update.add_argument("--json", action="store_true", help="Output update check result as JSON")
     p_update.add_argument("--no-reload", action="store_true", help="Do not restart shell after updating")
+    p_update.add_argument("--progress-json", action="store_true", help="Emit newline-delimited JSON progress events")
     p_update.add_argument("--branch", default=None, help="Git branch to track and update from (persists on update)")
     p_update.set_defaults(func=update)
 
     p_rollback = subparsers.add_parser("rollback", help="Restore previous Asura shell version from backup")
     p_rollback.add_argument("--no-reload", action="store_true", help="Do not restart shell after restoring")
+    p_rollback.add_argument("--progress-json", action="store_true", help="Emit newline-delimited JSON progress events")
     p_rollback.set_defaults(func=rollback)
 
     p_doctor = subparsers.add_parser("doctor", help="Run diagnostic on Asura shell")

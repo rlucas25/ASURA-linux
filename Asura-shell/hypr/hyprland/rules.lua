@@ -346,3 +346,9 @@ hl.layer_rule({
     no_anim   = true,
     blur      = false,
 })
+hl.layer_rule({
+    name      = "asura-update-overlay",
+    match     = { namespace = "^asura-update-overlay.*" },
+    no_anim   = true,
+    blur      = false,
+})

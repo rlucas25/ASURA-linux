@@ -23,6 +23,21 @@ Item {
     property string lastCheckStr: ""
     property bool lastCheckWasAuto: false
 
+    // Fullscreen Liquid Update Overlay state (NEVER triggered by silent auto-updates)
+    property bool overlayVisible: false
+    // "idle" | "entering" | "running" | "completing" | "exiting" | "error"
+    property string overlayPhase: "idle"
+    // "update" | "rollback" | "preview"
+    property string operationKind: "update"
+    property real progress: 0.0
+    property string stageId: "preparing"
+    property string stageMessage: ""
+    property string errorMessage: ""
+    property string targetMonitor: ""
+    property bool interactiveUpdateActive: false
+
+    readonly property string revealMarkerPath: (Quickshell.env("HOME") || "") + "/.cache/asura/update_reveal.json"
+
     Process {
         id: readVersionProc
         command: ["cat", Quickshell.env("HOME") + "/.local/share/asura/VERSION"]
@@ -59,9 +74,52 @@ Item {
         }
     }
 
+    // Detect fresh post-reload reveal marker (< 15s) to smoothly drain the liquid curtain
+    Process {
+        id: checkRevealMarkerProc
+        command: [
+            "python3", "-c",
+            "import json, os, time; p = os.path.expanduser('~/.cache/asura/update_reveal.json')\n"
+            + "if os.path.isfile(p):\n"
+            + "  try:\n"
+            + "    d = json.loads(open(p).read())\n"
+            + "    os.remove(p)\n"
+            + "    if time.time() - float(d.get('ts', 0)) < 15.0:\n"
+            + "      print('REVEAL|' + str(d.get('version', '')))\n"
+            + "  except Exception:\n"
+            + "    try: os.remove(p)\n"
+            + "    except Exception: pass\n"
+        ]
+        running: false
+        stdout: SplitParser {
+            splitMarker: "\n"
+            onRead: (line) => {
+                var s = String(line || "").trim();
+                if (s.indexOf("REVEAL|") === 0) {
+                    var ver = s.substring(7).trim();
+                    root.operationKind = "update";
+                    root.progress = 1.0;
+                    root.stageId = "complete";
+                    root.stageMessage = ver.length > 0
+                        ? qsTr("Updated to %1").arg(ver)
+                        : qsTr("Update completed");
+                    root.errorMessage = "";
+                    root.overlayVisible = true;
+                    root.overlayPhase = "exiting";
+                }
+            }
+        }
+    }
+
+    Process {
+        id: writeRevealMarkerProc
+        running: false
+    }
+
     Component.onCompleted: {
         readVersionProc.running = true;
         readBranchProc.running = true;
+        checkRevealMarkerProc.running = true;
     }
 
     signal checkFinished(bool success, bool available)
@@ -94,14 +152,155 @@ Item {
         }
     }
 
+    // Short delay so the liquid curtain starts flooding before spawning the update process
+    Timer {
+        id: launchProcDelayTimer
+        interval: 220
+        repeat: false
+        onTriggered: {
+            if (root.operationKind === "rollback") {
+                rollbackProc.command = [root.asuraBin, "rollback", "--no-reload", "--progress-json"];
+                rollbackProc.running = true;
+            } else if (root.operationKind === "update") {
+                updateProc.command = [root.asuraBin, "update", "--no-reload", "--progress-json"];
+                updateProc.running = true;
+            }
+            if (root.overlayPhase === "entering") {
+                root.overlayPhase = "running";
+            }
+        }
+    }
+
     // Smooth shell reload after successful update
     Timer {
         id: reloadShellTimer
-        interval: 1400
+        interval: 850
         repeat: false
         onTriggered: {
             Quickshell.reload(true);
         }
+    }
+
+    // Interactive preview sequence timer (for live testing without modifying files)
+    property int _previewStep: 0
+    readonly property var _previewSteps: [
+        { "stage": "preparing",   "prog": 0.06, "msg": qsTr("Preparing update (dev)...") },
+        { "stage": "downloading", "prog": 0.22, "msg": qsTr("Downloading Asura Shell package (35%)...") },
+        { "stage": "downloading", "prog": 0.44, "msg": qsTr("Downloading Asura Shell package (96%)...") },
+        { "stage": "extracting",  "prog": 0.58, "msg": qsTr("Extracting update archive...") },
+        { "stage": "backup",      "prog": 0.68, "msg": qsTr("Creating rollback snapshot...") },
+        { "stage": "syncing",     "prog": 0.80, "msg": qsTr("Syncing Asura Shell files...") },
+        { "stage": "migrating",   "prog": 0.94, "msg": qsTr("Running migrations & building liquid engine...") },
+        { "stage": "complete",    "prog": 1.00, "msg": qsTr("Update installed successfully!") }
+    ]
+
+    Timer {
+        id: previewStepTimer
+        interval: 620
+        repeat: true
+        onTriggered: {
+            if (root._previewStep < root._previewSteps.length) {
+                var st = root._previewSteps[root._previewStep];
+                root.overlayPhase = (st.stage === "complete") ? "completing" : "running";
+                root.stageId = st.stage;
+                root.progress = st.prog;
+                root.stageMessage = st.msg;
+                root._previewStep++;
+            } else {
+                previewStepTimer.stop();
+                root.overlayPhase = "exiting";
+            }
+        }
+    }
+
+    function _writeRevealMarker(versionLabel) {
+        var ver = String(versionLabel || root.latestVersion || root.currentVersion);
+        writeRevealMarkerProc.command = [
+            "python3", "-c",
+            "import json, os, sys, time; p = os.path.expanduser('~/.cache/asura/update_reveal.json')\n"
+            + "os.makedirs(os.path.dirname(p), exist_ok=True)\n"
+            + "open(p, 'w').write(json.dumps({'ts': time.time(), 'version': sys.argv[1]}))\n",
+            ver
+        ];
+        writeRevealMarkerProc.running = true;
+    }
+
+    function _parseProgressLine(line) {
+        var s = String(line || "").trim();
+        if (!s || s.charAt(0) !== "{") return;
+        try {
+            var obj = JSON.parse(s);
+            if (!obj || obj.event !== "progress") return;
+            if (obj.stage) root.stageId = String(obj.stage);
+            if (obj.progress !== undefined && !isNaN(Number(obj.progress))) {
+                var p = Math.max(0.0, Math.min(1.0, Number(obj.progress)));
+                if (p >= root.progress || obj.stage === "error")
+                    root.progress = p;
+            }
+            if (obj.message) {
+                root.stageMessage = String(obj.message);
+                root.statusMessage = root.stageMessage;
+                if (obj.stage === "error")
+                    root.errorMessage = root.stageMessage;
+            }
+        } catch (e) {
+            // Non-JSON stdout lines are safely ignored
+        }
+    }
+
+    function _beginInteractiveOverlay(kind, initialMessage) {
+        try {
+            root.targetMonitor = MenuService.getFocusedMonitorName();
+        } catch (e) {
+            root.targetMonitor = "";
+        }
+        try {
+            if (SettingsService && SettingsService.settingsOpen)
+                SettingsService.closeSettings();
+        } catch (e) {}
+
+        root.interactiveUpdateActive = true;
+        root.operationKind = kind;
+        root.progress = 0.03;
+        root.stageId = "preparing";
+        root.stageMessage = initialMessage;
+        root.errorMessage = "";
+        root.overlayVisible = true;
+        root.overlayPhase = "entering";
+    }
+
+    function notifyCurtainExited() {
+        if (root.overlayPhase === "exiting") {
+            root.overlayVisible = false;
+            root.overlayPhase = "idle";
+            root.interactiveUpdateActive = false;
+            root.errorMessage = "";
+        }
+    }
+
+    function dismissOverlay() {
+        if (root.updating || root.rollingBack) return;
+        previewStepTimer.stop();
+        if (root.overlayVisible && root.overlayPhase !== "exiting") {
+            root.overlayPhase = "exiting";
+        }
+    }
+
+    function retryFromOverlay() {
+        if (root.updating || root.rollingBack) return;
+        if (root.operationKind === "rollback") {
+            root.rollbackUpdate();
+        } else {
+            root.applyUpdate(false);
+        }
+    }
+
+    function previewUpdateScreen() {
+        if (root.updating || root.rollingBack) return;
+        previewStepTimer.stop();
+        root._previewStep = 0;
+        root._beginInteractiveOverlay("preview", qsTr("Preparing update preview..."));
+        previewStepTimer.restart();
     }
 
     Process {
@@ -135,11 +334,23 @@ Item {
         command: [root.asuraBin, "update", "--no-reload"]
         running: false
 
+        stdout: SplitParser {
+            splitMarker: "\n"
+            onRead: (line) => {
+                if (root.interactiveUpdateActive) {
+                    root._parseProgressLine(line);
+                }
+            }
+        }
+
         stderr: SplitParser {
-            splitMarker: ""
+            splitMarker: "\n"
             onRead: (data) => {
                 if (data && data.trim().length > 0) {
                     console.log("[UpdateService] update stderr:", data.trim());
+                    if (root.interactiveUpdateActive && root.errorMessage === "") {
+                        root.errorMessage = data.trim();
+                    }
                 }
             }
         }
@@ -164,7 +375,16 @@ Item {
                     console.log("[UpdateService] Could not send notification:", e);
                 }
 
+                if (root.interactiveUpdateActive) {
+                    root.progress = 1.0;
+                    root.stageId = "complete";
+                    root.stageMessage = qsTr("Updated to %1! Reloading shell...").arg(root.latestVersion);
+                    root.overlayPhase = "completing";
+                    root._writeRevealMarker(root.latestVersion);
+                }
+
                 root.updateFinished(true, root.statusMessage);
+                reloadShellTimer.interval = root.interactiveUpdateActive ? 850 : 1400;
                 reloadShellTimer.restart();
             } else {
                 root.statusMessage = qsTr("Update failed. Check terminal with 'asura update'.");
@@ -178,6 +398,12 @@ Item {
                 } catch (e) {
                     console.log("[UpdateService] Could not send notification:", e);
                 }
+
+                if (root.interactiveUpdateActive) {
+                    root.stageId = "error";
+                    root.stageMessage = root.errorMessage !== "" ? root.errorMessage : root.statusMessage;
+                    root.overlayPhase = "error";
+                }
                 root.updateFinished(false, root.statusMessage);
             }
         }
@@ -188,11 +414,23 @@ Item {
         command: [root.asuraBin, "rollback", "--no-reload"]
         running: false
 
+        stdout: SplitParser {
+            splitMarker: "\n"
+            onRead: (line) => {
+                if (root.interactiveUpdateActive) {
+                    root._parseProgressLine(line);
+                }
+            }
+        }
+
         stderr: SplitParser {
-            splitMarker: ""
+            splitMarker: "\n"
             onRead: (data) => {
                 if (data && data.trim().length > 0) {
                     console.log("[UpdateService] rollback stderr:", data.trim());
+                    if (root.interactiveUpdateActive && root.errorMessage === "") {
+                        root.errorMessage = data.trim();
+                    }
                 }
             }
         }
@@ -211,7 +449,17 @@ Item {
                         "history"
                     );
                 } catch (e) {}
+
+                if (root.interactiveUpdateActive) {
+                    root.progress = 1.0;
+                    root.stageId = "complete";
+                    root.stageMessage = qsTr("Restored %1! Reloading shell...").arg(root.backupVersion || root.currentVersion);
+                    root.overlayPhase = "completing";
+                    root._writeRevealMarker(root.backupVersion || root.currentVersion);
+                }
+
                 root.updateFinished(true, root.statusMessage);
+                reloadShellTimer.interval = root.interactiveUpdateActive ? 850 : 1400;
                 reloadShellTimer.restart();
             } else {
                 root.statusMessage = qsTr("Rollback failed. Check terminal with 'asura rollback'.");
@@ -223,6 +471,12 @@ Item {
                         "dialog-error"
                     );
                 } catch (e) {}
+
+                if (root.interactiveUpdateActive) {
+                    root.stageId = "error";
+                    root.stageMessage = root.errorMessage !== "" ? root.errorMessage : root.statusMessage;
+                    root.overlayPhase = "error";
+                }
                 root.updateFinished(false, root.statusMessage);
             }
         }
@@ -246,19 +500,30 @@ Item {
     function applyUpdate(isAuto = false) {
         if (root.updating || root.rollingBack) return;
 
+        previewStepTimer.stop();
         root.updating = true;
         root.statusMessage = qsTr("Applying update...");
-        updateProc.command = [root.asuraBin, "update", "--no-reload"];
-        updateProc.running = true;
+
+        if (isAuto) {
+            // Silent background auto-update: NEVER interrupt the user with the fullscreen overlay
+            root.interactiveUpdateActive = false;
+            updateProc.command = [root.asuraBin, "update", "--no-reload"];
+            updateProc.running = true;
+            return;
+        }
+
+        root._beginInteractiveOverlay("update", qsTr("Preparing update..."));
+        launchProcDelayTimer.restart();
     }
 
     function rollbackUpdate() {
         if (root.updating || root.rollingBack || !root.hasBackup) return;
 
+        previewStepTimer.stop();
         root.rollingBack = true;
         root.statusMessage = qsTr("Restoring previous version...");
-        rollbackProc.command = [root.asuraBin, "rollback", "--no-reload"];
-        rollbackProc.running = true;
+        root._beginInteractiveOverlay("rollback", qsTr("Preparing rollback..."));
+        launchProcDelayTimer.restart();
     }
 
     function parseCheckOutput(raw) {
@@ -291,7 +556,7 @@ Item {
                 if (root.updateAvailable) {
                     root.statusMessage = qsTr("Update available (%1)").arg(root.latestVersion);
                     if (Config.cfg && Config.cfg.autoUpdate && !root.updating) {
-                        console.log("[UpdateService] Auto-update active, applying update now...");
+                        console.log("[UpdateService] Auto-update active, applying update silently in background...");
                         root.applyUpdate(true);
                     }
                 } else {

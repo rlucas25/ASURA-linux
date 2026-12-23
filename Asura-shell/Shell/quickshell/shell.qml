@@ -674,6 +674,29 @@ ShellRoot {
         }
     }
 
+    Variants {
+        model: Quickshell.screens
+
+        UpdateOverlay {
+            required property var modelData
+
+            screen: modelData
+            isPrimaryMonitor: root._matchesTargetMonitor(UpdateService.targetMonitor, modelData)
+        }
+    }
+
+    IpcHandler {
+        target: "updater"
+
+        function preview() {
+            UpdateService.previewUpdateScreen();
+        }
+
+        function dismiss() {
+            UpdateService.dismissOverlay();
+        }
+    }
+
     Component.onCompleted: {
         barPosition = Config.barPosition;
         dockPosition = Config.dockPosition;
