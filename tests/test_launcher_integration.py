@@ -50,11 +50,15 @@ print(JSON.stringify(result));
         wrapper = f"""
 const fs = require("fs");
 const vm = require("vm");
-const src = fs.readFileSync({json.dumps(LAUNCHER_MATH_JS)}, "utf8").replace(/^\\.pragma\\s+library\\s*$/m, "");
-const ctx = {{ Math, Number, String, Boolean, Array, Object, isNaN, isFinite }};
-vm.createContext(ctx);
-vm.runInContext(src, ctx);
-const LauncherMath = ctx;
+function loadQmlJs(p) {{
+    const src = fs.readFileSync(p, "utf8").replace(/^\\.pragma\\s+library\\s*$/m, "");
+    const ctx = {{ Math, Number, String, Boolean, Array, Object, isNaN, isFinite }};
+    vm.createContext(ctx);
+    vm.runInContext(src, ctx);
+    return ctx;
+}}
+const LauncherMath = loadQmlJs({json.dumps(LAUNCHER_MATH_JS)});
+const LauncherVariants = loadQmlJs({json.dumps(LAUNCHER_VARIANTS_JS)});
 const result = (function() {{
 {script_body}
 }})();
