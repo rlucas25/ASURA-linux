@@ -338,7 +338,7 @@ ColumnLayout {
 
     SettingSectionHeader {
         id: updateHeader
-        icon: "system_update"
+        icon: "update"
         title: qsTr("Software Updates")
         description: qsTr("System releases, update channel and automatic update preferences")
         collapsible: true
@@ -372,8 +372,11 @@ ColumnLayout {
                     color: UpdateService.updateAvailable ? Qt.alpha(Colors.cfg.warning, 0.16) : Colors.m3IconContainer
 
                     Text {
+                        id: updateStatusIcon
                         anchors.centerIn: parent
-                        text: UpdateService.updating ? "sync" : (UpdateService.updateAvailable ? "system_update" : "verified")
+                        text: (UpdateService.checking || UpdateService.updating)
+                            ? "sync"
+                            : (UpdateService.updateAvailable ? "arrow_circle_down" : "verified")
                         font.pixelSize: 22
                         font.family: "Material Symbols Rounded"
                         color: UpdateService.updateAvailable ? Colors.cfg.warning : Colors.cfg.primary
@@ -384,6 +387,10 @@ ColumnLayout {
                             to: 360
                             loops: Animation.Infinite
                             duration: 1200
+                            onRunningChanged: {
+                                if (!running)
+                                    updateStatusIcon.rotation = 0;
+                            }
                         }
                     }
                 }
