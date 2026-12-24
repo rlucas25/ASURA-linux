@@ -682,39 +682,83 @@ Item {
                     visible: root.isTabVisible("dashboard")
                     opacity: root.getTabOpacity("dashboard")
                     tabActive: root.activeTab === "dashboard" && root.visible
+                    layer.enabled: root.isTransitioning && visible
+                    layer.smooth: true
 
                     transform: Translate {
                         y: root.getTabY("dashboard")
                     }
                 }
 
-                TimerTab {
+                Loader {
+                    id: timerTabLoader
+                    property bool loadedOnce: false
+
                     anchors.fill: parent
+                    asynchronous: true
+                    active: root.currentTab === "timer" || root.previousTab === "timer" || loadedOnce
+                    onActiveChanged: if (active) loadedOnce = true
                     visible: root.isTabVisible("timer")
                     opacity: root.getTabOpacity("timer")
-                    tabActive: root.activeTab === "timer" && root.visible
+                    layer.enabled: root.isTransitioning && visible
+                    layer.smooth: true
+
+                    sourceComponent: Component {
+                        TimerTab {
+                            anchors.fill: parent
+                            tabActive: root.activeTab === "timer" && root.visible
+                        }
+                    }
 
                     transform: Translate {
                         y: root.getTabY("timer")
                     }
                 }
 
-                NotificationsTab {
+                Loader {
+                    id: notificationsTabLoader
+                    property bool loadedOnce: false
+
                     anchors.fill: parent
+                    asynchronous: true
+                    active: root.currentTab === "notifications" || root.previousTab === "notifications" || loadedOnce
+                    onActiveChanged: if (active) loadedOnce = true
                     visible: root.isTabVisible("notifications")
                     opacity: root.getTabOpacity("notifications")
-                    tabActive: root.activeTab === "notifications" && root.visible
+                    layer.enabled: root.isTransitioning && visible
+                    layer.smooth: true
+
+                    sourceComponent: Component {
+                        NotificationsTab {
+                            anchors.fill: parent
+                            tabActive: root.activeTab === "notifications" && root.visible
+                        }
+                    }
 
                     transform: Translate {
                         y: root.getTabY("notifications")
                     }
                 }
 
-                SystemTab {
+                Loader {
+                    id: systemTabLoader
+                    property bool loadedOnce: false
+
                     anchors.fill: parent
+                    asynchronous: true
+                    active: root.currentTab === "system" || root.previousTab === "system" || loadedOnce
+                    onActiveChanged: if (active) loadedOnce = true
                     visible: root.isTabVisible("system")
                     opacity: root.getTabOpacity("system")
-                    tabActive: root.activeTab === "system" && root.visible
+                    layer.enabled: root.isTransitioning && visible
+                    layer.smooth: true
+
+                    sourceComponent: Component {
+                        SystemTab {
+                            anchors.fill: parent
+                            tabActive: root.activeTab === "system" && root.visible
+                        }
+                    }
 
                     transform: Translate {
                         y: root.getTabY("system")

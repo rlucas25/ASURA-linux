@@ -2507,6 +2507,8 @@ FloatingWindow {
                             anchors.bottomMargin: 12
                             contentHeight: contentCol.implicitHeight + 16
                             clip: true
+                            layer.enabled: tabSwitchAnim.running || tabSlideAnim.running
+                            layer.smooth: true
                             boundsBehavior: Flickable.StopAtBounds
                             maximumFlickVelocity: 4000
                             flickDeceleration: 1500
@@ -2723,6 +2725,7 @@ FloatingWindow {
                                 Loader {
                                     id: networkTabLoader
                                     property bool loadedOnce: root.activePageId === "network"
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "network" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2733,6 +2736,7 @@ FloatingWindow {
                                 Loader {
                                     id: wifiSubpageLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "wifi" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2742,6 +2746,7 @@ FloatingWindow {
                                 Loader {
                                     id: hotspotSubpageLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "hotspot" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2751,6 +2756,7 @@ FloatingWindow {
                                 Loader {
                                     id: vpnSubpageLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "vpn" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2760,6 +2766,7 @@ FloatingWindow {
                                 Loader {
                                     id: dnsSubpageLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "dns" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2769,6 +2776,7 @@ FloatingWindow {
                                 Loader {
                                     id: connectedDevicesTabLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "connected_devices" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2778,6 +2786,7 @@ FloatingWindow {
                                 Loader {
                                     id: bluetoothSubpageLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "bluetooth" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2786,6 +2795,7 @@ FloatingWindow {
                                 }
                                 Loader {
                                     id: asuraShareSubpageLoader
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "asura_share"
                                     visible: active
@@ -2793,6 +2803,7 @@ FloatingWindow {
                                 }
                                 Loader {
                                     id: asuraSyncSubpageLoader
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "asura_sync"
                                     visible: active
@@ -2803,6 +2814,7 @@ FloatingWindow {
                                 Loader {
                                     id: appearanceTabLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "appearance" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2813,6 +2825,7 @@ FloatingWindow {
                                 Loader {
                                     id: themeTabLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "colors" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2823,6 +2836,7 @@ FloatingWindow {
                                 Loader {
                                     id: appthemingTabLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "apptheming" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2833,6 +2847,7 @@ FloatingWindow {
                                 Loader {
                                     id: barTabLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "bar" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2843,6 +2858,7 @@ FloatingWindow {
                                 Loader {
                                     id: dockTabLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "dock" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2853,6 +2869,7 @@ FloatingWindow {
                                 Loader {
                                     id: launcherTabLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "launcher" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2863,6 +2880,7 @@ FloatingWindow {
                                 Loader {
                                     id: windowsTabLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "windows" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2873,6 +2891,7 @@ FloatingWindow {
                                 Loader {
                                     id: appearanceAdvancedSubpageLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "appearance_advanced" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2881,6 +2900,7 @@ FloatingWindow {
                                 }
                                 Loader {
                                     id: appStyleSubpageLoader
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "advanced_app_style"
                                     visible: active
@@ -2888,6 +2908,7 @@ FloatingWindow {
                                 }
                                 Loader {
                                     id: iconThemeSubpageLoader
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "advanced_icon_theme"
                                     visible: active
@@ -2895,6 +2916,7 @@ FloatingWindow {
                                 }
                                 Loader {
                                     id: mouseCursorSubpageLoader
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "advanced_mouse_cursor"
                                     visible: active
@@ -2902,6 +2924,7 @@ FloatingWindow {
                                 }
                                 Loader {
                                     id: systemFontSubpageLoader
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "advanced_system_font"
                                     visible: active
@@ -2910,6 +2933,7 @@ FloatingWindow {
                                 Loader {
                                     id: themesTabLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "themes" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2918,6 +2942,7 @@ FloatingWindow {
                                 }
                                 Loader {
                                     id: themeStoreSubpageLoader
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "theme_store"
                                     visible: active
@@ -2928,6 +2953,7 @@ FloatingWindow {
                                 Loader {
                                     id: displayTabLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "display" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2937,6 +2963,7 @@ FloatingWindow {
                                 Loader {
                                     id: monitorsTabLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "monitors" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2947,6 +2974,7 @@ FloatingWindow {
                                 Loader {
                                     id: powerTabLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "power" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2956,6 +2984,7 @@ FloatingWindow {
                                 Loader {
                                     id: keyboardTabLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "keyboard" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2968,6 +2997,7 @@ FloatingWindow {
                                 Loader {
                                     id: appsTabLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "apps" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2978,6 +3008,7 @@ FloatingWindow {
                                 Loader {
                                     id: notificationsTabLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "notifications" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -2988,6 +3019,7 @@ FloatingWindow {
                                 Loader {
                                     id: shortcutsTabLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "shortcuts" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -3000,6 +3032,7 @@ FloatingWindow {
                                 Loader {
                                     id: myThemesSubpageLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "my_themes" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -3012,6 +3045,7 @@ FloatingWindow {
                                 Loader {
                                     id: presetsTabLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "presets" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true
@@ -3021,6 +3055,7 @@ FloatingWindow {
                                 }
                                 Loader {
                                     id: pluginsTabLoader
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "plugins"
                                     visible: active
@@ -3029,6 +3064,7 @@ FloatingWindow {
                                 Loader {
                                     id: aboutTabLoader
                                     property bool loadedOnce: false
+                                    asynchronous: true
                                     Layout.fillWidth: true
                                     active: root.activePageId === "about" || loadedOnce
                                     onActiveChanged: if (active) loadedOnce = true

@@ -440,7 +440,7 @@ RowLayout {
                     property real playerSeek: (root.player && root.player.length > 0) ? Math.max(0, Math.min(1, (root.player.position || 0) / root.player.length)) : 0
 
                     anchors.fill: parent
-                    layer.enabled: true
+                    layer.enabled: root.visible && root.tabActive
                     layer.samples: 4
 
                     ShapePath {

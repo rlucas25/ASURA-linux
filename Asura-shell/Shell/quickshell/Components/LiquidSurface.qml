@@ -139,12 +139,12 @@ Item {
         fragmentShader: Qt.resolvedUrl("../Shaders/liquid_blob.frag.qsb")
     }
 
-    // Automatic vector fallback if the GPU driver refuses ShaderEffect
+    // Automatic vector fallback if neither native C++ nor ShaderEffect is available
     Loader {
         id: fallbackLoader
 
         anchors.fill: parent
-        active: !root.usingShader
+        active: !root.usingNativeCpp && !root.shaderAvailable
         visible: active
 
         sourceComponent: Item {

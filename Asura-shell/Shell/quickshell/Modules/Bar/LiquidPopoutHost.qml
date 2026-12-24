@@ -444,6 +444,9 @@ Item {
 
             width: root._bodyOpenW
             height: root._bodyOpenH
+            // Snapshot content to a single GPU texture ONLY during open/close motion; disabled at rest for crisp text
+            layer.enabled: root.prog > 0.004 && root.prog < 0.996
+            layer.smooth: true
 
             readonly property real _pSpring: root.prog <= 1.0
                 ? Math.max(0.0, root.prog)
@@ -505,9 +508,10 @@ Item {
                 Loader {
                     id: slotLoader
 
+                    asynchronous: true
                     width: item && item.implicitWidth > 0 ? Math.min(root._maxOpenW, item.implicitWidth) : root.fallbackMenuWidth(slot.menuId)
                     height: item && item.implicitHeight > 0 ? Math.min(root._maxOpenH, item.implicitHeight) : root.fallbackMenuHeight(slot.menuId)
-                    active: root.acceptsMenu(slot.menuId) && ((slot.persistent && slot._everLoaded) || slot.selected || slot.opacity > 0.005)
+                    active: root.acceptsMenu(slot.menuId) && ((slot.persistent && slot._everLoaded) || slot.selected || slot.isClosingSelf || slot.opacity > 0.005)
                     visible: slot.visible
 
                     onLoaded: {
