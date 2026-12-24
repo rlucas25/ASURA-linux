@@ -1066,6 +1066,12 @@ Item {
     }
 
     Component.onCompleted: {
+        // Created already open (e.g. lazily/async-loaded inside the bar popout host):
+        // onIsOpenChanged never fires, so run the open-state setup here.
+        if (root.isOpen) {
+            syncLauncherIcons();
+            restartItemsIntro();
+        }
         Qt.callLater(function() {
             if (root.isOpen && !root.externalSearchBar)
                 searchInput.forceActiveFocus();
@@ -1272,7 +1278,7 @@ Item {
                             boundsBehavior: Flickable.StopAtBounds
                             spacing: 0
                             width: contentWidth
-                            x: root.scrollOffset
+                            x: root.scrollOffset + 2
                             model: charModel
 
                             Behavior on x {
@@ -1364,7 +1370,7 @@ Item {
                                     text: model.char
                                     color: root.primary
                                     font.pixelSize: Math.round(15 * uiScale)
-                                    font.family: "Google Sans"
+                                    font.family: "GeistMono Nerd Font Propo"
                                 }
 
                             }
@@ -1379,7 +1385,7 @@ Item {
                             color: root.primary
                             visible: searchInput.activeFocus && root.isOpen
                             anchors.verticalCenter: parent.verticalCenter
-                            x: root.scrollOffset + (searchInput.cursorPosition * root.charSlotWidth)
+                            x: root.scrollOffset + 2 + (searchInput.cursorPosition * root.charSlotWidth)
 
                             Behavior on x {
                                 NumberAnimation {

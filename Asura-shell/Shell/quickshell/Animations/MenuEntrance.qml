@@ -23,7 +23,7 @@ QtObject {
 
     function restart() {
         animSeq.stop();
-        if (Motion.reduce) {
+        if (Motion.reduce || root.duration <= 0) {
             animProgress.value = active ? 1.0 : 0.0;
             return;
         }

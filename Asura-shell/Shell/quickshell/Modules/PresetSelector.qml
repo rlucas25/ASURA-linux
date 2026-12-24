@@ -207,79 +207,146 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         width: 700
         height: 45
-        radius: 20
-        color: Qt.alpha(surfaceContainer, 0.4)
+        radius: Config.m3PillRadius(height)
+        color: searchInput.activeFocus ? Qt.lighter(Colors.m3SurfaceContainerHigh, 1.06) : Colors.m3SurfaceContainerHigh
         opacity: psEntrance.opacity
+
+        Behavior on color {
+            ColorAnimation {
+                duration: 140
+                easing.type: Easing.OutCubic
+            }
+        }
 
         MouseArea {
             anchors.fill: parent
             onClicked: searchInput.forceActiveFocus()
         }
 
-        TextInput {
-            id: searchInput
+        RowLayout {
+            spacing: 8
 
-            focus: true
-            anchors.fill: parent
-            anchors.leftMargin: 15
-            anchors.rightMargin: 15
-            verticalAlignment: TextInput.AlignVCenter
-            color: "white"
-            font.pixelSize: 16
-            clip: true
-
-            Keys.onEscapePressed: (event) => {
-                MenuService.closeAll();
-                event.accepted = true;
-            }
-            Keys.onLeftPressed: (event) => {
-                carousel.decrementCurrentIndex();
-                event.accepted = true;
-            }
-            Keys.onRightPressed: (event) => {
-                carousel.incrementCurrentIndex();
-                event.accepted = true;
-            }
-            Keys.onUpPressed: (event) => {
-                carousel.decrementCurrentIndex();
-                event.accepted = true;
-            }
-            Keys.onDownPressed: (event) => {
-                carousel.incrementCurrentIndex();
-                event.accepted = true;
-            }
-            Keys.onReturnPressed: (event) => {
-                root.applyCurrentItem();
-                event.accepted = true;
-            }
-            Keys.onEnterPressed: (event) => {
-                root.applyCurrentItem();
-                event.accepted = true;
-            }
-            Keys.onTabPressed: (event) => {
-                root.toggleFavoritesFilter();
-                event.accepted = true;
-            }
-            Keys.onPressed: (event) => {
-                if (event.key === Qt.Key_Control) {
-                    root.favoriteCurrentItem();
-                    event.accepted = true;
-                    return;
-                }
-                if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-                    root.toggleFavoritesFilter();
-                    event.accepted = true;
-                    return;
-                }
+            anchors {
+                fill: parent
+                leftMargin: 14
+                rightMargin: 10
             }
 
             Text {
-                text: qsTr("Search themes...")
-                color: root.primary
-                opacity: 0.3
+                text: "search"
                 font.pixelSize: 16
-                visible: searchInput.text === ""
-                anchors.verticalCenter: parent.verticalCenter
+                font.family: "Material Symbols Rounded"
+                color: root.primary
+                opacity: searchInput.activeFocus ? 0.85 : 0.5
+                Layout.alignment: Qt.AlignVCenter
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 150
+                    }
+                }
+            }
+
+            TextInput {
+                id: searchInput
+
+                focus: true
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                verticalAlignment: TextInput.AlignVCenter
+                color: root.primary
+                selectionColor: Qt.alpha(root.primary, 0.25)
+                selectedTextColor: root.primary
+                font.pixelSize: 15
+                font.family: "GeistMono Nerd Font Propo"
+                clip: true
+
+                Keys.onEscapePressed: (event) => {
+                    MenuService.closeAll();
+                    event.accepted = true;
+                }
+                Keys.onLeftPressed: (event) => {
+                    carousel.decrementCurrentIndex();
+                    event.accepted = true;
+                }
+                Keys.onRightPressed: (event) => {
+                    carousel.incrementCurrentIndex();
+                    event.accepted = true;
+                }
+                Keys.onUpPressed: (event) => {
+                    carousel.decrementCurrentIndex();
+                    event.accepted = true;
+                }
+                Keys.onDownPressed: (event) => {
+                    carousel.incrementCurrentIndex();
+                    event.accepted = true;
+                }
+                Keys.onReturnPressed: (event) => {
+                    root.applyCurrentItem();
+                    event.accepted = true;
+                }
+                Keys.onEnterPressed: (event) => {
+                    root.applyCurrentItem();
+                    event.accepted = true;
+                }
+                Keys.onTabPressed: (event) => {
+                    root.toggleFavoritesFilter();
+                    event.accepted = true;
+                }
+                Keys.onPressed: (event) => {
+                    if (event.key === Qt.Key_Control) {
+                        root.favoriteCurrentItem();
+                        event.accepted = true;
+                        return;
+                    }
+                    if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                        root.toggleFavoritesFilter();
+                        event.accepted = true;
+                        return;
+                    }
+                }
+
+                Text {
+                    text: qsTr("Search themes…")
+                    color: root.primary
+                    opacity: 0.35
+                    font.pixelSize: 15
+                    font.family: "GeistMono Nerd Font Propo"
+                    visible: searchInput.text === ""
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+
+            Item {
+                Layout.preferredWidth: 28
+                Layout.preferredHeight: 28
+                visible: searchInput.text.length > 0
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Config.m3PillRadius(height)
+                    color: psClearMa.containsMouse ? Qt.alpha(root.primary, 0.16) : "transparent"
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "close"
+                    font.pixelSize: 16
+                    font.family: "Material Symbols Rounded"
+                    color: root.primary
+                    opacity: psClearMa.containsMouse ? 0.9 : 0.6
+                }
+
+                MouseArea {
+                    id: psClearMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        searchInput.text = "";
+                        searchInput.forceActiveFocus();
+                    }
+                }
             }
         }
 

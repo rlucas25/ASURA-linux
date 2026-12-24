@@ -396,8 +396,15 @@ PanelWindow {
             opacity: Math.max(0.0, Math.min(1.0, (root.prog - 0.14) / 0.52))
 
             onLoaded: {
-                if (root.isOpen && item)
-                    Qt.callLater(function() { if (item) item.forceActiveFocus(); });
+                if (root.isOpen && item) {
+                    Qt.callLater(function() {
+                        if (!item) return;
+                        if (typeof item.focusSearchInput === "function")
+                            item.focusSearchInput();
+                        else
+                            item.forceActiveFocus();
+                    });
+                }
             }
 
             sourceComponent: Component {
