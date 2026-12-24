@@ -358,6 +358,8 @@ PanelWindow {
             visible: root.activeOverlayView === "launcher"
             isOpen: root.isOpen && root.activeOverlayView === "launcher"
             searchAtBottom: root.edge === "bottom"
+            layer.enabled: root.prog > 0.004 && root.prog < 0.996
+            layer.smooth: true
             x: (parent.width - width) * 0.5
             y: root.edge === "bottom"
                 ? (parent.height - height)
@@ -382,6 +384,7 @@ PanelWindow {
 
         Loader {
             id: edgeWallpaperLoader
+            asynchronous: true
             active: root.showing && root.activeOverlayView === "wallpaper"
             visible: active
             width: Math.min(root.monW - 32, item ? item.implicitWidth : 1050)
@@ -404,6 +407,7 @@ PanelWindow {
 
         Loader {
             id: edgePresetsLoader
+            asynchronous: true
             active: root.showing && root.activeOverlayView === "presets"
             visible: active
             width: Math.min(root.monW - 32, item ? item.implicitWidth : 1050)

@@ -164,16 +164,17 @@ Item {
         id: panelEntrance
 
         active: root.visible
-        duration: 380
-        startScale: 0.7
-        startOffsetY: 8
+        duration: 0
+        startScale: 1.0
+        startOffsetY: 0
     }
 
     MenuEntrance {
         id: sidebarEntrance
 
         active: root.visible
-        duration: 280
+        duration: 0
+        startScale: 1.0
         startOffsetY: 0
     }
 

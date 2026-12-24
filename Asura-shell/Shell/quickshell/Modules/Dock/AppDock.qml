@@ -697,8 +697,11 @@ PanelWindow {
 
             Loader {
                 id: dockLauncherLoader
+                asynchronous: true
                 active: dockWin._launcherEverLoaded || (dockWin.launcherShowing && dockWin.activeOverlayView === "launcher")
                 visible: dockWin.activeOverlayView === "launcher"
+                layer.enabled: dockWin.launcherMorphProgress > 0.004 && dockWin.launcherMorphProgress < 0.996
+                layer.smooth: true
                 width: item ? item.implicitWidth : dockLiquidBg._launcherNaturalW
                 height: item ? item.implicitHeight : dockLiquidBg._launcherNaturalH
                 x: (parent.width - width) * 0.5
@@ -736,6 +739,7 @@ PanelWindow {
 
             Loader {
                 id: dockWallpaperLoader
+                asynchronous: true
                 active: dockWin.launcherShowing && dockWin.activeOverlayView === "wallpaper"
                 visible: active
                 width: Math.min(dockWin.width - 32, item ? item.implicitWidth : 1050)

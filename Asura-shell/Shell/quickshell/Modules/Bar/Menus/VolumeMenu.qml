@@ -55,8 +55,9 @@ Item {
     MenuEntrance {
         id: soundEntrance
         active: root.visible
-        duration: 320
-        startOffsetY: 14
+        duration: 0
+        startOffsetY: 0
+        startScale: 1.0
     }
 
     // Transparent root so Bar.qml / VerticalBar.qml's blurred translucent backgroundSurface shows through

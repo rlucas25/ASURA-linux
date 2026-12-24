@@ -40,9 +40,9 @@ Item {
         id: powerEntrance
 
         active: root.visible
-        duration: 320
-        startOffsetY: 14
-        startScale: 0.96
+        duration: 0
+        startOffsetY: 0
+        startScale: 1.0
     }
 
     component PowerHoldButton: Rectangle {

@@ -1135,8 +1135,9 @@ Item {
         id: launcherEntrance
 
         active: root.isOpen && root.visible
-        duration: 300
-        startOffsetY: Math.round(12 * uiScale)
+        duration: 0
+        startOffsetY: 0
+        startScale: 1.0
     }
 
     SequentialAnimation {
@@ -1673,6 +1674,7 @@ Item {
                 model: root.filteredApps
                 clip: true
                 interactive: false
+                cacheBuffer: 240
 
                 Rectangle {
                     id: morphHighlight
@@ -1843,6 +1845,10 @@ Item {
                                     visible: modelData.customIcon !== true && !modelData.paletteData
                                     width: Math.round(32 * uiScale)
                                     height: Math.round(32 * uiScale)
+                                    sourceSize.width: Math.round(32 * uiScale)
+                                    sourceSize.height: Math.round(32 * uiScale)
+                                    asynchronous: true
+                                    cache: true
                                     source: modelData.icon !== "" ? IconService.resolveLauncherIcon(modelData.icon) : ""
                                     smooth: true
                                     mipmap: true
@@ -2021,6 +2027,10 @@ Item {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     width: Math.round(30 * uiScale)
                                     height: Math.round(30 * uiScale)
+                                    sourceSize.width: Math.round(30 * uiScale)
+                                    sourceSize.height: Math.round(30 * uiScale)
+                                    asynchronous: true
+                                    cache: true
                                     source: (modelData && modelData.icon) ? IconService.resolveLauncherIcon(modelData.icon) : ""
                                     smooth: true
                                     mipmap: true
